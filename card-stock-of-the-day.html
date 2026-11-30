@@ -5,6 +5,7 @@
 <!-- Google Analytics (same property as yieldsigma.com); only on a page opened on its own, not inside the Sites embeds, the workspace tiles or the card's overlays, so nothing is counted twice -->
 <script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
 <script>/* published card: hide the editor side from the first moment, and start the data downloads right away */document.documentElement.classList.add("pm");window.YS_PRE={};["stocks","reits"].forEach(function(k){var u="https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/"+k+".csv";try{YS_PRE[u]=fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();});YS_PRE[u].catch(function(){});}catch(e){}});</script>
+<script src="https://tools.yieldsigma.com/funds.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/pe-check.js?v=4"></script>
 <style>#ysWaitBox{max-width:760px;margin:40px auto;padding:90px 20px;text-align:center;font:600 14px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;color:var(--muted,#5e6f63);background:var(--paper,#fff);border:1px solid var(--rule,#d2dbd1);border-radius:12px}html.ysWait #card{display:none}
 /* ===== Card corner (Nov 2026): SORT BY box, ticker + star, price lined up under the ticker ===== */
@@ -2151,7 +2152,8 @@ var YS_FILTERS=[
   {k:'lo',label:'Lowest σ',v:function(r,a){return a.s;},desc:false},
   {k:'low52',label:'Near 52-week low',v:function(r){return (r.price!==null&&r.low52w)?(r.price-r.low52w)/r.low52w:null;},desc:false},
   {k:'dma',label:'Furthest below 200 dma',v:function(r){return r.ma200diff;},desc:false},
-  {k:'kings',label:'Kings & Aristocrats',v:function(r,a){return (r.divGrowthYears!==null&&r.divGrowthYears>=25)?a.s:null;},desc:true}
+  {k:'kings',label:'Kings & Aristocrats',v:function(r,a){return (r.divGrowthYears!==null&&r.divGrowthYears>=25)?a.s:null;},desc:true},
+  {k:'funds',label:'Funds and ETFs',v:function(r,a){return window.YS_FUNDS&&YS_FUNDS.isFund(a.ticker)?(a.s!==null&&isFinite(a.s)?a.s:-99):null;},desc:true,all:true}
 ];
 var YS_FILTER=null;   /* set from AUTO_PICK once that is defined, below */
 function ysFiltDef(k){for(var i=0;i<YS_FILTERS.length;i++)if(YS_FILTERS[i].k===k)return YS_FILTERS[i];return null;}
@@ -2169,7 +2171,7 @@ function ysFiltPick(lines,tags,k){
     picks.push({line:line,tag:tag,v:v});
   });
   picks.sort(function(p,q){return f.desc?q.v-p.v:p.v-q.v;});
-  picks=picks.slice(0,20);
+  picks=picks.slice(0,f.all?100:20);
   return {lines:picks.map(function(p){return p.line;}),tags:picks.map(function(p){return p.tag;})};
 }
 function ysApplyFilter(k){
