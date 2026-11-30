@@ -117,8 +117,11 @@ button.chip{border:0;cursor:pointer;font-family:inherit;margin-left:8px;vertical
 .eHead .meta{font-size:11.5px;color:var(--muted);margin-top:6px}
 .px{text-align:right}
 /* Share (Nov 2026): button top right of an ETF page, menu of direct links */
-.shareWrap{position:relative;display:inline-block;margin-top:10px}
-.shareMenu{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:190px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:6px;text-align:left}
+.shareWrap{position:relative;display:inline-block;margin-left:12px;vertical-align:8px}
+.shareWrap>.btn{padding:4px 13px;font-size:12px}
+.shareMenu{left:0;right:auto}
+.nudge .shareMenu{left:auto;right:0}
+.shareMenu{display:none;position:absolute;top:calc(100% + 6px);z-index:30;min-width:190px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:6px;text-align:left}
 .shareMenu.on{display:block}
 .shareMenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.2;color:var(--ink);cursor:pointer}
 .shareMenu button:hover{background:var(--jade-soft)}
@@ -547,8 +550,8 @@ function etfView(){
   if(etf.house)meta+=(etf.note?' · '+esc(etf.note):'')+(etf.n?' · '+turnLine(etf):'');
   else if(etf.n)meta+=' · Rebalanced '+etf.n+'×';
   var h='<a href="#" class="back" data-act="home">← All ETFs</a>';
-  h+='<div class="eHead" style="margin-top:12px"><div>'+sym(etf.sym)+(etf.house?' <span class="chip j" style="vertical-align:8px">House ETF</span>':'')+etfWatch(etf,v,w)+'<div class="nm">'+esc(etf.name||'')+'</div><div class="meta">'+meta+'</div></div>'+
-    '<div class="px"><div class="p">'+money(price)+'</div><div class="c">'+chg((tr/S-1)*100)+' since start'+(etf.div==='cash'?' · price '+chg((price/S-1)*100):'')+'</div>'+shareBtn()+'</div></div>';
+  h+='<div class="eHead" style="margin-top:12px"><div>'+sym(etf.sym)+(etf.house?' <span class="chip j" style="vertical-align:8px">House ETF</span>':'')+etfWatch(etf,v,w)+shareBtn()+'<div class="nm">'+esc(etf.name||'')+'</div><div class="meta">'+meta+'</div></div>'+
+    '<div class="px"><div class="p">'+money(price)+'</div><div class="c">'+chg((tr/S-1)*100)+' since start'+(etf.div==='cash'?' · price '+chg((price/S-1)*100):'')+'</div></div></div>';
   if(own&&VIEW.justMade===etf.sym)h+='<div class="nudge"><span><b>'+esc(etf.sym)+'</b> is live. Share it with people who’d enjoy it.</span><span class="row">'+shareBtn('n')+'<button class="x" data-act="nudgeX" aria-label="Dismiss">×</button></span></div>';
   var st=[
     ['Dividend yield',pct(wavg(w,function(s){return s.yld;})),'Weighted average dividend yield of the holdings.'],
