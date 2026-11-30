@@ -25,7 +25,7 @@
 .tkLine{display:flex;align-items:center;gap:8px}
 .pxLine{position:relative;margin-top:8px;font:600 clamp(30px,4vw,42px)/1 var(--serif);font-variant-numeric:tabular-nums;color:var(--c-ink);white-space:nowrap}
 .pxLine .pxSign{position:absolute;right:100%;top:.12em;margin-right:2px;font:600 .55em/1 var(--serif)}
-.ysFundNote{max-width:760px;margin:0 auto 14px;padding:10px 14px;border:1px solid var(--c-rule,#d9d6cc);border-radius:10px;font-size:13px;line-height:1.5}
+.ysFundNote{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;width:min(560px,calc(100% - 32px));box-sizing:border-box;padding:11px 16px;background:var(--c-paper,#fff);color:var(--c-ink,#1d2a24);border:1px solid var(--c-rule,#d9d6cc);border-radius:10px;font-size:13px;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 .ysFundNote a{color:inherit;text-decoration:underline}
 </style>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
@@ -1952,7 +1952,7 @@ function updateUrlTicker(ticker){
 }
 
 function renderCurrent(){
-  var ysFN=document.getElementById('ysFundNote');if(ysFN&&ysFN.parentNode)ysFN.parentNode.removeChild(ysFN);
+  var ysFN=document.getElementById('ysFundNote');if(ysFN&&ysFN.parentNode&&selectedIdx!==YS_NOTE_IDX)ysFN.parentNode.removeChild(ysFN);   /* the fund note goes once another name is picked */
   var card=$('#card');
   applyThemeVars();
   if(!ROWS.length){card.innerHTML='<div class="empty">Paste a data row on the left to build a card.</div>';return;}
@@ -2304,8 +2304,9 @@ function currentDataTypeKind(){var r=$('#dtReits');return (r&&r.checked)?'reits'
 /* Funds (funds.js) have no card: the valuation metrics apply to stocks. They are dropped wherever rows come in. */
 function ysLineFund(line){var m=String(line||'').match(/\(([^:()]+):([^:()]+)\)/);return !!(m&&window.YS_FUNDS&&YS_FUNDS.isFund(m[2]));}
 function ysNoFunds(lines,tags){var L=[],T=[];lines.forEach(function(l,i){if(!ysLineFund(l)){L.push(l);T.push(tags[i]);}});return {lines:L,tags:T};}
+var YS_NOTE_IDX=-1;
 function ysFundNote(t){
-  ysWaitHide();var c=$('#card');if(!c)return;var b=document.getElementById('ysFundNote');
+  ysWaitHide();YS_NOTE_IDX=selectedIdx;var c=$('#card');if(!c)return;var b=document.getElementById('ysFundNote');
   if(!b){b=document.createElement('div');b.id='ysFundNote';b.className='ysFundNote';c.parentNode.insertBefore(b,c);}
   b.innerHTML='<b>'+esc(t)+'</b> is a fund. Funds don’t have a card: the valuation metrics apply to stocks. <a href="'+YS_DIR+'" target="_blank" rel="noopener">See the Funds list in the Directory</a>';
 }
