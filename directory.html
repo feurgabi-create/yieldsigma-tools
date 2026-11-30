@@ -689,7 +689,8 @@ function visibleRows(){
     if(STATE.long25&&!(r.years!==null&&r.years>=25))return false;
     if(STATE.zone!=='all'&&zoneOf(STATE.kind,r.sigma)!==STATE.zone)return false;
     if(STATE.watch&&!(window.YS_WATCH&&YS_WATCH.has(r.ticker)))return false;
-    if(STATE.kind==='stocks'&&STATE.sector&&r.sector!==STATE.sector)return false;
+    if(STATE.kind==='stocks'&&STATE.sector==='__funds'){if(!(window.YS_FUNDS&&YS_FUNDS.isFund(r.ticker)))return false;}
+    else if(STATE.kind==='stocks'&&STATE.sector&&r.sector!==STATE.sector)return false;
     if(q&&r.name.toLowerCase().indexOf(q)<0&&r.ticker.toLowerCase().indexOf(q)<0)return false;
     return true;
   });
@@ -737,7 +738,7 @@ function render(){
   var SETS=[['valuation','Valuation'],['dividend','Dividend'],['quality','Quality'],['all','All']];
   var secs=HM_GROUPS.map(function(g){return g[0];});
   h+='<div class="ctl2"><div class="sets" role="group" aria-label="Columns">'+SETS.map(function(q){return '<button type="button" data-set="'+q[0]+'" class="'+(STATE.set===q[0]?'on':'')+'" aria-pressed="'+(STATE.set===q[0])+'">'+q[1]+'</button>';}).join('')+'</div>'+
-    (isS?'<select id="secSel" aria-label="Sector"><option value="">All sectors</option>'+secs.map(function(n){return '<option value="'+esc(n)+'"'+(STATE.sector===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select>':'')+
+    (isS?'<select id="secSel" aria-label="Sector"><option value="">All sectors</option>'+secs.map(function(n){return '<option value="'+esc(n)+'"'+(STATE.sector===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+(window.YS_FUNDS?'<option value="__funds"'+(STATE.sector==='__funds'?' selected':'')+'>Funds and ETFs</option>':'')+'</select>':'')+
     '<span class="zchips">'+[['all','All zones',''],['under','Undervalued','u'],['normal','Normal',''],['over','Overvalued','o']].map(function(z){return '<button type="button" data-zone="'+z[0]+'" class="'+z[2]+(STATE.zone===z[0]?' on':'')+'">'+z[1]+'</button>';}).join('')+'</span>'+
     (window.YS_WATCH?'<button type="button" class="wchip'+(STATE.watch?' on':'')+'" data-watch="1" aria-pressed="'+STATE.watch+'">★ My watchlist ('+YS_WATCH.list().length+')'+(bellRinging()?' <span class="bellCt ring" title="Alerts that rang">· '+BELL_SVG+bellRinging()+'</span>':bellSet()?' <span class="bellCt" title="Alerts set">· '+BELL_SVG+bellSet()+'</span>':'')+'</button>'+
       (STATE.watch&&YS_WATCH.list().length?'<button type="button" class="wchip'+(STATE.pre?' on':'')+'" data-pre="1" aria-pressed="'+STATE.pre+'">My presets</button>'+(STATE.pre?'<button type="button" class="preI" id="preI" aria-label="About My presets" aria-expanded="false">i</button>':''):''):'')+
