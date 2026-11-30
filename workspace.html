@@ -114,7 +114,7 @@ var BASE='https://tools.yieldsigma.com/';
 try{if(location.hostname==='tools.yieldsigma.com')BASE='';}catch(e){}
 var IDS=['card','history','calc','heat','macro','dir'];
 var TOOLS={
-  card:{title:'Sigma card',btn:'Card',src:function(t){return BASE+'card-undervalued.html?ws=1'+(t?'&ticker='+encodeURIComponent(t):'');}},
+  card:{title:'Sigma card',btn:'Card',src:function(t){return BASE+'card.html?ws=1'+(t?'&ticker='+encodeURIComponent(t):'');}},
   history:{title:'History',btn:'History',src:function(t){return BASE+'yield-sigma-history.html?ws=1'+(t?'&t='+encodeURIComponent(t):'');}},
   calc:{title:'Compound calculator',btn:'Calculator',src:function(t){return BASE+'compound-calculator.html?ws=1'+(t?'&a='+encodeURIComponent(t):'');}},
   heat:{title:'Heat maps',btn:'Heat maps',src:function(t,hm){

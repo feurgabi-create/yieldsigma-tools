@@ -9,7 +9,7 @@
   var B='https://tools.yieldsigma.com/',file=(location.pathname.split('/').pop()||'').toLowerCase();
   var t=q?(q.get('t')||q.get('ticker')||''):'';t=t.toUpperCase().replace(/[^A-Z0-9.\- ]/g,'');
   var items=[
-    ['card-undervalued.html'+(t?'?ticker='+encodeURIComponent(t):''),'Yield Sigma card',t||''],
+    ['card.html'+(t?'?ticker='+encodeURIComponent(t):''),'Yield Sigma card',t||''],
     ['yield-sigma-history.html'+(t?'?t='+encodeURIComponent(t):''),'Full history',t||''],
     ['compound-calculator.html','Compound calculator',''],
     ['heat-map-stocks.html','Heat map','Stocks'],

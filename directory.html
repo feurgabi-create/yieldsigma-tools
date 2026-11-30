@@ -8,7 +8,7 @@
 <script src="https://tools.yieldsigma.com/auth.js?v=7"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/sectors.js?v=3"></script>
-<script src="https://tools.yieldsigma.com/tools-menu.js?v=1"></script>
+<script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -177,7 +177,7 @@ table.dir tfoot .avgRow td{border-top:2px solid var(--rule);font-weight:700;padd
    Every page link used by this tool. If a page moves, change it here only. */
 var LINKS={
   home:        "https://www.yieldsigma.com",
-  card:        "https://tools.yieldsigma.com/card-undervalued.html?ticker=",
+  card:        "https://tools.yieldsigma.com/card.html?ticker=",
   labs:        "https://www.stardustcapital.net/stardust-capital-labs",
   methodology: "https://www.yieldsigma.com/methodology/yield-sigma-methodology",
   fieldGuide:  "https://www.yieldsigma.com/methodology/card-field-guide",
@@ -447,7 +447,7 @@ var SEC_SHORT={'Health Care':'Health Care','Technology':'Technology','Consumer S
 var SECTOR_OF={};HM_GROUPS.forEach(function(g){g[2].split(' ').forEach(function(t){SECTOR_OF[t.replace(/[^A-Z0-9]/g,'')]=g[0];});});
 function tkKey(t){return String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 
-/* ---- Constant Score: same formula as the valuation card (card-undervalued.html) ----
+/* ---- Constant Score: same formula as the valuation card (card.html) ----
    Needs history.csv (dividend amount per year), fund.csv (SEC 10-K) and profiles.json.
    Loaded once, after the list shows. Stocks only; foreign filers are not scored. */
 var CS_PARTS=[['streak',45],['steady',25],['fcf',15],['payout',10],['bal',5]];
