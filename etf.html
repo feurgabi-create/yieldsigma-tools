@@ -116,6 +116,14 @@ button.chip{border:0;cursor:pointer;font-family:inherit;margin-left:8px;vertical
 .eHead .nm{font:500 18px/1.2 var(--serif);margin-top:6px}
 .eHead .meta{font-size:11.5px;color:var(--muted);margin-top:6px}
 .px{text-align:right}
+/* Share (Nov 2026): button top right of an ETF page, menu of direct links */
+.shareWrap{position:relative;display:inline-block;margin-top:10px}
+.shareMenu{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:190px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:6px;text-align:left}
+.shareMenu.on{display:block}
+.shareMenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.2;color:var(--ink);cursor:pointer}
+.shareMenu button:hover{background:var(--jade-soft)}
+.nudge{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--jade-soft);border:1px solid color-mix(in srgb,var(--jade) 35%,transparent);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:13px}
+.nudge .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
 .px .p{font-size:30px;font-weight:700;line-height:1}
 .px .c{font-size:13px;font-weight:600;margin-top:6px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-bottom:22px}
@@ -505,6 +513,31 @@ function builderView(){
     (B.list.length<2?'<div class="note" style="text-align:right">At least 2 names.</div>':'')+'</div>';
   return h;
 }
+/* Share: one button, a menu of direct links; each click is sent to Google Analytics as a 'share' event */
+function shareBtn(id){id=id||'h';return '<div class="shareWrap"><button type="button" class="btn pri" data-share="'+id+'" aria-haspopup="true" aria-expanded="false">Share</button>'+
+  '<div class="shareMenu" id="sm_'+id+'">'+[['copy','Copy link'],['x','X'],['linkedin','LinkedIn'],['facebook','Facebook'],['reddit','Reddit'],['email','Email']].concat(navigator.share?[['more','More…']]:[]).map(function(o){return '<button type="button" data-sh="'+o[0]+'">'+o[1]+'</button>';}).join('')+'</div></div>';}
+function shareData(etf){
+  var v=now(etf),w=weightsNow(etf,v),n=Object.keys(w).length,sgm=wavg(w,function(s){return s.sigma;}),own=!!ME&&etf.owner===ME.uid;
+  var url='https://tools.yieldsigma.com/etf.html?e='+encodeURIComponent(etf.sym);
+  var text=(own?'My Paper ETF ':'Paper ETF ')+etf.sym+(etf.name?' ('+etf.name+')':'')+': '+n+' dividend names, '+sg(sgm)+' average. Built with Yield Sigma.';
+  return {url:url,text:text,title:'Paper ETF '+etf.sym+' · Yield Sigma'};}
+function doShare(how,etf){
+  var d=shareData(etf),u=encodeURIComponent(d.url),t=encodeURIComponent(d.text),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
+  try{if(window.gtag)gtag('event','share',{method:how,content_type:'paper_etf',item_id:etf.sym});}catch(e){}
+  if(how==='copy'){(navigator.clipboard?navigator.clipboard.writeText(d.url):Promise.reject()).then(function(){toast('Link copied');},function(){
+    var a=document.createElement('textarea');a.value=d.url;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Link copied');}catch(e){}a.remove();});}
+  else if(how==='x')go('https://twitter.com/intent/tweet?text='+t+'&url='+u);
+  else if(how==='linkedin')go('https://www.linkedin.com/sharing/share-offsite/?url='+u);
+  else if(how==='facebook')go('https://www.facebook.com/sharer/sharer.php?u='+u);
+  else if(how==='reddit')go('https://www.reddit.com/submit?url='+u+'&title='+encodeURIComponent(d.title));
+  else if(how==='email')location.href='mailto:?subject='+encodeURIComponent(d.title)+'&body='+encodeURIComponent(d.text+'\n\n'+d.url);
+  else if(how==='more'&&navigator.share)navigator.share({title:d.title,text:d.text,url:d.url}).catch(function(){});
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-share]'),m=e.target.closest&&e.target.closest('[data-sh]');
+  if(m){var etf=VIEW.mode==='etf'?CUR:null;if(etf)doShare(m.getAttribute('data-sh'),etf);document.querySelectorAll('.shareMenu.on').forEach(function(x){x.classList.remove('on');});return;}
+  var open=null;if(b){open=document.getElementById('sm_'+b.getAttribute('data-share'));}
+  document.querySelectorAll('.shareMenu.on').forEach(function(x){if(x!==open)x.classList.remove('on');});
+  if(open){var on=open.classList.toggle('on');b.setAttribute('aria-expanded',on?'true':'false');}});
 function etfView(){
   var etf=CUR;
   if(etf===undefined||!READY)return '<a href="#" class="back" data-act="home">← All ETFs</a><div class="empty" style="margin-top:12px">Loading…</div>';
@@ -515,7 +548,8 @@ function etfView(){
   else if(etf.n)meta+=' · Rebalanced '+etf.n+'×';
   var h='<a href="#" class="back" data-act="home">← All ETFs</a>';
   h+='<div class="eHead" style="margin-top:12px"><div>'+sym(etf.sym)+(etf.house?' <span class="chip j" style="vertical-align:8px">House ETF</span>':'')+etfWatch(etf,v,w)+'<div class="nm">'+esc(etf.name||'')+'</div><div class="meta">'+meta+'</div></div>'+
-    '<div class="px"><div class="p">'+money(price)+'</div><div class="c">'+chg((tr/S-1)*100)+' since start'+(etf.div==='cash'?' · price '+chg((price/S-1)*100):'')+'</div></div></div>';
+    '<div class="px"><div class="p">'+money(price)+'</div><div class="c">'+chg((tr/S-1)*100)+' since start'+(etf.div==='cash'?' · price '+chg((price/S-1)*100):'')+'</div>'+shareBtn()+'</div></div>';
+  if(own&&VIEW.justMade===etf.sym)h+='<div class="nudge"><span><b>'+esc(etf.sym)+'</b> is live. Share it with people who’d enjoy it.</span><span class="row">'+shareBtn('n')+'<button class="x" data-act="nudgeX" aria-label="Dismiss">×</button></span></div>';
   var st=[
     ['Dividend yield',pct(wavg(w,function(s){return s.yld;})),'Weighted average dividend yield of the holdings.'],
     ['10y average yield',pct(wavg(w,function(s){return s.avg10y;})),'Weighted average of each holding’s 10-year average dividend yield.'],
@@ -536,14 +570,14 @@ function etfView(){
       return '<tr><td>'+(s.kind==='fund'?'<b>'+esc(s.t)+'</b>':'<a href="'+esc(url)+'" target="_blank" rel="noopener"><b>'+esc(s.t)+'</b></a>')+'</td><td class="l">'+esc(s.name)+'</td><td>'+pct(v.ev.tw[k],1)+'</td><td>'+pct(w[k],1)+'</td><td>'+money(pn)+'</td><td>'+chg(p0?(pn/p0-1)*100:null)+'</td><td>'+pct(s.yld)+'</td><td>'+sg(s.sigma)+'</td>'+(own?'<td>'+fl+'</td>':'')+'</tr>';}).join('')+
     '</tbody></table></div></section>';
   var foot='<p class="note" style="margin-top:26px;padding-top:12px;border-top:1px solid var(--rule)">Paper ETFs are simulated portfolios with hypothetical prices. They are not investment funds and can’t be bought or sold.</p>';
-  if(!own){h+='<div class="row" style="justify-content:flex-end"><button class="btn" data-act="share">Copy link</button></div>'+foot;return h;}
+  if(!own){h+=foot;return h;}
   h+='<section><h3>Suggestions'+infoI('sug')+'</h3>'+infoPop('sug','From the Yield Sigma rules. Trim: a holding below −1σ (REITs below 0σ). Add: names on the list above +1σ (REITs above +1.5σ) that the ETF doesn’t hold. Drifted: a holding whose weight is 2 points or a quarter of its target away from the target. Nothing changes until you rebalance.')+
     '<div class="desc">Based on today’s readings; nothing changes until you rebalance.</div>';
   h+='<div class="sug"><h4>Trim candidates</h4>'+(sug.trim.length?'<ul>'+sug.trim.map(function(k){return '<li><b>'+esc(U[k].t)+'</b> at '+sg(U[k].sigma)+'</li>';}).join('')+'</ul>':'<div class="note">None.</div>')+'</div>';
   h+='<div class="sug"><h4>Drifted from target</h4>'+(sug.drift.length?'<ul>'+sug.drift.map(function(d){return '<li><b>'+esc(U[d.k]?U[d.k].t:d.k)+'</b> '+pct(d.now,1)+' against a '+pct(d.tgt,1)+' target</li>';}).join('')+'</ul>':'<div class="note">None.</div>')+'</div>';
   h+='<div class="sug"><h4>Add ideas</h4>'+(sug.add.length?'<ul>'+sug.add.map(function(k){return '<li><b>'+esc(U[k].t)+'</b> '+esc(U[k].name)+' at '+sg(U[k].sigma)+'</li>';}).join('')+'</ul>':'<div class="note">None.</div>')+'</div>';
   if(etf.house&&PRIV&&PRIV.ev)h+='<div class="sug"><h4>Rebalance log (only you see this)</h4><ul>'+PRIV.ev.slice().reverse().map(function(e,i,a){return '<li>'+fmtDate(e.d)+' · '+Object.keys(e.tw).length+' names'+(i===a.length-1?' · launch':'')+(e.why?' · '+esc(e.why):'')+'</li>';}).join('')+'</ul></div>';
-  h+='<div class="row" style="justify-content:space-between;margin-top:14px"><div class="row"><button class="btn" data-act="share">Copy link</button><button class="btn warn" data-act="delete">Delete</button></div>'+
+  h+='<div class="row" style="justify-content:space-between;margin-top:14px"><div class="row"><button class="btn warn" data-act="delete">Delete</button></div>'+
     '<div class="row"><button class="btn" data-act="rebal">Rebalance…</button><button class="btn pri" data-act="suggest">Suggest rebalance</button></div></div>';
   if(VIEW.reb)h+=rebView(etf,v,w);
   h+='</section>'+foot;
@@ -655,10 +689,10 @@ function act(a){
   else if(a==='create'){if(!ME){if(window.YS_AUTH)YS_AUTH.signIn();return;}var B=VIEW.build,c=symCheck(B.letters,B.house);if(!c.ok)return;var tw={};
     B.list.forEach(function(x){tw[x.k]=B.wt==='eq'?100/B.list.length:+x.w;});VIEW.busy=true;render();
     createEtf({sym:c.sym,start:B.start||100,name:B.name.trim(),div:B.div,wt:B.wt,tw:tw,house:B.house,note:(B.note||'').trim(),rules:B.rules||null}).then(function(){
-      VIEW.busy=false;VIEW.build=null;REMOTE[c.sym]='taken';go({mode:'etf',sym:c.sym});toast(c.sym+' created at '+money(B.start||100));},function(e){if(e&&e.code==='taken')REMOTE[c.sym]='taken';fail(e,'Creating the ETF');});}
-  else if(a==='home'){go({mode:'home'});}
-  else if(a==='share'){var link='https://tools.yieldsigma.com/etf.html?e='+encodeURIComponent(etf.sym);
-    (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(function(){toast('Link copied');},function(){prompt('Copy this link',link);});}
+      VIEW.busy=false;VIEW.build=null;REMOTE[c.sym]='taken';VIEW.justMade=c.sym;go({mode:'etf',sym:c.sym});toast(c.sym+' created at '+money(B.start||100));},function(e){if(e&&e.code==='taken')REMOTE[c.sym]='taken';fail(e,'Creating the ETF');});}
+  else if(a==='home'){VIEW.justMade=null;go({mode:'home'});}
+  else if(a==='nudgeX'){VIEW.justMade=null;render();}
+  else if(a==='share'){doShare('copy',etf);}
   else if(a==='delete'){if(confirm('Delete '+etf.sym+'? This can’t be undone, and the ticker becomes free for anyone.')){deleteEtf(etf).then(function(){go({mode:'home'});toast(etf.sym+' deleted');},function(e){fail(e,'Deleting');});}}
   else if(a==='rebal'||a==='suggest'){var v=now(etf),w=weightsNow(etf,v),list;
     if(a==='suggest'){var s=suggest(etf,v),keep=Object.keys(w).filter(function(k){return s.trim.indexOf(k)<0;});
