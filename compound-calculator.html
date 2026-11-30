@@ -771,6 +771,7 @@ function wireHover(svgId,crossId,tipId,A,B,fmt){
 /* ---------------- render ---------------- */
 function render(soft){
   clearTimeout(softTimer);   /* a full redraw makes any pending typing redraw unnecessary */
+  if(S.mode==='infl'){renderInfl(soft);return;}
   var sh={wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};
   var A=simulate(sh,S.A,S.mode),B=S.compare?simulate(sh,S.B,S.mode):null;
   var a=A[A.length-1],b=B?B[B.length-1]:null,div=S.mode==='div',Y=a.y;
@@ -788,7 +789,8 @@ function render(soft){
   var h='<header class="head"><div><h2>Compound Growth Calculator</h2>'+
     '<div class="sub">Yield Sigma\u2122</div><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
     '<div class="tabs" role="tablist"><button type="button" class="tab'+(div?' on':'')+'" data-mode="div">Dividend growth</button>'+
-    '<button type="button" class="tab'+(!div?' on':'')+'" data-mode="fixed">Fixed return</button></div></header>';
+    '<button type="button" class="tab'+(!div?' on':'')+'" data-mode="fixed">Fixed return</button>'+
+    '<button type="button" class="tab" data-mode="infl">Inflation</button></div></header>';
   h+='<div class="body"><div class="inputs" id="inputs">'+inputsHtml()+'</div><div class="out">';
   function bigCard(side,row){
     return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?esc(S[side].tname)+' ('+esc(S[side].ticker)+')':'Balance after '+Y+' years')+((side==='A'?A:B).dep?' · <b>runs out in year '+(side==='A'?A:B).dep+'</b>':'')+'</div>'+
@@ -885,6 +887,57 @@ function render(soft){
       '<br><span style="color:'+TIP_A+'">A  '+(PO.mix?kA:'')+money(r.flow)+'</span>'+
       '<br><span style="color:'+TIP_B+'">B  '+(PO.mix?kB:'')+money(rb.flow)+'</span>';
   });
+}
+/* ---------------- inflation tab ----------------
+   What today's money costs after N years at a constant inflation rate, and what it is worth in today's dollars.
+   Uses the same Starting amount, Years and Inflation boxes as the other tabs. */
+function renderInfl(soft){
+  var P=S.start,i=S.infl/100,Y=S.years,rows=[];
+  for(var y=0;y<=Y;y++){var f=Math.pow(1+i,y);rows.push({y:y,cost:P*f,real:P/f,cum:(f-1)*100,loss:P/f-P});}
+  var z=rows[Y],dbl=S.infl>0?72/S.infl:null;
+  var h='<header class="head"><div><h2>Inflation Calculator</h2>'+
+    '<div class="sub">Yield Sigma™</div><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
+    '<div class="tabs" role="tablist"><button type="button" class="tab" data-mode="div">Dividend growth</button>'+
+    '<button type="button" class="tab" data-mode="fixed">Fixed return</button>'+
+    '<button type="button" class="tab on" data-mode="infl">Inflation</button></div></header>';
+  h+='<div class="body"><div class="inputs" id="inputs"><h3>Your money</h3>'+
+    field('Starting amount','i_start',S.start,'$',false,100)+
+    field('Inflation','i_infl',S.infl,'%/yr',true,0.25)+
+    field('Years','i_years',S.years,'yrs',true,1)+'</div><div class="out">';
+  h+='<div class="big" style="--n:1"><div class="bigcard a"><div class="k">Future cost after '+Y+' years</div>'+
+    '<div class="v">'+money(z.cost)+'</div><div class="r">'+money(P)+' in today’s purchasing power</div></div></div>';
+  function st(k,v,note){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(note?'<small class="wm">'+note+'</small>':'')+'</div>';}
+  h+='<div class="stats">'+st('Initial value',money(P))+st('Value needed',money(z.cost))+
+    st('Total inflation',(z.cum>=0?'+':'')+pct(z.cum,1),'cumulative increase')+
+    st('Real value',money(z.real),'unadjusted '+money(P)+' after '+Y+' years')+
+    st('Purchasing loss',(z.loss<0?'−':'')+money(Math.abs(z.loss)))+
+    st('Rule of 72 (doubling)',dbl?trimNum(Math.round(dbl*10)/10)+' yrs':'–')+'</div>';
+  /* chart: cost needed (rising) and remaining purchasing power (falling) */
+  var max=niceMax(Math.max(z.cost,P)),up='',dn='';
+  rows.forEach(function(r,k){up+=(k?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(r.cost,max).toFixed(1);dn+=(k?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(r.real,max).toFixed(1);});
+  var area=dn;for(var k=rows.length-1;k>=0;k--)area+='L'+xAt(rows[k].y,Y).toFixed(1)+' '+yAt(0,max).toFixed(1);
+  h+='<h3>Purchasing power erosion over time</h3><div class="chartWrap"><svg viewBox="0 0 '+W+' '+H+'" id="gChart" role="img" aria-label="Cost and purchasing power year by year">'+axes(max,Y)+
+    '<path d="'+area+'Z" fill="var(--jade-mid)" opacity=".45"/>'+
+    '<path d="'+dn+'" fill="none" stroke="var(--jade)" stroke-width="2"/>'+
+    '<path d="'+up+'" fill="none" stroke="var(--gold)" stroke-width="2.2"/>'+
+    '<line id="gCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
+    '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="gHit"/></svg><div class="tip" id="gTip"></div></div>'+
+    '<div class="legend"><span><i style="background:var(--gold)"></i>Nominal cost needed</span><span><i style="background:var(--jade)"></i>Remaining purchasing power</span></div>';
+  h+='<h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th><th>Nominal cost</th><th>Real value</th><th>Inflation %</th><th>Purchasing loss</th></tr></thead><tbody>';
+  rows.forEach(function(r){h+='<tr><td>'+(r.y===0?'Now':r.y)+'</td><td>'+money(r.cost)+'</td><td>'+money(r.real)+'</td><td>'+(r.y?'+'+pct(r.cum,1):'–')+'</td><td>'+(r.y?'−'+money(Math.abs(r.loss)):'–')+'</td></tr>';});
+  h+='</tbody></table></div></div></div>';
+  h+='<footer class="foot"><span>An illustration, not a forecast: the inflation rate is held constant. Model output, not investment advice.</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
+  var oldOut=soft&&document.querySelector('#calc .out');
+  if(oldOut){var tmp=document.createElement('div');tmp.innerHTML=h;oldOut.replaceWith(tmp.querySelector('.out'));}
+  else{$('#calc').innerHTML=h;
+    [['i_start','start'],['i_years','years'],['i_infl','infl']].forEach(function(p){
+      var el=document.getElementById(p[0]);
+      el.addEventListener('change',function(){S[p[1]]=floorOf(p[1],num(el.value,S[p[1]]));if(p[1]==='years')S.years=Math.max(1,Math.min(60,Math.round(S.years)));renderSoon();});
+      el.addEventListener('input',function(){var v=parseFloat(el.value);if(isFinite(v)){v=floorOf(p[1],v);S[p[1]]=p[1]==='years'?Math.max(1,Math.min(60,Math.round(v))):v;softRender();}});
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){t.addEventListener('click',function(){S.mode=t.getAttribute('data-mode');render();});});
+  }
+  wireHover('gChart','gCross','gTip',rows,null,function(r){return '<b>'+(r.y?'Year '+r.y:'Now')+'</b><br>Nominal cost '+money(r.cost)+'<br>Real value '+money(r.real)+(r.y?'<br>Inflation +'+pct(r.cum,1):'');});
 }
 function wire(){
   [['i_start','start'],['i_monthly','monthly'],['i_raise','raise'],['i_years','years'],['i_infl','infl']].forEach(function(p){
@@ -1016,6 +1069,8 @@ var URLP=(function(){try{return new URLSearchParams(location.search);}catch(e){r
   if(n('start')!==null&&n('start')>=0)S.start=n('start');
   if(n('years')!==null&&n('years')>=1)S.years=Math.round(n('years'));
 })();
+/* ?tab=inflation opens on the Inflation tab (used by the Stardust Capital resources page) */
+if(URLP&&URLP.get('tab')==='inflation')S.mode='infl';
 function applyUrlPick(){
   if(!URLP||!URLP.get('a'))return;
   var t=URLP.get('a').trim().toUpperCase(),u=null;
