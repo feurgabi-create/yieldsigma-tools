@@ -443,14 +443,14 @@ function render(){
 function rowFor(e){var v=now(e),w=weightsNow(e,v),p=total(e,v);
   return '<tr class="click" data-open="'+esc(e.sym)+'"><td>'+sym(e.sym)+'</td><td class="l">'+esc(e.name||'')+'</td><td>'+money(v.nav)+'</td><td>'+chg((p/startOf(e)-1)*100)+'</td><td>'+pct(wavg(w,function(s){return s.yld;}))+'</td><td>'+sg(wavg(w,function(s){return s.sigma;}))+'</td><td>'+Object.keys(w).length+'</td><td class="mut">'+fmtDate(e.created)+'</td></tr>';}
 var THEAD='<thead><tr><th>Ticker</th><th class="l">Name</th><th>'+tip('Price','ETF price; its creator picks the starting price on the day it is created.')+'</th><th>'+tip('Since start','Change since the day it was created, dividends included.')+'</th><th>'+tip('Dividend yield','Weighted average dividend yield of the holdings.')+'</th><th>'+tip('Average σ','Weighted average σ of the holdings.')+'</th><th>Holdings</th><th>Created</th></tr></thead>';
-/* Dividend ETFs: the listed dividend ETFs on the Yield Sigma list, straight from the sheet; a row opens the fund's card */
+/* Dividend ETFs: the listed dividend ETFs on the Yield Sigma list, straight from the sheet (funds have no card) */
 var FOPEN=false; /* the Dividend ETFs section opens closed; stays as the visitor left it while the page is open */
 function fundsView(){
   var rows=Object.keys(U).map(function(k){return U[k];}).filter(function(x){return x.kind==='fund'&&x.sector==='Dividend ETF';}).sort(function(a,b){return a.k<b.k?-1:1;});
   if(!rows.length)return '';
   var body=rows.map(function(x){
     var nm=(window.YS_FUNDS&&YS_FUNDS.name&&YS_FUNDS.name(x.k))||x.name;
-    return '<tr class="click" data-card="'+esc(x.t)+'"><td><b>'+esc(x.t)+'</b></td><td class="l">'+esc(nm)+'</td><td>'+money(x.price)+'</td><td>'+pct(x.yld)+'</td><td>'+pct(x.avg10y)+'</td><td>'+sg(x.sigma)+'</td><td>'+(x.yrs==null?'–':x.yrs)+'</td></tr>';}).join('');
+    return '<tr><td><b>'+esc(x.t)+'</b></td><td class="l">'+esc(nm)+'</td><td>'+money(x.price)+'</td><td>'+pct(x.yld)+'</td><td>'+pct(x.avg10y)+'</td><td>'+sg(x.sigma)+'</td><td>'+(x.yrs==null?'–':x.yrs)+'</td></tr>';}).join('');
   return '<section><details class="fSec" id="fSec"'+(FOPEN?' open':'')+'><summary><h3>Dividend ETFs'+infoI('funds')+'<button type="button" class="chip j" data-info="xray">ETF X-ray · coming soon</button></h3></summary>'+
     infoPop('funds','Listed dividend ETFs on the Yield Sigma list, from the same data as the cards.')+
     infoPop('xray','Look inside a fund: its holdings’ σ readings, weighted, and side by side with your own Paper ETF.')+
@@ -533,7 +533,7 @@ function etfView(){
     Object.keys(w).sort(function(a,b){return w[b]-w[a];}).map(function(k){var s=U[k]||{t:k,name:'(not on the list today)'},p0=v.ev.p[k],pn=pxNow(k,v.ev);
       var fl=sug.trim.indexOf(k)>=0?'<span class="chip r">Trim</span>':sug.drift.some(function(d){return d.k===k;})?'<span class="chip">Drifted</span>':'';
       var url=(s.kind==='reit'?LINKS.cardReit:LINKS.card)+encodeURIComponent(s.t);
-      return '<tr><td><a href="'+esc(url)+'" target="_blank" rel="noopener"><b>'+esc(s.t)+'</b></a></td><td class="l">'+esc(s.name)+'</td><td>'+pct(v.ev.tw[k],1)+'</td><td>'+pct(w[k],1)+'</td><td>'+money(pn)+'</td><td>'+chg(p0?(pn/p0-1)*100:null)+'</td><td>'+pct(s.yld)+'</td><td>'+sg(s.sigma)+'</td>'+(own?'<td>'+fl+'</td>':'')+'</tr>';}).join('')+
+      return '<tr><td>'+(s.kind==='fund'?'<b>'+esc(s.t)+'</b>':'<a href="'+esc(url)+'" target="_blank" rel="noopener"><b>'+esc(s.t)+'</b></a>')+'</td><td class="l">'+esc(s.name)+'</td><td>'+pct(v.ev.tw[k],1)+'</td><td>'+pct(w[k],1)+'</td><td>'+money(pn)+'</td><td>'+chg(p0?(pn/p0-1)*100:null)+'</td><td>'+pct(s.yld)+'</td><td>'+sg(s.sigma)+'</td>'+(own?'<td>'+fl+'</td>':'')+'</tr>';}).join('')+
     '</tbody></table></div></section>';
   var foot='<p class="note" style="margin-top:26px;padding-top:12px;border-top:1px solid var(--rule)">Paper ETFs are simulated portfolios with hypothetical prices. They are not investment funds and can’t be bought or sold.</p>';
   if(!own){h+='<div class="row" style="justify-content:flex-end"><button class="btn" data-act="share">Copy link</button></div>'+foot;return h;}
@@ -607,7 +607,6 @@ function wire(){
   sheet.querySelectorAll('[data-info]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var p=document.getElementById('ip_'+b.getAttribute('data-info'));if(p)p.classList.toggle('on');};});
   var fs=document.getElementById('fSec');if(fs){fs.ontoggle=function(){FOPEN=fs.open;};
     fs.querySelectorAll('summary [data-info]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();if(!fs.open){fs.open=true;FOPEN=true;var p=document.getElementById('ip_'+b.getAttribute('data-info'));if(p)p.classList.add('on');}});});}
-  sheet.querySelectorAll('[data-card]').forEach(function(r){r.onclick=function(){window.open(LINKS.card+encodeURIComponent(r.getAttribute('data-card')),'_blank','noopener');};});
   sheet.querySelectorAll('[data-open]').forEach(function(r){r.onclick=function(){go({mode:'etf',sym:r.getAttribute('data-open')});};});
   sheet.querySelectorAll('[data-launch]').forEach(function(b){b.onclick=function(){var s=b.getAttribute('data-launch'),hh=HOUSE.filter(function(x){return x.sym===s;})[0];
     var ru=RULES[s]||null,top=ru?ruleTop(ru):[],rw=ru?ruleWeights(ru,top):{},list=top.map(function(k){return {k:k,w:+rw[k].toFixed(2)};});

@@ -871,7 +871,8 @@ function tileHtml(x,zoneClass){
   var full=esc(a.name||a.ticker);
   var href=CARD_URL+encodeURIComponent(a.ticker||'');
   zoneClass+=hmShade(a.sigma,String(zoneClass).trim());
-  return '<a class="tile '+zoneClass+'" href="'+esc(href)+'" target="_blank" rel="noopener" aria-label="Open the '+esc(a.ticker)+' sigma card">'+
+  var noCard=!hmIsCo(x);   /* funds have no card */
+  return (noCard?'<div class="tile '+zoneClass+'">':'<a class="tile '+zoneClass+'" href="'+esc(href)+'" target="_blank" rel="noopener" aria-label="Open the '+esc(a.ticker)+' sigma card">')+
     '<div class="tk">'+esc(a.ticker)+'</div>'+
     '<div class="sg">'+fmtNum(a.sigma,2)+'\u03c3</div>'+
     '<div class="wash">'+
@@ -881,7 +882,7 @@ function tileHtml(x,zoneClass){
       'Payout: '+fmtPct(rec.payoutRatio)+'<br>'+
       '200 dma: '+fmtPct(rec.ma200diff)+
     '</div>'+
-  '</a>';
+  (noCard?'</div>':'</a>');
 }
 function legendHtml(sel){
   return '<div class="legend">'+

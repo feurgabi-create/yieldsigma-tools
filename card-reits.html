@@ -25,6 +25,8 @@
 .tkLine{display:flex;align-items:center;gap:8px}
 .pxLine{position:relative;margin-top:8px;font:600 clamp(30px,4vw,42px)/1 var(--serif);font-variant-numeric:tabular-nums;color:var(--c-ink);white-space:nowrap}
 .pxLine .pxSign{position:absolute;right:100%;top:.12em;margin-right:2px;font:600 .55em/1 var(--serif)}
+.ysFundNote{max-width:760px;margin:0 auto 14px;padding:10px 14px;border:1px solid var(--c-rule,#d9d6cc);border-radius:10px;font-size:13px;line-height:1.5}
+.ysFundNote a{color:inherit;text-decoration:underline}
 </style>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/auth.js?v=7"></script>
@@ -1950,6 +1952,7 @@ function updateUrlTicker(ticker){
 }
 
 function renderCurrent(){
+  var ysFN=document.getElementById('ysFundNote');if(ysFN&&ysFN.parentNode)ysFN.parentNode.removeChild(ysFN);
   var card=$('#card');
   applyThemeVars();
   if(!ROWS.length){card.innerHTML='<div class="empty">Paste a data row on the left to build a card.</div>';return;}
@@ -2026,6 +2029,7 @@ function ysTk(r){return r&&r.rec&&r.rec.ticker?String(r.rec.ticker).trim().toUpp
 function ysSyncPick(){var p=$('#pick'),pp=$('#pubPick');if(p)p.value=String(selectedIdx);if(pp)pp.value=String(selectedIdx);}
 function ysOpenTicker(t,force){
   t=String(t||'').trim().toUpperCase();if(!t)return false;
+  if(window.YS_FUNDS&&YS_FUNDS.isFund(t)){if(force)ysFundNote(t);return false;}
   for(var i=0;i<ROWS.length;i++){if(ysTk(ROWS[i])===t){selectedIdx=i;priceOverride=null;ysSyncPick();renderCurrent();return true;}}
   var f=YS_FULL[t];
   if(!f&&force&&!YS_FULL_LIST.length){YS_PENDING=t;ysWaitShow(t);return false;}   /* full list still loading: open it when it lands */
@@ -2152,8 +2156,7 @@ var YS_FILTERS=[
   {k:'lo',label:'Lowest σ',v:function(r,a){return a.s;},desc:false},
   {k:'low52',label:'Near 52-week low',v:function(r){return (r.price!==null&&r.low52w)?(r.price-r.low52w)/r.low52w:null;},desc:false},
   {k:'dma',label:'Furthest below 200 dma',v:function(r){return r.ma200diff;},desc:false},
-  {k:'kings',label:'Kings & Aristocrats',v:function(r,a){return (r.divGrowthYears!==null&&r.divGrowthYears>=25)?a.s:null;},desc:true},
-  {k:'funds',label:'Funds and ETFs',v:function(r,a){return window.YS_FUNDS&&YS_FUNDS.isFund(a.ticker)?(a.s!==null&&isFinite(a.s)?a.s:-99):null;},desc:true,all:true}
+  {k:'kings',label:'Kings & Aristocrats',v:function(r,a){return (r.divGrowthYears!==null&&r.divGrowthYears>=25)?a.s:null;},desc:true}
 ];
 var YS_FILTER=null;   /* set from AUTO_PICK once that is defined, below */
 function ysFiltDef(k){for(var i=0;i<YS_FILTERS.length;i++)if(YS_FILTERS[i].k===k)return YS_FILTERS[i];return null;}
@@ -2171,7 +2174,7 @@ function ysFiltPick(lines,tags,k){
     picks.push({line:line,tag:tag,v:v});
   });
   picks.sort(function(p,q){return f.desc?q.v-p.v:p.v-q.v;});
-  picks=picks.slice(0,f.all?100:20);
+  picks=picks.slice(0,20);
   return {lines:picks.map(function(p){return p.line;}),tags:picks.map(function(p){return p.tag;})};
 }
 function ysApplyFilter(k){
@@ -2298,8 +2301,18 @@ function currentDataTypeKind(){var r=$('#dtReits');return (r&&r.checked)?'reits'
    used by the live-fetch path, since a single combined Stocks+REITs
    fetch mixes rows that each need their OWN schema. Defaults to the
    toggle's current value when omitted. */
+/* Funds (funds.js) have no card: the valuation metrics apply to stocks. They are dropped wherever rows come in. */
+function ysLineFund(line){var m=String(line||'').match(/\(([^:()]+):([^:()]+)\)/);return !!(m&&window.YS_FUNDS&&YS_FUNDS.isFund(m[2]));}
+function ysNoFunds(lines,tags){var L=[],T=[];lines.forEach(function(l,i){if(!ysLineFund(l)){L.push(l);T.push(tags[i]);}});return {lines:L,tags:T};}
+function ysFundNote(t){
+  ysWaitHide();var c=$('#card');if(!c)return;var b=document.getElementById('ysFundNote');
+  if(!b){b=document.createElement('div');b.id='ysFundNote';b.className='ysFundNote';c.parentNode.insertBefore(b,c);}
+  b.innerHTML='<b>'+esc(t)+'</b> is a fund. Funds don’t have a card: the valuation metrics apply to stocks. <a href="'+YS_DIR+'" target="_blank" rel="noopener">See the Funds list in the Directory</a>';
+}
 function handleRaw(text,schemaTags){
   var lines=text.split(/\r?\n/).map(function(l){return l.trim();}).filter(Boolean);
+  if(Array.isArray(schemaTags)){var kf=ysNoFunds(lines,schemaTags);lines=kf.lines;schemaTags=kf.tags;}
+  else lines=lines.filter(function(l){return !ysLineFund(l);});
   if(!lines.length){setStatus('Paste at least one data row.',true);return;}
   priceOverride=null;
   selectedIdx=0;
@@ -2417,7 +2430,7 @@ function fetchLiveRows0(stocksUrl,reitsUrl){
       lines=lines.concat(these);
       these.forEach(function(){tags.push(sources[i].kind);});
     });
-    var res={lines:lines,tags:tags};ysIndexFull(res);return res;
+    var kept=ysNoFunds(lines,tags);var res={lines:kept.lines,tags:kept.tags};ysIndexFull(res);return res;
   });
 }
 function saveLiveUrls(){
@@ -2795,7 +2808,7 @@ if(SAMPLE_TAGS){try{bootTags=JSON.parse(SAMPLE_TAGS);}catch(e){bootTags=null;}}
 handleRaw(SAMPLE,bootTags||SAMPLE_DATA_TYPE);
 filterPickerByType();
 selectTickerFromUrl();
-if(PUBLIC_MODE){var ysIt=(INITIAL_TICKER_PARAM||'').trim().toUpperCase();if(ysIt&&ysTk(ROWS[selectedIdx])!==ysIt)ysWaitShow(ysIt);}
+if(PUBLIC_MODE){var ysIt=(INITIAL_TICKER_PARAM||'').trim().toUpperCase();if(ysIt&&window.YS_FUNDS&&YS_FUNDS.isFund(ysIt))ysFundNote(ysIt);else if(ysIt&&ysTk(ROWS[selectedIdx])!==ysIt)ysWaitShow(ysIt);}
 
 if(PUBLIC_MODE){
   if(LIVE_URL_STOCKS)$('#urlStocks').value=LIVE_URL_STOCKS;

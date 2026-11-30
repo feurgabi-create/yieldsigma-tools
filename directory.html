@@ -735,10 +735,10 @@ function render(){
     '<label class="chk"><input type="checkbox" id="long25"'+(STATE.long25?' checked':'')+'> 25+ years of growth</label>'+
   '</div>';
   if(STATE.kind==='funds')h+='<p class="infoPop" id="info-funds" hidden>A fund’s σ compares its dividend yield with its own 10-year average. Funds replace and reweight their holdings over time, so that average was earned by a different mix of stocks than the fund holds today.</p>';
-  h+=(window.YS_ACCESS&&YS_ACCESS.ok())?'<p class="note">Member access: all '+freeCount+' names open their full sigma card.<a class="subpill" href="https://gabe948456.substack.com/subscribe" target="_blank" rel="noopener">Subscribe</a></p>':'<p class="note">'+freeCount+' names in this list open their full sigma card. '+
+  if(STATE.kind!=='funds')h+=(window.YS_ACCESS&&YS_ACCESS.ok())?'<p class="note">Member access: all '+freeCount+' names open their full sigma card.<a class="subpill" href="https://gabe948456.substack.com/subscribe" target="_blank" rel="noopener">Subscribe</a></p>':'<p class="note">'+freeCount+' names in this list open their full sigma card. '+
      '<span class="lockNote">'+LOCK_SVG+' marks a card reserved for members.</span><a class="subpill" href="https://gabe948456.substack.com/subscribe" target="_blank" rel="noopener">Subscribe</a></p>';
   /* column sets, sector dropdown and zone chips */
-  var isS=STATE.kind!=='reits',isStk=STATE.kind==='stocks';   /* funds share the stock columns; the sector dropdown is for stocks */
+  var isS=STATE.kind!=='reits',isStk=STATE.kind==='stocks',isF=STATE.kind==='funds';   /* funds share the stock columns; the sector dropdown is for stocks */
   var SETS=[['valuation','Valuation'],['dividend','Dividend'],['quality','Quality'],['all','All']];
   var secs=HM_GROUPS.map(function(g){return g[0];});
   h+='<div class="ctl2"><div class="sets" role="group" aria-label="Columns">'+SETS.map(function(q){return '<button type="button" data-set="'+q[0]+'" class="'+(STATE.set===q[0]?'on':'')+'" aria-pressed="'+(STATE.set===q[0])+'">'+q[1]+'</button>';}).join('')+'</div>'+
@@ -786,7 +786,7 @@ function render(){
   }
   h+='<div class="topScroll" id="topScroll"><div></div></div><div class="tblWrap'+(LIST_HEIGHT>0?' fixed" style="height:'+LIST_HEIGHT+'px':'')+'" id="tblWrap"><table class="dir'+(STATE.set==='all'?' all':'')+'"><thead><tr>'+
     (BELLV?'<th class="bellCol" title="Alerts">'+BELL_SVG+'</th>':'')+headCell('name','Company',false).replace('<th class="','<th class="nmCol ')+headCell('ticker','Ticker',false)+(isS?headCell('sector','Sector',false):'')+
-    cols.map(function(k){return headCell(k,C[k][0],true);}).join('')+'<th class="cardCol">Card</th>'+
+    cols.map(function(k){return headCell(k,C[k][0],true);}).join('')+'<th class="cardCol">'+(isF?'':'Card')+'</th>'+
     '</tr></thead><tbody>';
   if(!rows.length)h+='<tr><td colspan="'+ncol+'" class="none">'+(STATE.watch&&window.YS_WATCH&&!YS_WATCH.list().length?'Your watchlist is empty. Hover over a row and click the ☆ at its end to add that name.':'No names match.')+'</td></tr>';
   rows.forEach(function(r){
@@ -795,6 +795,7 @@ function render(){
       ?'<a class="open" href="'+esc(cu)+'" target="_blank" rel="noopener">Open ↗</a>'
       :'<span class="lock" title="Full card for members">'+LOCK_SVG+'</span>';
     var lk=function(txt){return r.free?'<a class="rowLk" href="'+esc(cu)+'" target="_blank" rel="noopener">'+txt+'</a>':txt;};
+    if(isF){card='';lk=function(txt){return txt;};}   /* funds have no card */
     h+='<tr class="'+(r.free?'free':'')+'">'+(BELLV?'<td class="bellCol">'+bellBtn(r.ticker)+'</td>':'')+'<td class="nm nmCol">'+lk(esc(r.name))+'</td><td class="tk">'+lk(esc(r.ticker))+'<span class="nmSub">'+esc(r.name)+'</span></td>'+
       (isS?'<td class="sec">'+(r.sector||r.cat?esc(SEC_SHORT[r.sector||r.cat]||r.sector||r.cat):'–')+'</td>':'')+
       cols.map(function(k){var o=C[k][1](r);if(typeof o==='string')o={v:o};return '<td class="num '+(o.cls||'')+'"'+(o.st?' style="'+o.st+'"':'')+'>'+(o.html!==undefined?o.html:esc(o.v))+'</td>';}).join('')+

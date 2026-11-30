@@ -758,7 +758,8 @@ function wireHist(){
 
 /* ---- sections ---- */
 function cardUrl(x){return (x.kind==='reits'?LINKS.cardReit:LINKS.cardStock)+encodeURIComponent(x.a.ticker);}
-function tkLink(x){return '<a href="'+esc(cardUrl(x))+'" target="_blank" rel="noopener">'+esc(x.a.ticker)+'</a>';}
+function tkLink(x){if(window.YS_FUNDS&&YS_FUNDS.isFund(x.a.ticker))return '<b>'+esc(x.a.ticker)+'</b>';   /* funds have no card */
+  return '<a href="'+esc(cardUrl(x))+'" target="_blank" rel="noopener">'+esc(x.a.ticker)+'</a>';}
 function nm(x){return esc(shortCompanyName(x.a.name)||'');}
 
 function headHtml(U){
