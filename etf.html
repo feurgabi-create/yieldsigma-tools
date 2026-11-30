@@ -85,6 +85,7 @@ tr.click{cursor:pointer}
 .chip.j{background:var(--jade-soft);color:var(--jade)}
 .chip.r{background:var(--rust-soft);color:var(--rust)}
 /* Dividend ETFs section (Nov 2026) */
+.fSec>summary{cursor:pointer;list-style:revert}.fSec>summary::marker{color:var(--muted);font-size:12px}.fSec>summary h3{display:inline}.fSec[open]>summary{margin-bottom:6px}
 button.chip{border:0;cursor:pointer;font-family:inherit;margin-left:8px;vertical-align:2px}
 /* builder */
 .builder{border:1px solid var(--rule);border-radius:12px;padding:18px 20px;background:var(--panel);margin-top:12px}
@@ -443,17 +444,18 @@ function rowFor(e){var v=now(e),w=weightsNow(e,v),p=total(e,v);
   return '<tr class="click" data-open="'+esc(e.sym)+'"><td>'+sym(e.sym)+'</td><td class="l">'+esc(e.name||'')+'</td><td>'+money(v.nav)+'</td><td>'+chg((p/startOf(e)-1)*100)+'</td><td>'+pct(wavg(w,function(s){return s.yld;}))+'</td><td>'+sg(wavg(w,function(s){return s.sigma;}))+'</td><td>'+Object.keys(w).length+'</td><td class="mut">'+fmtDate(e.created)+'</td></tr>';}
 var THEAD='<thead><tr><th>Ticker</th><th class="l">Name</th><th>'+tip('Price','ETF price; its creator picks the starting price on the day it is created.')+'</th><th>'+tip('Since start','Change since the day it was created, dividends included.')+'</th><th>'+tip('Dividend yield','Weighted average dividend yield of the holdings.')+'</th><th>'+tip('Average σ','Weighted average σ of the holdings.')+'</th><th>Holdings</th><th>Created</th></tr></thead>';
 /* Dividend ETFs: the listed dividend ETFs on the Yield Sigma list, straight from the sheet; a row opens the fund's card */
+var FOPEN=false; /* the Dividend ETFs section opens closed; stays as the visitor left it while the page is open */
 function fundsView(){
   var rows=Object.keys(U).map(function(k){return U[k];}).filter(function(x){return x.kind==='fund'&&x.sector==='Dividend ETF';}).sort(function(a,b){return a.k<b.k?-1:1;});
   if(!rows.length)return '';
   var body=rows.map(function(x){
     var nm=(window.YS_FUNDS&&YS_FUNDS.name&&YS_FUNDS.name(x.k))||x.name;
     return '<tr class="click" data-card="'+esc(x.t)+'"><td><b>'+esc(x.t)+'</b></td><td class="l">'+esc(nm)+'</td><td>'+money(x.price)+'</td><td>'+pct(x.yld)+'</td><td>'+pct(x.avg10y)+'</td><td>'+sg(x.sigma)+'</td><td>'+(x.yrs==null?'–':x.yrs)+'</td></tr>';}).join('');
-  return '<section><h3>Dividend ETFs'+infoI('funds')+'<button type="button" class="chip j" data-info="xray">ETF X-ray · coming soon</button></h3>'+
+  return '<section><details class="fSec" id="fSec"'+(FOPEN?' open':'')+'><summary><h3>Dividend ETFs'+infoI('funds')+'<button type="button" class="chip j" data-info="xray">ETF X-ray · coming soon</button></h3></summary>'+
     infoPop('funds','Listed dividend ETFs on the Yield Sigma list, from the same data as the cards.')+
     infoPop('xray','Look inside a fund: its holdings’ σ readings, weighted, and side by side with your own Paper ETF.')+
     '<div class="desc">Listed dividend ETFs on the Yield Sigma list.</div>'+
-    '<div class="tw"><table><thead><tr><th>Ticker</th><th class="l">Name</th><th>'+tip('Price','Fund share price.')+'</th><th>'+tip('Dividend yield','Yearly dividend amount as a % of the share price.')+'</th><th>'+tip('10-yr average yield','Average dividend yield of the past 10 years.')+'</th><th>σ</th><th>'+tip('Years of growth','Consecutive years of dividend increases.')+'</th></tr></thead><tbody>'+body+'</tbody></table></div></section>';
+    '<div class="tw"><table><thead><tr><th>Ticker</th><th class="l">Name</th><th>'+tip('Price','Fund share price.')+'</th><th>'+tip('Dividend yield','Yearly dividend amount as a % of the share price.')+'</th><th>'+tip('10-yr average yield','Average dividend yield of the past 10 years.')+'</th><th>σ</th><th>'+tip('Years of growth','Consecutive years of dividend increases.')+'</th></tr></thead><tbody>'+body+'</tbody></table></div></details></section>';
 }
 function homeView(){
   var h='';
@@ -603,6 +605,8 @@ function searchBox(inp,box,onPick,exclude){
 function focusAfter(id,pos){var el=document.getElementById(id);if(el){el.focus();if(pos!=null)try{el.setSelectionRange(pos,pos);}catch(e){}}}
 function wire(){
   sheet.querySelectorAll('[data-info]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var p=document.getElementById('ip_'+b.getAttribute('data-info'));if(p)p.classList.toggle('on');};});
+  var fs=document.getElementById('fSec');if(fs){fs.ontoggle=function(){FOPEN=fs.open;};
+    fs.querySelectorAll('summary [data-info]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();if(!fs.open){fs.open=true;FOPEN=true;var p=document.getElementById('ip_'+b.getAttribute('data-info'));if(p)p.classList.add('on');}});});}
   sheet.querySelectorAll('[data-card]').forEach(function(r){r.onclick=function(){window.open(LINKS.card+encodeURIComponent(r.getAttribute('data-card')),'_blank','noopener');};});
   sheet.querySelectorAll('[data-open]').forEach(function(r){r.onclick=function(){go({mode:'etf',sym:r.getAttribute('data-open')});};});
   sheet.querySelectorAll('[data-launch]').forEach(function(b){b.onclick=function(){var s=b.getAttribute('data-launch'),hh=HOUSE.filter(function(x){return x.sym===s;})[0];
