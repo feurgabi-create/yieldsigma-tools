@@ -95,6 +95,9 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .stat .v .bv{color:var(--gold);font-weight:600;margin-left:8px}
 .chartWrap{position:relative;margin-top:6px}
 .chartWrap svg{display:block;width:100%;height:auto;overflow:visible}
+.flowTog{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:2px 0 10px}
+.flowTog button{border:0;background:var(--field);padding:6px 12px;font:600 11.5px var(--mono);color:var(--muted);cursor:pointer}
+.flowTog button.on{background:var(--jade);color:#fff}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:4px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;white-space:nowrap;opacity:0;transition:opacity .1s}
@@ -421,7 +424,7 @@ window.__sd={SCHEMA_STOCKS:SCHEMA_STOCKS,SCHEMA_REITS:SCHEMA_REITS,parseRow:pars
 'use strict';
 /* Opening values. The editor's "Copy website code" writes the values set in
    its preview here, so the published calculator opens the way it was left. */
-var DEFAULTS={"mode":"div","start":10000,"monthly":0,"raise":3,"years":10,"infl":3,"compare":false,"fade":false,"revert":false,"revLock":true,"A":{"ret":7,"comp":12,"yield":3.5,"dgr":7,"pg":7,"reinvest":true,"lr":6,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"B":{"ret":5,"comp":12,"yield":1.5,"dgr":10,"pg":10,"reinvest":true,"lr":6,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"pick":{"scope":"all","band":25,"step":2,"cap":15}};
+var DEFAULTS={"wd":false,"mode":"div","start":10000,"monthly":0,"raise":3,"years":10,"infl":3,"compare":false,"fade":false,"revert":false,"revLock":true,"A":{"ret":7,"comp":12,"yield":3.5,"dgr":7,"pg":7,"reinvest":true,"lr":6,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"B":{"ret":5,"comp":12,"yield":1.5,"dgr":10,"pg":10,"reinvest":true,"lr":6,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"pick":{"scope":"all","band":25,"step":2,"cap":15}};
 
 var S=JSON.parse(JSON.stringify(DEFAULTS));
 function $(s){return document.querySelector(s);}
@@ -541,22 +544,23 @@ function annualizedReturn(cf){
 }
 function simulate(sh,r,mode){
   var Y=Math.max(1,Math.min(60,Math.round(sh.years)));
-  var m=sh.monthly,rows=[],contrib=sh.start;
+  var m=sh.monthly,rows=[],contrib=sh.start,wd=!!sh.wd,wdr=0,dep=0;   /* wd: withdrawal mode, money comes out each month */
   /* month-by-month money in (negative) and out (positive), for the annualized return */
   var cf=[];for(var ci=0;ci<=12*Y;ci++)cf.push(0);cf[0]-=sh.start;
-  rows.push({y:0,contrib:contrib,value:sh.start,flow:0,cash:0,inc:0});
+  rows.push({y:0,contrib:contrib,value:sh.start,flow:0,cash:0,inc:0,wdr:0,wy:0});
   if(mode==='fixed'){
     /* comp 0 = "None (paid out)": the return is paid out each month instead of added to the
        balance (like dividends not reinvested), so the balance stays at the money put in */
     var n=r.comp,bal=sh.start,rate=r.ret/100,fcash=0;
     for(var y=1;y<=Y;y++){
-      var startBal=bal,added=0,paid=0;
+      var startBal=bal,added=0,paid=0,wy=0;
       for(var mo=1;mo<=12;mo++){
-        bal+=m;contrib+=m;added+=m;cf[(y-1)*12+mo-1]-=m;
+        if(wd){var tk=Math.min(m,bal);bal-=tk;wdr+=tk;wy+=tk;cf[(y-1)*12+mo-1]+=tk;if(bal<=0.005&&!dep)dep=y;}
+        else{bal+=m;contrib+=m;added+=m;cf[(y-1)*12+mo-1]-=m;}
         if(n===0){var e=bal*rate/12;paid+=e;fcash+=e;cf[(y-1)*12+mo]+=e;}
         else if(mo%(12/n)===0)bal*=1+rate/n;
       }
-      rows.push({y:y,contrib:contrib,value:bal,flow:n===0?paid:bal-startBal-added,cash:fcash,inc:0});
+      rows.push({y:y,contrib:contrib,value:bal,flow:n===0?paid:bal-startBal-added+wy,cash:fcash,inc:0,wdr:wdr,wy:wy});
       m*=1+sh.raise/100;
     }
   }else{
@@ -578,13 +582,14 @@ function simulate(sh,r,mode){
     for(var y2=1;y2<=Y;y2++){
       if(y2>1)D*=1+rateIn(r.dgr,y2)/100;
       var pm=Math.pow(1+rateIn(r.pg,y2)/100,1/12);
-      var inc=0;
+      var inc=0,wy2=0;
       for(var mo2=1;mo2<=12;mo2++){
         /* Locked: price = dividend ÷ reverting yield. Unlocked: your own price
            growth, plus the re-rating from the yield moving to its target. */
         if(rev&&sh.revLock)P=D/(yieldAt((y2-1)*12+mo2)/100);
         else{Pg*=pm;P=rev?Pg*(r.yield/yieldAt((y2-1)*12+mo2)):Pg;}
-        shares+=m/P;contrib+=m;cf[(y2-1)*12+mo2]-=m;
+        if(wd){var ts=Math.min(m/P,shares);shares-=ts;wdr+=ts*P;wy2+=ts*P;cf[(y2-1)*12+mo2]+=ts*P;if(shares*P<=0.005&&!dep){dep=y2;shares=0;}}
+        else{shares+=m/P;contrib+=m;cf[(y2-1)*12+mo2]-=m;}
         if(mo2%3===0){
           var pay=shares*D/4;inc+=pay;divCum+=pay;
           if(r.reinvest)shares+=pay/P;else{cash+=pay;cf[(y2-1)*12+mo2]+=pay;}
@@ -593,13 +598,13 @@ function simulate(sh,r,mode){
       /* yield on cost, same convention as the card: the yearly dividend after this year's raise
          (shares held now x next year's dividend per share), divided by the money put in */
       var fwd=shares*D*(1+rateIn(r.dgr,y2+1)/100);
-      rows.push({y:y2,contrib:contrib,value:shares*P,flow:inc,cash:cash,inc:inc,fwd:fwd,divCum:divCum,g:rateIn(r.dgr,y2)});
+      rows.push({y:y2,contrib:contrib,value:shares*P,flow:inc,cash:cash,inc:inc,fwd:fwd,divCum:divCum,g:rateIn(r.dgr,y2),wdr:wdr,wy:wy2});
       m*=1+sh.raise/100;
     }
   }
   rows.forEach(function(row){row.real=row.value/Math.pow(1+sh.infl/100,row.y);});
   cf[12*Y]+=rows[rows.length-1].value;
-  rows.irr=annualizedReturn(cf);
+  rows.irr=annualizedReturn(cf);rows.dep=dep;
   return rows;
 }
 
@@ -657,8 +662,9 @@ function srcLine(side){
 function inputsHtml(){
   var h='<h3>Your money</h3>'+
     field('Starting amount','i_start',S.start,'$',false,100)+
-    field('Monthly contribution','i_monthly',S.monthly,'$',false,50)+
-    field('Raise contributions by','i_raise',S.raise,'%/yr',true,0.5)+
+    '<div class="flowTog" role="group" aria-label="Money in or out"><button type="button" data-flow="in" class="'+(S.wd?'':'on')+'">Contribution</button><button type="button" data-flow="out" class="'+(S.wd?'on':'')+'">Withdrawal</button></div>'+
+    field(S.wd?'Monthly withdrawal':'Monthly contribution','i_monthly',S.monthly,'$',false,50)+
+    field(S.wd?'Raise withdrawals by':'Raise contributions by','i_raise',S.raise,'%/yr',true,0.5)+
     field('Years','i_years',S.years,'yrs',true,1)+
     field('Inflation','i_infl',S.infl,'%/yr',true,0.25);
   h+='<h3>'+(S.mode==='div'?'Dividend assumptions':'Return assumptions')+'</h3>';
@@ -718,8 +724,9 @@ function crossMark1(c,Y,label,i){
     '<text x="'+x+'" y="'+(PT+10+13*(i||0))+'" dx="'+(c.y>Y*0.7?-6:6)+'" text-anchor="'+(c.y>Y*0.7?'end':'start')+'" font-size="10.5" font-weight="700" fill="var(--gold)" font-family="var(--mono)">'+label+'</text>';
 }
 function growthChart(A,B,cx){
-  var Y=A.length-1,max=niceMax(Math.max.apply(null,A.map(function(r){return r.value;}).concat(B?B.map(function(r){return r.value;}):[])));
-  var top='',base='',line='';
+  var Y=A.length-1,max=niceMax(Math.max.apply(null,A.map(function(r){return r.value;}).concat(B?B.map(function(r){return r.value;}):[],S.wd?A.map(function(r){return r.wdr||0;}):[])));
+  var top='',base='',line='',wl='';
+  if(S.wd)A.forEach(function(r,i){wl+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(r.wdr||0,max).toFixed(1);});   /* withdrawn so far */
   A.forEach(function(r,i){top+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(r.value,max).toFixed(1);});
   var areaGrowth=top;for(var i=A.length-1;i>=0;i--)areaGrowth+='L'+xAt(A[i].y,Y).toFixed(1)+' '+yAt(Math.min(A[i].contrib,A[i].value),max).toFixed(1);
   var areaContrib='';A.forEach(function(r,i){areaContrib+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(Math.min(r.contrib,r.value),max).toFixed(1);});
@@ -729,7 +736,7 @@ function growthChart(A,B,cx){
     '<path d="'+areaGrowth+'Z" fill="var(--jade)" opacity=".85"/>'+
     '<path d="'+areaContrib+'" fill="var(--jade-mid)" opacity=".55"/>'+
     '<path d="'+top+'" fill="none" stroke="var(--jade)" stroke-width="2"/>'+
-    (B?'<path d="'+line+'" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-dasharray="6 4"/>':'')+crossMark(cx,Y)+
+    (B?'<path d="'+line+'" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-dasharray="6 4"/>':'')+(wl?'<path d="'+wl+'" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="3 4" opacity=".7"/>':'')+crossMark(cx,Y)+
     '<line id="gCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
     '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="gHit"/></svg>';
 }
@@ -764,7 +771,7 @@ function wireHover(svgId,crossId,tipId,A,B,fmt){
 /* ---------------- render ---------------- */
 function render(soft){
   clearTimeout(softTimer);   /* a full redraw makes any pending typing redraw unnecessary */
-  var sh={start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};
+  var sh={wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};
   var A=simulate(sh,S.A,S.mode),B=S.compare?simulate(sh,S.B,S.mode):null;
   var a=A[A.length-1],b=B?B[B.length-1]:null,div=S.mode==='div',Y=a.y;
   /* First year the lead changes hands (year 1 sets who starts ahead). */
@@ -784,7 +791,7 @@ function render(soft){
     '<button type="button" class="tab'+(!div?' on':'')+'" data-mode="fixed">Fixed return</button></div></header>';
   h+='<div class="body"><div class="inputs" id="inputs">'+inputsHtml()+'</div><div class="out">';
   function bigCard(side,row){
-    return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?esc(S[side].tname)+' ('+esc(S[side].ticker)+')':'Balance after '+Y+' years')+'</div>'+
+    return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?esc(S[side].tname)+' ('+esc(S[side].ticker)+')':'Balance after '+Y+' years')+((side==='A'?A:B).dep?' · <b>runs out in year '+(side==='A'?A:B).dep+'</b>':'')+'</div>'+
       '<div class="v">'+money(row.value)+'</div><div class="r">'+(S[side].ticker&&div?'after '+Y+' years \u00b7 ':'')+money(row.real)+' in today’s dollars</div></div>';
   }
   h+='<div class="big" style="--n:'+(S.compare?2:1)+'">'+bigCard('A',a)+(b?bigCard('B',b):'')+'</div>';
@@ -792,7 +799,14 @@ function render(soft){
   var PO={a:!div&&S.A.comp===0,b:!div&&!!b&&S.B.comp===0};PO.any=PO.a||PO.b;PO.all=PO.a&&(!b||PO.b);PO.mix=PO.any&&!PO.all;
   PO.word=PO.all?'Paid out':PO.mix?'Earned':'Growth';
   function st(k,fa,fb,note){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+fa+(b!==null&&fb!==undefined?'<span class="bv">'+fb+'</span>':'')+'</div>'+(note?'<small class="wm">'+note+'</small>':'')+'</div>';}
-  var stats=st('Contribution',money(a.contrib),b?money(b.contrib):undefined)+
+  var WD=!!S.wd;
+  /* withdrawal mode: growth is what the money earned (balance + withdrawn − starting amount);
+     "covers" = that year's dividends (or return) as a share of that year's withdrawals */
+  function cov(rows){var r1=rows[1],rn=rows[rows.length-1],f=function(r){return r&&r.wy>0?pct(r.flow/r.wy*100,0):'–';};return f(r1)+' → '+f(rn);}
+  var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
+      st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
+      st(div?'Dividends cover':'Return covers',cov(A),b?cov(B):undefined,'of withdrawals, year 1 → year '+Y)
+    :st('Contribution',money(a.contrib),b?money(b.contrib):undefined)+
     st(PO.any?'Growth kept in balance':'Growth',money(a.value-a.contrib),b?money(b.value-b.contrib):undefined);
   if(div){
     var yocA=a.fwd/a.contrib*100,yocB=b?b.fwd/b.contrib*100:0;
@@ -826,13 +840,13 @@ function render(soft){
     h+='<div class="cross">'+lines.join('<br>')+'</div>';
   }
   h+='<h3>Balance year by year</h3><div class="chartWrap">'+growthChart(A,B,cxBal)+'<div class="tip" id="gTip"></div></div>'+
-    '<div class="legend"><span><i style="background:var(--jade-mid);opacity:.7"></i>Contribution</span><span><i style="background:var(--jade)"></i>Growth'+(div?(S.A.reinvest?' (price + reinvested dividends)':' (price)'):'')+'</span>'+
+    '<div class="legend"><span><i style="background:var(--jade-mid);opacity:.7"></i>'+(S.wd?'Starting amount':'Contribution')+'</span>'+(S.wd?'<span><i style="background:none;border-top:2px dashed var(--ink);height:0;border-radius:0;vertical-align:3px"></i>Withdrawn so far</span>':'')+'<span><i style="background:var(--jade)"></i>Growth'+(div?(S.A.reinvest?' (price + reinvested dividends)':' (price)'):'')+'</span>'+
     (B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+' balance</span>':'')+'</div>';
   h+='<h3>'+(div?'Dividend income each year':PO.word+' each year')+'</h3><div class="chartWrap">'+flowChart(A,B,cxInc)+'<div class="tip" id="fTip"></div></div>'+
     '<div class="legend"><span><i style="background:var(--jade)"></i>'+(div?'Dividends paid that year':PO.a?'Paid out that year':'Growth earned that year')+(S.compare?' ('+esc(div?sideLabel('A'):'A')+')':'')+'</span>'+(B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+(PO.mix?(PO.b?' (paid out)':' (growth added)'):'')+'</span>':'')+'</div>';
-  h+='<h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th><th>Contribution</th><th>Balance</th><th>'+(div?'Dividends':PO.a?'Paid out':'Growth')+'</th>'+(div?'<th>Yield on cost</th>':'')+(div&&S.fade?'<th>Div growth</th>':'')+'<th>'+(div||PO.a?'Per month':'Growth per month')+'</th>'+(B?'<th>'+esc(div?sideLabel('B'):'B')+' balance</th>':'')+'</tr></thead><tbody>';
+  h+='<h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th><th>'+(S.wd?'Withdrawn':'Contribution')+'</th><th>Balance</th><th>'+(div?'Dividends':PO.a?'Paid out':'Growth')+'</th>'+(div?'<th>Yield on cost</th>':'')+(div&&S.fade?'<th>Div growth</th>':'')+'<th>'+(div||PO.a?'Per month':'Growth per month')+'</th>'+(B?'<th>'+esc(div?sideLabel('B'):'B')+' balance</th>':'')+'</tr></thead><tbody>';
   A.forEach(function(r,i){
-    h+='<tr><td>'+(r.y===0?'Now':r.y)+'</td><td>'+money(r.contrib)+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
+    h+='<tr><td>'+(r.y===0?'Now':r.y)+'</td><td>'+money(S.wd?r.wdr:r.contrib)+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
       (div?'<td>'+(r.y?pct(r.fwd/r.contrib*100,2):'–')+'</td>':'')+(div&&S.fade?'<td>'+(r.y?pct(r.g,2):'–')+'</td>':'')+'<td>'+(r.y?money(r.flow/12):'–')+'</td>'+(B?'<td class="bcol">'+money(B[i].value)+'</td>':'')+'</tr>';
   });
   h+='</tbody></table></div></div></div>';
@@ -857,11 +871,11 @@ function render(soft){
   var TIP_A='#86D7A9',TIP_B='#E9C979';
   wireHover('gChart','gCross','gTip',A,B,function(r,rb){
     var when=r.y?'Year '+r.y:'Now';
-    if(!rb)return '<b>'+when+'</b><br>Balance '+money(r.value)+'<br>Contribution '+money(r.contrib)+(PO.a?'<br>Paid out so far '+money(r.cash):'<br>Growth '+money(r.value-r.contrib));
+    if(!rb)return '<b>'+when+'</b><br>Balance '+money(r.value)+(S.wd?'<br>Withdrawn so far '+money(r.wdr):'<br>Contribution '+money(r.contrib))+(PO.a?'<br>Paid out so far '+money(r.cash):'<br>Growth '+money(r.value+(S.wd?r.wdr:0)-r.contrib));
     return '<b>'+when+' balance</b>'+
-      '<br><span style="color:'+TIP_A+'">A  '+money(r.value)+' · growth '+money(r.value-r.contrib)+'</span>'+
-      '<br><span style="color:'+TIP_B+'">B  '+money(rb.value)+' · growth '+money(rb.value-rb.contrib)+'</span>'+
-      '<br>Contribution '+money(r.contrib);
+      '<br><span style="color:'+TIP_A+'">A  '+money(r.value)+' · growth '+money(r.value+(S.wd?r.wdr:0)-r.contrib)+'</span>'+
+      '<br><span style="color:'+TIP_B+'">B  '+money(rb.value)+' · growth '+money(rb.value+(S.wd?rb.wdr:0)-rb.contrib)+'</span>'+
+      (S.wd?'<br>Withdrawn so far (A) '+money(r.wdr):'<br>Contribution '+money(r.contrib));
   });
   wireHover('fChart','fCross','fTip',A,B,function(r,rb){
     if(!r.y)return '<b>Now</b>';
@@ -971,6 +985,7 @@ function wire(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-clear]'),function(btn){
     btn.addEventListener('click',function(){unlink(btn.getAttribute('data-clear'));});
   });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-flow]'),function(t){t.addEventListener('click',function(){S.wd=t.getAttribute('data-flow')==='out';render();});});
   Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){t.addEventListener('click',function(){S.mode=t.getAttribute('data-mode');render();});});
 }
 /* After leaving a box, redraw a moment later, once the click that left it has
