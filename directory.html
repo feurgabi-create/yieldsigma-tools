@@ -550,13 +550,13 @@ function zoneOf(kind,s){
   return s<0?'over':'under';
 }
 
-var DATA={stocks:[],reits:[]};
+var DATA={stocks:[],reits:[],funds:[]};
 /* Paper ETFs on the watchlist (Y + 4 letters): shown in the watchlist view like a stock, priced from the same rows.
    Read from the ETF database (etfs/{SYM}, public) through auth.js; nothing is stored here. */
 var ETFROWS=[],etfBusy=false;
-function isEtfSym(t){return /^Y[A-Z]{4}$/.test(String(t||''))&&!DATA.stocks.concat(DATA.reits).some(function(r){return tkKey(r.ticker)===t;});}
+function isEtfSym(t){return /^Y[A-Z]{4}$/.test(String(t||''))&&!DATA.stocks.concat(DATA.reits,DATA.funds).some(function(r){return tkKey(r.ticker)===t;});}
 function etfRow(sym,d){
-  var M={};DATA.stocks.concat(DATA.reits).forEach(function(r){M[tkKey(r.ticker)]=r;});
+  var M={};DATA.stocks.concat(DATA.reits,DATA.funds).forEach(function(r){M[tkKey(r.ticker)]=r;});
   var ev=d.ev[d.ev.length-1],days=Math.max(0,(Date.now()-Date.parse(ev.d+'T00:00:00Z'))/864e5),nav=0,u={},cash=ev.cash||0;
   Object.keys(ev.u).forEach(function(k){var r=M[k],p=r&&r.price>0?r.price:ev.p[k],dv=r&&r.div>0?r.div:0,x=ev.u[k];
     if(d.div==='re'){if(p>0)x=x*Math.exp(dv/p*days/365);}else cash+=x*dv*days/365;u[k]=x*p;nav+=u[k];});
@@ -591,7 +591,7 @@ var BELL_K={sigUp:['Yield Sigma at or above','σ'],sigDn:['Yield Sigma at or bel
 function bellNow(r,k){if(!r)return null;var v=k.indexOf('sig')===0?r.sigma:k==='yldUp'?r.yld:r.price;return (v===null||v===undefined||!isFinite(v))?null:v;}
 function bellMet(r,b){var v=bellNow(r,b.k);if(v===null)return null;return (b.k==='sigUp'||b.k==='yldUp'||b.k==='pxUp')?v>=b.v:v<=b.v;}
 function bellFmt(k,v){if(v===null||v===undefined)return '–';var u=BELL_K[k][1];return u==='σ'?(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'σ':u==='%'?trimZ(v.toFixed(2))+'%':'$'+v.toFixed(2);}
-function bellRow(t){var k=tkKey(t);return ETFROWS.filter(function(r){return r.ticker===k;})[0]||DATA.stocks.filter(function(r){return tkKey(r.ticker)===k;})[0]||DATA.reits.filter(function(r){return tkKey(r.ticker)===k;})[0]||null;}
+function bellRow(t){var k=tkKey(t);return ETFROWS.filter(function(r){return r.ticker===k;})[0]||DATA.stocks.concat(DATA.funds).filter(function(r){return tkKey(r.ticker)===k;})[0]||DATA.reits.filter(function(r){return tkKey(r.ticker)===k;})[0]||null;}
 function bellCheck(){var a=BELL.all(),ch=false,today=new Date().toISOString().slice(0,10);
   Object.keys(a).forEach(function(t){var b=a[t],m=bellMet(bellRow(t),b);if(m===null)return;
     if(m&&!b.hit){b.hit=today;b.ack=false;ch=true;}else if(!m&&b.hit){b.hit=null;b.ack=false;ch=true;}});
@@ -655,7 +655,10 @@ function buildRows(lines,tags){
       free:false
     });
   });
-  ['stocks','reits'].forEach(function(kind){markFree(out[kind],kind);if(window.YS_ACCESS&&YS_ACCESS.ok())out[kind].forEach(function(r){r.free=true;});});
+  /* funds (funds.js) get their own list, next to Stocks and REITs */
+  var isF=function(r){return !!(window.YS_FUNDS&&YS_FUNDS.isFund(r.ticker));};
+  out.funds=out.stocks.filter(isF);out.stocks=out.stocks.filter(function(r){return !isF(r);});
+  ['stocks','reits','funds'].forEach(function(kind){markFree(out[kind],kind);if(window.YS_ACCESS&&YS_ACCESS.ok())out[kind].forEach(function(r){r.free=true;});});
   return out;
 }
 function markFree(rows,kind){
@@ -689,8 +692,7 @@ function visibleRows(){
     if(STATE.long25&&!(r.years!==null&&r.years>=25))return false;
     if(STATE.zone!=='all'&&zoneOf(STATE.kind,r.sigma)!==STATE.zone)return false;
     if(STATE.watch&&!(window.YS_WATCH&&YS_WATCH.has(r.ticker)))return false;
-    if(STATE.kind==='stocks'&&STATE.sector==='__funds'){if(!(window.YS_FUNDS&&YS_FUNDS.isFund(r.ticker)))return false;}
-    else if(STATE.kind==='stocks'&&STATE.sector&&r.sector!==STATE.sector)return false;
+    if(STATE.kind==='stocks'&&STATE.sector&&r.sector!==STATE.sector)return false;
     if(q&&r.name.toLowerCase().indexOf(q)<0&&r.ticker.toLowerCase().indexOf(q)<0)return false;
     return true;
   });
@@ -721,24 +723,26 @@ function render(){
   var rows=visibleRows();
   var freeCount=all.filter(function(r){return r.free;}).length;
   var h='<div class="pageHead"><div><h2><a class="fwLink" href="'+esc(LINKS.home)+'" target="_blank" rel="noopener">Yield Sigma<sup style="font-size:.5em;margin-left:1px">\u2122</sup></a> directory</h2><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div>'+
-    '<div class="sub">'+(function(){var co=DATA.stocks.filter(function(r){return !(window.YS_FUNDS&&YS_FUNDS.isFund(r.ticker));}).length;return co+' stocks + '+(DATA.stocks.length-co)+' funds · '+DATA.reits.length+' REITs';})()+'</div></div>'+
+    '<div class="sub">'+DATA.stocks.length+' stocks · '+DATA.reits.length+' REITs · '+DATA.funds.length+' funds</div></div>'+
     '<div class="asof">As of '+esc(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}))+'</div></div>';
   h+='<div class="controls">'+
     '<div class="tabs" role="tablist">'+
       '<button type="button" role="tab" class="tab'+(STATE.kind==='stocks'?' on':'')+'" data-kind="stocks" aria-selected="'+(STATE.kind==='stocks')+'">Stocks</button>'+
       '<button type="button" role="tab" class="tab'+(STATE.kind==='reits'?' on':'')+'" data-kind="reits" aria-selected="'+(STATE.kind==='reits')+'">REITs</button>'+
-    '</div>'+
+      '<button type="button" role="tab" class="tab'+(STATE.kind==='funds'?' on':'')+'" data-kind="funds" aria-selected="'+(STATE.kind==='funds')+'">Funds</button>'+
+    '</div>'+(STATE.kind==='funds'?'<button type="button" class="infoI" data-info="funds" aria-label="About fund readings" aria-expanded="false">i</button>':'')+
     '<input type="search" id="q" placeholder="Search name or ticker" value="'+esc(STATE.q)+'" aria-label="Search name or ticker">'+
     '<label class="chk"><input type="checkbox" id="long25"'+(STATE.long25?' checked':'')+'> 25+ years of growth</label>'+
   '</div>';
+  if(STATE.kind==='funds')h+='<p class="infoPop" id="info-funds" hidden>A fund’s σ compares its dividend yield with its own 10-year average. Funds replace and reweight their holdings over time, so that average was earned by a different mix of stocks than the fund holds today.</p>';
   h+=(window.YS_ACCESS&&YS_ACCESS.ok())?'<p class="note">Member access: all '+freeCount+' names open their full sigma card.<a class="subpill" href="https://gabe948456.substack.com/subscribe" target="_blank" rel="noopener">Subscribe</a></p>':'<p class="note">'+freeCount+' names in this list open their full sigma card. '+
      '<span class="lockNote">'+LOCK_SVG+' marks a card reserved for members.</span><a class="subpill" href="https://gabe948456.substack.com/subscribe" target="_blank" rel="noopener">Subscribe</a></p>';
   /* column sets, sector dropdown and zone chips */
-  var isS=STATE.kind==='stocks';
+  var isS=STATE.kind!=='reits',isStk=STATE.kind==='stocks';   /* funds share the stock columns; the sector dropdown is for stocks */
   var SETS=[['valuation','Valuation'],['dividend','Dividend'],['quality','Quality'],['all','All']];
   var secs=HM_GROUPS.map(function(g){return g[0];});
   h+='<div class="ctl2"><div class="sets" role="group" aria-label="Columns">'+SETS.map(function(q){return '<button type="button" data-set="'+q[0]+'" class="'+(STATE.set===q[0]?'on':'')+'" aria-pressed="'+(STATE.set===q[0])+'">'+q[1]+'</button>';}).join('')+'</div>'+
-    (isS?'<select id="secSel" aria-label="Sector"><option value="">All sectors</option>'+secs.map(function(n){return '<option value="'+esc(n)+'"'+(STATE.sector===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+(window.YS_FUNDS?'<option value="__funds"'+(STATE.sector==='__funds'?' selected':'')+'>Funds and ETFs</option>':'')+'</select>':'')+
+    (isStk?'<select id="secSel" aria-label="Sector"><option value="">All sectors</option>'+secs.map(function(n){return '<option value="'+esc(n)+'"'+(STATE.sector===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select>':'')+
     '<span class="zchips">'+[['all','All zones',''],['under','Undervalued','u'],['normal','Normal',''],['over','Overvalued','o']].map(function(z){return '<button type="button" data-zone="'+z[0]+'" class="'+z[2]+(STATE.zone===z[0]?' on':'')+'">'+z[1]+'</button>';}).join('')+'</span>'+
     (window.YS_WATCH?'<button type="button" class="wchip'+(STATE.watch?' on':'')+'" data-watch="1" aria-pressed="'+STATE.watch+'">★ My watchlist ('+YS_WATCH.list().length+')'+(bellRinging()?' <span class="bellCt ring" title="Alerts that rang">· '+BELL_SVG+bellRinging()+'</span>':bellSet()?' <span class="bellCt" title="Alerts set">· '+BELL_SVG+bellSet()+'</span>':'')+'</button>'+
       (STATE.watch&&YS_WATCH.list().length?'<button type="button" class="wchip'+(STATE.pre?' on':'')+'" data-pre="1" aria-pressed="'+STATE.pre+'">My presets</button>'+(STATE.pre?'<button type="button" class="preI" id="preI" aria-label="About My presets" aria-expanded="false">i</button>':''):''):'')+
@@ -774,7 +778,7 @@ function render(){
   var BELLV=false;   /* bells sit after the star at the row end in every view (same place as on the card) */
   var ncol=3+(isS?1:0)+cols.length+(BELLV?1:0);
   /* a sector picked: List (our names in it, each counted once) next to Broad (the sector ETF) */
-  if(isS&&STATE.sector){
+  if(isStk&&STATE.sector){
     var gi=HM_GROUPS.filter(function(g){return g[0]===STATE.sector;})[0],sec=DATA.stocks.filter(function(r){return r.sector===STATE.sector&&r.sigma!==null&&isFinite(r.sigma);});
     var lst=sec.length?sec.reduce(function(a,r){return a+r.sigma;},0)/sec.length:null,etf=gi?DATA.stocks.filter(function(r){return tkKey(r.ticker)===gi[1];})[0]:null;
     var f2=function(v){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2)+'σ';};
