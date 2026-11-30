@@ -452,7 +452,7 @@ function fundsView(){
     var nm=(window.YS_FUNDS&&YS_FUNDS.name&&YS_FUNDS.name(x.k))||x.name;
     return '<tr><td><b>'+esc(x.t)+'</b></td><td class="l">'+esc(nm)+'</td><td>'+money(x.price)+'</td><td>'+pct(x.yld)+'</td><td>'+pct(x.avg10y)+'</td><td>'+sg(x.sigma)+'</td><td>'+(x.yrs==null?'–':x.yrs)+'</td></tr>';}).join('');
   return '<section><details class="fSec" id="fSec"'+(FOPEN?' open':'')+'><summary><h3>Dividend ETFs'+infoI('funds')+'<button type="button" class="chip j" data-info="xray">ETF X-ray · coming soon</button></h3></summary>'+
-    infoPop('funds','Listed dividend ETFs on the Yield Sigma list, from the same data as the cards.')+
+    infoPop('funds','A fund’s σ compares its dividend yield with its own 10-year average. Funds replace and reweight their holdings over time, so that average was earned by a different mix of stocks than the fund holds today.')+
     infoPop('xray','Look inside a fund: its holdings’ σ readings, weighted, and side by side with your own Paper ETF.')+
     '<div class="desc">Listed dividend ETFs on the Yield Sigma list.</div>'+
     '<div class="tw"><table><thead><tr><th>Ticker</th><th class="l">Name</th><th>'+tip('Price','Fund share price.')+'</th><th>'+tip('Dividend yield','Yearly dividend amount as a % of the share price.')+'</th><th>'+tip('10-yr average yield','Average dividend yield of the past 10 years.')+'</th><th>σ</th><th>'+tip('Years of growth','Consecutive years of dividend increases.')+'</th></tr></thead><tbody>'+body+'</tbody></table></div></details></section>';
