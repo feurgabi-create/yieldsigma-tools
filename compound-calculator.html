@@ -109,6 +109,7 @@ th,td{padding:6px 8px;text-align:right;white-space:nowrap;border-bottom:1px soli
 th{position:sticky;top:0;background:var(--paper);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600;box-shadow:inset 0 -1px 0 var(--rule)}
 th:first-child,td:first-child{text-align:left}
 td.bcol{color:var(--gold)}
+tfoot td{position:sticky;bottom:0;background:var(--paper);font-weight:700;box-shadow:inset 0 1px 0 var(--rule);border-bottom:0}
 .pickRow{align-items:start}
 .pick{position:relative}
 .pick input{width:100%;padding:7px 8px;border:1px solid var(--rule);border-radius:7px;background:var(--field);font:600 12.5px var(--mono);color:var(--ink)}
@@ -749,7 +750,11 @@ function flowChart(A,B,cx){
   A.slice(1).forEach(function(r,i){var x=xAt(r.y,Y);
     if(B){bars+=bar(x-bw-0.5,r.flow,'var(--jade)')+bar(x+0.5,B[i+1].flow,'var(--gold)');}
     else bars+=bar(x-bw/2,r.flow,'var(--jade)');});
-  return '<svg viewBox="0 0 '+W+' '+H+'" id="fChart" role="img" aria-label="Per-year amounts">'+axes(max,Y)+bars+crossMark(cx,Y)+
+  /* withdrawal mode: the monthly withdrawal written above the bars at year 1 and every 5th year */
+  var lab='';if(S.wd)A.slice(1).forEach(function(r){if(!(r.y===1||r.y%5===0))return;
+    var top=Math.max(B?Math.max(r.flow,B[r.y].flow):r.flow,0),y=Math.max(PT+9,yAt(top,max)-5);
+    lab+='<text x="'+xAt(r.y,Y).toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" font-family="var(--mono)">'+money(r.wy/12)+'/mo</text>';});
+  return '<svg viewBox="0 0 '+W+' '+H+'" id="fChart" role="img" aria-label="Per-year amounts">'+axes(max,Y)+bars+lab+crossMark(cx,Y)+
     '<line id="fCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
     '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="fHit"/></svg>';
 }
@@ -846,12 +851,20 @@ function render(soft){
     (B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+' balance</span>':'')+'</div>';
   h+='<h3>'+(div?'Dividend income each year':PO.word+' each year')+'</h3><div class="chartWrap">'+flowChart(A,B,cxInc)+'<div class="tip" id="fTip"></div></div>'+
     '<div class="legend"><span><i style="background:var(--jade)"></i>'+(div?'Dividends paid that year':PO.a?'Paid out that year':'Growth earned that year')+(S.compare?' ('+esc(div?sideLabel('A'):'A')+')':'')+'</span>'+(B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+(PO.mix?(PO.b?' (paid out)':' (growth added)'):'')+'</span>':'')+'</div>';
+  if(S.wd){var tW=0,tF=0;
+  h+='<h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th><th>Withdrawn</th><th>Per month</th><th>Balance</th><th>'+(div?'Dividends':PO.a?'Paid out':'Growth')+'</th>'+(div?'<th>Yield on cost</th>':'')+(div&&S.fade?'<th>Div growth</th>':'')+(B?'<th>'+esc(div?sideLabel('B'):'B')+' balance</th>':'')+'</tr></thead><tbody>';
+  A.forEach(function(r,i){if(r.y){tW+=r.wy;tF+=r.flow;}
+    h+='<tr><td>'+(r.y===0?'Now':r.y)+'</td><td>'+(r.y?money(r.wy):'–')+'</td><td>'+(r.y?money(r.wy/12):'–')+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
+      (div?'<td>'+(r.y?pct(r.fwd/r.contrib*100,2):'–')+'</td>':'')+(div&&S.fade?'<td>'+(r.y?pct(r.g,2):'–')+'</td>':'')+(B?'<td class="bcol">'+money(B[i].value)+'</td>':'')+'</tr>';});
+  h+='</tbody><tfoot><tr><td>Total</td><td>'+money(tW)+'</td><td></td><td></td><td>'+money(tF)+'</td>'+(div?'<td></td>':'')+(div&&S.fade?'<td></td>':'')+(B?'<td></td>':'')+'</tr></tfoot></table></div></div></div>';
+  }else{
   h+='<h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th><th>'+(S.wd?'Withdrawn':'Contribution')+'</th><th>Balance</th><th>'+(div?'Dividends':PO.a?'Paid out':'Growth')+'</th>'+(div?'<th>Yield on cost</th>':'')+(div&&S.fade?'<th>Div growth</th>':'')+'<th>'+(div||PO.a?'Per month':'Growth per month')+'</th>'+(B?'<th>'+esc(div?sideLabel('B'):'B')+' balance</th>':'')+'</tr></thead><tbody>';
   A.forEach(function(r,i){
     h+='<tr><td>'+(r.y===0?'Now':r.y)+'</td><td>'+money(S.wd?r.wdr:r.contrib)+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
       (div?'<td>'+(r.y?pct(r.fwd/r.contrib*100,2):'–')+'</td>':'')+(div&&S.fade?'<td>'+(r.y?pct(r.g,2):'–')+'</td>':'')+'<td>'+(r.y?money(r.flow/12):'–')+'</td>'+(B?'<td class="bcol">'+money(B[i].value)+'</td>':'')+'</tr>';
   });
   h+='</tbody></table></div></div></div>';
+  }
   h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and actual past 10-year dividend growth (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Growth rates above the long-run rate fade to it in a straight line over the years set, then stay there; rates already below it are unchanged.':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
   var focusId=document.activeElement&&(document.activeElement.id||(document.activeElement.dataset&&document.activeElement.dataset.key?document.activeElement.dataset.side+document.activeElement.dataset.key:''));
   /* keep anything half-typed in a Stock box across the redraw */
@@ -881,11 +894,12 @@ function render(soft){
   });
   wireHover('fChart','fCross','fTip',A,B,function(r,rb){
     if(!r.y)return '<b>Now</b>';
-    if(!rb)return '<b>Year '+r.y+'</b><br>'+(div?'Dividends ':PO.a?'Paid out ':'Growth ')+money(r.flow);
+    var pm=S.wd?'<br>Withdrawn per month '+money(r.wy/12):'';
+    if(!rb)return '<b>Year '+r.y+'</b><br>'+(div?'Dividends ':PO.a?'Paid out ':'Growth ')+money(r.flow)+pm;
     var kA=div?'':PO.a?'paid out ':'growth ',kB=div?'':PO.b?'paid out ':'growth ';
     return '<b>Year '+r.y+' '+(div?'dividends':PO.word.toLowerCase())+'</b>'+
       '<br><span style="color:'+TIP_A+'">A  '+(PO.mix?kA:'')+money(r.flow)+'</span>'+
-      '<br><span style="color:'+TIP_B+'">B  '+(PO.mix?kB:'')+money(rb.flow)+'</span>';
+      '<br><span style="color:'+TIP_B+'">B  '+(PO.mix?kB:'')+money(rb.flow)+'</span>'+pm;
   });
 }
 /* ---------------- inflation tab ----------------
