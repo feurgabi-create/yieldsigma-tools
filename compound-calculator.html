@@ -109,6 +109,31 @@ th,td{padding:6px 8px;text-align:right;white-space:nowrap;border-bottom:1px soli
 th{position:sticky;top:0;background:var(--paper);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600;box-shadow:inset 0 -1px 0 var(--rule)}
 th:first-child,td:first-child{text-align:left}
 td.bcol{color:var(--gold)}
+.planBox{position:absolute;top:12px;right:92px;z-index:55;font-family:var(--mono)}
+.planPill{display:inline-flex;align-items:center;gap:6px;height:30px;max-width:300px;border:1px solid var(--jade);border-radius:20px;background:transparent;color:var(--jade);cursor:pointer;padding:0 12px;font:600 11.5px/1 var(--mono);white-space:nowrap}
+.planPill:hover,.planPill.open{background:var(--jade);color:#fff}
+.planPill .nm{overflow:hidden;text-overflow:ellipsis;max-width:170px;font-weight:500}
+.planPill .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:none}
+.planPanel{position:absolute;top:calc(100% + 6px);right:0;width:430px;max-width:calc(100vw - 32px);background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:0 18px 40px -16px rgba(10,25,20,.4);padding:14px 16px;display:none}
+.planPanel.on{display:block}
+.planPanel .row{display:flex;gap:8px;align-items:center}
+.planPanel input.pn{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--rule);border-radius:7px;background:var(--field);color:var(--ink);font:500 12.5px var(--mono)}
+.planPanel .go{border:1px solid var(--jade);background:var(--jade);color:#fff;border-radius:20px;padding:7px 14px;font:600 11.5px var(--mono);cursor:pointer;white-space:nowrap}
+.planPanel .go:disabled{opacity:.45;cursor:default}
+.planPanel .msg{font-size:11.5px;color:var(--muted);margin:8px 0 0;min-height:1em}
+.planPanel h4{font:700 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.planList{max-height:360px;overflow:auto;display:grid;gap:8px}
+.planCard{border:1px solid var(--rule);border-radius:9px;padding:9px 11px}
+.planCard:hover{background:rgba(98,190,149,.08)}
+.planCard.cur{border-color:var(--jade)}
+.planCard .t{font-weight:700;font-size:12.5px;word-break:break-word}
+.planCard .m{font-size:11px;color:var(--muted);margin-top:2px}
+.planCard .f{font-size:11.5px;margin-top:4px}
+.planCard .a{display:flex;gap:12px;margin-top:6px;align-items:center}
+.planCard .a button{border:0;background:none;color:var(--jade);font:600 11.5px var(--mono);cursor:pointer;padding:0}
+.planCard .a button.x{margin-left:auto;color:var(--muted)}
+.planCard input.pn{width:100%}
+@media (max-width:600px){.planBox{top:52px;right:12px}}
 tr.segStart>td{background:rgba(98,190,149,.13)}
 .ptag{font-size:9.5px;font-weight:700;color:var(--jade);margin-left:4px}
 .setRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 10px}
@@ -1120,6 +1145,107 @@ function softRender(){clearTimeout(softTimer);softTimer=setTimeout(function(){
   var el=document.activeElement,pos=null;try{pos=el&&el.selectionStart;}catch(e){}
   render(true);
 },350);}
+/* ---------------- Save plan ----------------
+   Signed in, a plan is the whole calculator as it stands (tab, inputs, both scenarios, sets), saved
+   under a name in the visitor's own account: Firestore users/{uid}/plans. Up to 20 per person. */
+var PLAN={cur:null,snap:null,list:null,open:false,busy:false,msg:'',edit:null,del:null},PLAN_MAX=20;
+function planState(){return JSON.stringify(S);}
+function planSummary(){
+  try{if(S.mode==='infl')return {mode:'infl',y:S.years};
+    var sh={wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};
+    var A=setsOn()?chain(S.sets.map(function(x){return {sh:x.sh,r:x.A};}).concat([{sh:sh,r:S.A}]),S.mode,S.infl):simulate(sh,S.A,S.mode);
+    var a=A[A.length-1],p=A[A.length-2]||a,wd=a.wy>0;
+    return {mode:S.mode,sets:setsOn()?S.sets.length:0,y:a.y,bal:a.value,wd:wd,mo:wd?a.wy/12:(a.contrib-p.contrib)/12};}catch(e){return {mode:S.mode};}
+}
+function planCol(){return YS_AUTH.ready().then(function(x){return x.db.collection('users').doc(YS_AUTH.user.uid).collection('plans');});}
+function planLoadList(){
+  if(!window.YS_AUTH||!YS_AUTH.user){PLAN.list=null;planDraw();return;}
+  planCol().then(function(c){return c.orderBy('saved','desc').get();}).then(function(q){
+    PLAN.list=q.docs.map(function(d){var x=d.data();return {id:d.id,name:x.name,saved:x.saved,sum:x.sum||{},state:x.state};});planDraw();
+  }).catch(function(e){console.warn('[plans]',e&&e.code||e);PLAN.msg='Your saved plans could not be loaded.';planDraw();});
+}
+function planFmtDate(t){try{var d=new Date(t);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}catch(e){return '';}}
+function planLine(s){
+  if(!s||!s.mode)return '';
+  if(s.mode==='infl')return 'Inflation · '+s.y+' years';
+  var tab=s.mode==='div'?'Dividend growth':'Fixed return';
+  return tab+(s.sets?' · P1–P'+(s.sets+1):'')+' · '+s.y+' years';
+}
+function planFigs(s){
+  if(!s||!isFinite(s.bal))return '';
+  return '<b>'+money(s.bal)+'</b> balance · <b>'+money(s.mo)+'/mo</b> '+(s.wd?'withdrawal':'contribution')+', year '+s.y;
+}
+function planSave(name,replaceId){
+  name=String(name||'').trim().slice(0,60);if(!name||PLAN.busy)return;
+  PLAN.busy=true;PLAN.msg='Saving…';planDraw();
+  var doc={name:name,saved:Date.now(),state:planState(),sum:planSummary()};
+  planCol().then(function(c){return replaceId?c.doc(replaceId).set(doc).then(function(){return replaceId;}):c.add(doc).then(function(r){return r.id;});})
+    .then(function(id){PLAN.busy=false;PLAN.cur={id:id,name:name};PLAN.snap=doc.state;PLAN.msg='Saved.';planLoadList();})
+    .catch(function(e){PLAN.busy=false;PLAN.msg='Saving didn’t go through. Please try again.';console.warn('[plans]',e&&e.code||e);planDraw();});
+}
+function planOpen(p){
+  try{var st=JSON.parse(p.state);S=Object.assign(JSON.parse(JSON.stringify(DEFAULTS)),st);
+    ['A','B'].forEach(function(k){S[k]=Object.assign(JSON.parse(JSON.stringify(DEFAULTS[k])),st[k]||{});});
+    if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
+    PLAN.cur={id:p.id,name:p.name};PLAN.open=false;PLAN.msg='';PLAN.snap=null;render();PLAN.snap=planState();planDraw();}catch(e){PLAN.msg='That plan could not be opened.';planDraw();}
+}
+function planDraw(){
+  var anchor=document.querySelector('.ysThemeAnchor');if(!anchor)return;
+  var box=document.getElementById('planBox');
+  if(!box){box=document.createElement('div');box.id='planBox';box.className='planBox';anchor.appendChild(box);
+    box.addEventListener('click',function(e){e.stopPropagation();});
+    document.addEventListener('click',function(){if(PLAN.open){PLAN.open=false;PLAN.edit=null;PLAN.del=null;planDraw();}});}
+  /* sit just left of the sign-in button, whatever its width */
+  var au=anchor.querySelector('.ysAuth');if(au&&window.innerWidth>600)box.style.right=(52+au.offsetWidth+8)+'px';else box.style.right='';
+  var dirty=PLAN.cur&&PLAN.snap!==planState(),signed=window.YS_AUTH&&YS_AUTH.user;
+  var h='<button type="button" class="planPill'+(PLAN.open?' open':'')+'" id="planPill">Save plan'+(PLAN.cur?' · <span class="nm">'+esc(PLAN.cur.name)+'</span>':'')+(dirty?'<i class="dot" title="Changed since saved"></i>':'')+' ▾</button>';
+  h+='<div class="planPanel'+(PLAN.open?' on':'')+'" id="planPanel">';
+  if(!signed){h+='<div style="font-size:12.5px;line-height:1.5">Sign in to save plans to your account and open them on any device.</div><div class="row" style="margin-top:10px"><button type="button" class="go" id="planSignIn">Sign in</button></div>';}
+  else{
+    var full=PLAN.list&&PLAN.list.length>=PLAN_MAX;
+    var nm=PLAN.cur?PLAN.cur.name:'';
+    h+='<div class="row"><input class="pn" id="planName" maxlength="60" placeholder="Plan name, e.g. John’s 65 play" value="'+esc(nm)+'"><button type="button" class="go" id="planSave">Save</button></div>';
+    h+='<div class="msg" id="planMsg">'+esc(PLAN.msg)+'</div>';
+    h+='<h4>Saved plans'+(PLAN.list?' · '+PLAN.list.length+' of '+PLAN_MAX:'')+'</h4><div class="planList">';
+    if(PLAN.list===null)h+='<div class="msg">Loading…</div>';
+    else if(!PLAN.list.length)h+='<div class="msg">No saved plans yet.</div>';
+    else PLAN.list.forEach(function(p){
+      var cur=PLAN.cur&&PLAN.cur.id===p.id;
+      h+='<div class="planCard'+(cur?' cur':'')+'">'+
+        (PLAN.edit===p.id?'<div class="row"><input class="pn" id="planRen" maxlength="60" value="'+esc(p.name)+'"><button type="button" class="go" data-ren="'+p.id+'">Rename</button></div>':'<div class="t">'+esc(p.name)+'</div>')+
+        '<div class="m">'+esc(planLine(p.sum))+' · saved '+planFmtDate(p.saved)+'</div><div class="f">'+planFigs(p.sum)+'</div>'+
+        '<div class="a">'+(PLAN.del===p.id?'<span style="font-size:11.5px">Delete this plan?</span><button type="button" data-delyes="'+p.id+'">Yes, delete</button><button type="button" data-delno="1">Keep</button>'
+          :'<button type="button" data-open="'+p.id+'">Open</button><button type="button" data-edit="'+p.id+'">Rename</button><button type="button" class="x" data-del="'+p.id+'" title="Delete">×</button>')+'</div></div>';});
+    h+='</div>';
+    if(full)h+='<div class="msg">'+PLAN_MAX+' plans saved, the most for now. Delete one to save another under a new name.</div>';
+  }
+  h+='</div>';
+  var keep=document.activeElement&&document.activeElement.id==='planName'?document.activeElement.value:null;
+  box.innerHTML=h;
+  if(keep!==null){var ni=document.getElementById('planName');ni.value=keep;ni.focus();}
+  document.getElementById('planPill').onclick=function(e){e.stopPropagation();PLAN.open=!PLAN.open;PLAN.msg='';PLAN.edit=null;PLAN.del=null;
+    if(PLAN.open&&window.YS_AUTH&&YS_AUTH.user&&PLAN.list===null)planLoadList();planDraw();};
+  var si=document.getElementById('planSignIn');if(si)si.onclick=function(){if(window.YS_AUTH)YS_AUTH.signIn();};
+  var sv=document.getElementById('planSave'),nmI=document.getElementById('planName');
+  if(sv){
+    function upd(){var v=nmI.value.trim(),hit=(PLAN.list||[]).filter(function(p){return p.name.toLowerCase()===v.toLowerCase();})[0];
+      sv.textContent=hit?'Replace':'Save';sv.disabled=!v||(!hit&&PLAN.list&&PLAN.list.length>=PLAN_MAX);return hit;}
+    upd();nmI.oninput=upd;
+    nmI.onkeydown=function(e){if(e.key==='Enter'&&!sv.disabled)sv.click();};
+    sv.onclick=function(){var hit=upd();planSave(nmI.value,hit&&hit.id);};
+  }
+  box.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){var p=PLAN.list.filter(function(x){return x.id===b.getAttribute('data-open');})[0];if(p)planOpen(p);};});
+  box.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){PLAN.edit=b.getAttribute('data-edit');PLAN.del=null;planDraw();var r=document.getElementById('planRen');if(r){r.focus();r.select();}};});
+  box.querySelectorAll('[data-ren]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-ren'),v=document.getElementById('planRen').value.trim().slice(0,60);if(!v)return;
+    planCol().then(function(c){return c.doc(id).update({name:v});}).then(function(){if(PLAN.cur&&PLAN.cur.id===id)PLAN.cur.name=v;PLAN.edit=null;planLoadList();}).catch(function(){PLAN.msg='Renaming didn’t go through.';planDraw();});};});
+  box.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){PLAN.del=b.getAttribute('data-del');PLAN.edit=null;planDraw();};});
+  box.querySelectorAll('[data-delno]').forEach(function(b){b.onclick=function(){PLAN.del=null;planDraw();};});
+  box.querySelectorAll('[data-delyes]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-delyes');
+    planCol().then(function(c){return c.doc(id).delete();}).then(function(){if(PLAN.cur&&PLAN.cur.id===id){PLAN.cur=null;PLAN.snap=null;}PLAN.del=null;planLoadList();}).catch(function(){PLAN.msg='Deleting didn’t go through.';planDraw();});};});
+}
+(function(){var _r=render;render=function(soft){_r(soft);planDraw();};})();
+if(window.YS_AUTH)YS_AUTH.on(function(u){PLAN.list=null;if(!u){PLAN.cur=null;PLAN.snap=null;}else if(PLAN.open)planLoadList();planDraw();});
+window.addEventListener('resize',function(){planDraw();});
 window.__calc={getState:function(){return JSON.parse(JSON.stringify(S));},simulate:simulate,
   setPick:function(p){S.pick=Object.assign({},S.pick,p);markOpen();render();},
   counts:function(){var c={stocks:0,reits:0,open:{stocks:0,reits:0},state:dataState};U.forEach(function(u){c[u.kind]++;if(u.open)c.open[u.kind]++;});return c;}};
