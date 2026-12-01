@@ -796,7 +796,7 @@ function flowChart(A,B,cx){
     if(B){bars+=bar(x-bw-0.5,r.flow,'var(--jade)')+bar(x+0.5,B[i+1].flow,'var(--gold)');}
     else bars+=bar(x-bw/2,r.flow,'var(--jade)');});
   /* withdrawal mode: the monthly withdrawal written above the bars at year 1 and every 5th year */
-  var lab='';A.slice(1).forEach(function(r){if(!(r.wy>0)||!(r.y===1||r.y%5===0))return;
+  var lab='';A.slice(1).forEach(function(r,i){if(!(r.wy>0)||!(!(A[i].wy>0)||r.y%5===0))return;   /* first withdrawal year, then every 5th */
     var top=Math.max(B?Math.max(r.flow,B[r.y].flow):r.flow,0),y=Math.max(PT+9,yAt(top,max)-5);
     lab+='<text x="'+xAt(r.y,Y).toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" font-family="var(--mono)">'+money(r.wy/12)+'/mo</text>';});
   return '<svg viewBox="0 0 '+W+' '+H+'" id="fChart" role="img" aria-label="Per-year amounts">'+axes(max,Y)+bars+setMarks(A,Y)+lab+crossMark(cx,Y)+
@@ -897,7 +897,7 @@ function render(soft){
     h+='<div class="cross">'+lines.join('<br>')+'</div>';
   }
   h+='<h3>Balance year by year</h3><div class="chartWrap">'+growthChart(A,B,cxBal)+'<div class="tip" id="gTip"></div></div>'+
-    '<div class="legend"><span><i style="background:var(--jade-mid);opacity:.7"></i>'+(S.wd?'Starting amount':'Contribution')+'</span>'+(S.wd?'<span><i style="background:none;border-top:2px dashed var(--ink);height:0;border-radius:0;vertical-align:3px"></i>Withdrawn so far</span>':'')+'<span><i style="background:var(--jade)"></i>Growth'+(div?(S.A.reinvest?' (price + reinvested dividends)':' (price)'):'')+'</span>'+
+    '<div class="legend"><span><i style="background:var(--jade-mid);opacity:.7"></i>'+(setsOn()?'Money put in':S.wd?'Starting amount':'Contribution')+'</span>'+(WD?'<span><i style="background:none;border-top:2px dashed var(--ink);height:0;border-radius:0;vertical-align:3px"></i>Withdrawn so far</span>':'')+'<span><i style="background:var(--jade)"></i>Growth'+(div?(S.A.reinvest?' (price + reinvested dividends)':' (price)'):'')+'</span>'+
     (B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+' balance</span>':'')+'</div>';
   h+='<h3>'+(div?'Dividend income each year':PO.word+' each year')+'</h3><div class="chartWrap">'+flowChart(A,B,cxInc)+'<div class="tip" id="fTip"></div></div>'+
     '<div class="legend"><span><i style="background:var(--jade)"></i>'+(div?'Dividends paid that year':PO.a?'Paid out that year':'Growth earned that year')+(S.compare?' ('+esc(div?sideLabel('A'):'A')+')':'')+'</span>'+(B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+(PO.mix?(PO.b?' (paid out)':' (growth added)'):'')+'</span>':'')+'</div>';
