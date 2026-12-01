@@ -615,7 +615,7 @@ function simulate(sh,r,mode){
   rows.irr=annualizedReturn(cf);rows.dep=dep;
   return rows;
 }
-/* Set (dividend growth tab): each set locks the years so far; the next period starts from the
+/* Set (fixed return tab): each set locks the years so far; the next period starts from the
    locked balance with its own inputs, as if the balance moved into a new holding. */
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function chain(list,mode,infl){
@@ -638,7 +638,7 @@ function chain(list,mode,infl){
   return rows;
 }
 var LOCKVAL=null;   /* the locked balance the current period starts from */
-function setsOn(){return S.mode==='div'&&S.sets&&S.sets.length>0;}
+function setsOn(){return S.mode==='fixed'&&S.sets&&S.sets.length>0;}
 /* P1, P2… markers: a dashed line at each set, label stacked above it */
 function setMarks(A,Y){
   if(!A.marks||!A.marks.length)return '';
@@ -710,7 +710,7 @@ function inputsHtml(){
     field(S.wd?'Monthly withdrawal':'Monthly contribution','i_monthly',S.monthly,'$',false,50)+
     field(S.wd?'Raise withdrawals by':'Raise contributions by','i_raise',S.raise,'%/yr',true,0.5)+
     field(SO?'Years, P'+np:'Years','i_years',S.years,'yrs',true,1)+
-    (S.mode==='div'?'<div class="setRow">'+((S.sets||[]).length<3?'<button type="button" id="setBtn" title="Lock the years so far; the next period continues from that balance with new inputs">Set</button>':'')+
+    (S.mode==='fixed'?'<div class="setRow">'+((S.sets||[]).length<3?'<button type="button" id="setBtn" title="Lock the years so far; the next period continues from that balance with new inputs">Set</button>':'')+
       (SO?'<span class="setInfo">P'+np+' from yr '+S.sets.reduce(function(a,x){return a+x.sh.years;},0)+'</span><button type="button" class="lnk" id="setUndo">Clear last</button><button type="button" class="lnk" id="setAll">Clear all</button>':'')+'</div>':'')+
     field('Inflation','i_infl',S.infl,'%/yr',true,0.25);
   h+='<h3>'+(S.mode==='div'?'Dividend assumptions':'Return assumptions')+'</h3>';
