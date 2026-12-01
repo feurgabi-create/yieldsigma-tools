@@ -650,7 +650,8 @@ function wire(){
     if(ru&&ru.wt!=='eq')scale(list);
     VIEW.build={letters:s.slice(1),name:hh.name,div:'re',wt:ru&&ru.wt!=='eq'?'cu':'eq',list:list,house:true,note:ru?ru.note:'',rules:ru};REMOTE[s]=undefined;render();};});
   var B=VIEW.build;
-  if(B){
+  /* the builder is only on the page in the list view: an ETF page opened while it was open must not wire it */
+  if(B&&document.getElementById('bTk')){
     var tk=document.getElementById('bTk');
     tk.oninput=function(){B.letters=tk.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);render();};
     document.getElementById('bNm').oninput=function(e){B.name=e.target.value;};
