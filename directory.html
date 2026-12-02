@@ -6,8 +6,8 @@
 <script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/auth.js?v=7"></script>
-<script src="https://tools.yieldsigma.com/funds.js?v=2"></script>
-<script src="https://tools.yieldsigma.com/sectors.js?v=3"></script>
+<script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
+<script src="https://tools.yieldsigma.com/sectors.js?v=4"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
@@ -657,7 +657,7 @@ function buildRows(lines,tags){
   });
   /* funds (funds.js) get their own list, next to Stocks and REITs */
   var isF=function(r){return !!(window.YS_FUNDS&&YS_FUNDS.isFund(r.ticker));};
-  out.funds=out.stocks.filter(isF);out.stocks=out.stocks.filter(function(r){return !isF(r);});
+  out.funds=out.stocks.filter(isF).concat(out.reits.filter(isF));out.stocks=out.stocks.filter(function(r){return !isF(r);});out.reits=out.reits.filter(function(r){return !isF(r);});
   ['stocks','reits','funds'].forEach(function(kind){markFree(out[kind],kind);if(window.YS_ACCESS&&YS_ACCESS.ok())out[kind].forEach(function(r){r.free=true;});});
   return out;
 }
