@@ -948,7 +948,7 @@ function render(soft){
   function cov(rows){var r1=rows[1],rn=rows[rows.length-1],f=function(r){return r&&r.wy>0?pct(r.flow/r.wy*100,0):'–';};return f(r1)+' → '+f(rn);}
   /* total return: everything the money made (balance + withdrawn + taken as cash − money put in), as a % of the money put in */
   function totR(r){return r.contrib>0?pct((r.value+(r.wdr||0)+(r.cash||0)-r.contrib)/r.contrib*100,0):'–';}
-  var TR=st('Total return',totR(a),b?totR(b):undefined,div?'price + dividends, on money put in':'on money put in');
+  var TR=st('Total return',totR(a),b?totR(b):undefined,div?'price + dividends':undefined);
   var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
       st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
       st(div?'Dividends cover':'Return covers',cov(A),b?cov(B):undefined,'of withdrawals, year 1 → year '+Y)
