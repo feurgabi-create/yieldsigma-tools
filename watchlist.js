@@ -21,8 +21,9 @@
     return out.length?out:null;}
   function lists(){var L=clean(parse(get(KL),null))||MEM.lists;
     if(!L){L=[{id:'w1',name:'Watchlist',t:legacy()}];save(L,true);}
-    /* the first build called the main list "My watchlist": renamed once */
-    if(get('ysListsV')!=='2'){put('ysListsV','2');if(L[0].name==='My watchlist'){L[0].name='Watchlist';save(L,true);}}
+    /* the main list is "Watchlist" for everyone (the first build called it "My watchlist"); renaming it
+       to that old name, or an account copy still holding it, comes back as "Watchlist" */
+    if(L[0].name==='My watchlist'){L[0].name='Watchlist';save(L,true);}
     return L;}
   function save(L,quiet){MEM.lists=L;put(KL,JSON.stringify(L));
     /* keep the first list and the older key in step */
