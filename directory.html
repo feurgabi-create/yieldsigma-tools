@@ -133,13 +133,16 @@ table.dir.all th,table.dir.all td{padding:7px 7px}
 /* the star stays out of sight until the row is hovered; names on the list keep their gold star; touch screens show a faint one */
 table.dir .ysStar{visibility:hidden}
 table.dir tr:hover .ysStar,table.dir .ysStar.on,table.dir .ysStar:focus-visible{visibility:visible}
+table.dir .ysPick{visibility:hidden;font-size:12px;padding:0 2px 0 3px;vertical-align:1px}
+table.dir tr:hover .ysPick,table.dir .ysPick:focus-visible{visibility:visible}
+@media (hover:none){table.dir .ysPick{visibility:visible;opacity:.45}}
 @media (hover:none){table.dir .ysStar{visibility:visible;opacity:.45}table.dir .ysStar.on{opacity:1}}
 table.dir td.cardCol{white-space:nowrap}
 .ysStar:hover{color:var(--gold)}.ysStar.on{color:var(--gold)}
 .wchip.bld{text-decoration:none;color:var(--jade);border-color:var(--jade)}.wchip.bld:hover{background:var(--jade);color:var(--paper)}
 .wchip{border:1px solid var(--rule);background:transparent;border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--muted)}
 .wchip.on{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
-.wlBtn{margin-left:-4px;padding:4px 8px}
+.wlBtn{margin-left:-2px}
 .wlMenu{position:absolute;z-index:70;width:280px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 16px 36px -16px rgba(10,25,20,.45);padding:8px;font-size:12px}
 .wlMenu .h{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 6px 6px}
 .wlRow{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px}
@@ -768,7 +771,7 @@ function render(){
     (isStk?'<select id="secSel" aria-label="Sector"><option value="">All sectors</option>'+secs.map(function(n){return '<option value="'+esc(n)+'"'+(STATE.sector===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select>':'')+
     '<span class="zchips">'+[['all','All zones',''],['under','Undervalued','u'],['normal','Normal',''],['over','Overvalued','o']].map(function(z){return '<button type="button" data-zone="'+z[0]+'" class="'+z[2]+(STATE.zone===z[0]?' on':'')+'">'+z[1]+'</button>';}).join('')+'</span>'+
     (window.YS_WATCH?'<button type="button" class="wchip'+(STATE.watch?' on':'')+'" data-watch="1" aria-pressed="'+STATE.watch+'">★ '+esc(YS_WATCH.curName?YS_WATCH.curName():'My watchlist')+' ('+YS_WATCH.list().length+')'+(bellRinging()?' <span class="bellCt ring" title="Alerts that rang">· '+BELL_SVG+bellRinging()+'</span>':bellSet()?' <span class="bellCt" title="Alerts set">· '+BELL_SVG+bellSet()+'</span>':'')+'</button>'+
-      (YS_WATCH.lists?'<button type="button" class="wchip wlBtn'+(STATE.watch?' on':'')+'" id="wlBtn" aria-haspopup="true" title="Your watchlists">▾</button>':'')+
+      (YS_WATCH.lists?'<button type="button" class="wchip wlBtn'+(STATE.watch?' on':'')+'" id="wlBtn" aria-haspopup="true" title="Your watchlists">Lists ▾</button>':'')+
       (STATE.watch&&YS_WATCH.list().length?'<button type="button" class="wchip'+(STATE.pre?' on':'')+'" data-pre="1" aria-pressed="'+STATE.pre+'">My presets</button>'+(STATE.pre?'<button type="button" class="preI" id="preI" aria-label="About My presets" aria-expanded="false">i</button>':''):''):'')+
     buildBtn()+'</div>'+
     (STATE.watch&&STATE.pre&&window.YS_WATCH&&YS_WATCH.list().length?'<p class="preNote" id="preNote" hidden>Saved in this browser, and to your account when you\u2019re signed in. Yield on cost = today\u2019s dividend amount \u00f7 your purchase stock price. Total return = stock price change + dividends since purchase (not reinvested).</p>':'');
@@ -823,7 +826,7 @@ function render(){
     h+='<tr class="'+(r.free?'free':'')+'">'+(BELLV?'<td class="bellCol">'+bellBtn(r.ticker)+'</td>':'')+'<td class="nm nmCol">'+lk(esc(r.name))+'</td><td class="tk">'+lk(esc(r.ticker))+'<span class="nmSub">'+esc(r.name)+'</span></td>'+
       (isS?'<td class="sec">'+(r.sector||r.cat?esc(SEC_SHORT[r.sector||r.cat]||r.sector||r.cat):'–')+'</td>':'')+
       cols.map(function(k){var o=C[k][1](r);if(typeof o==='string')o={v:o};return '<td class="num '+(o.cls||'')+'"'+(o.st?' style="'+o.st+'"':'')+'>'+(o.html!==undefined?o.html:esc(o.v))+'</td>';}).join('')+
-      '<td class="cardCol">'+card+(window.YS_WATCH?YS_WATCH.star(r.ticker):'')+bellBtn(r.ticker)+'</td></tr>';
+      '<td class="cardCol">'+card+(window.YS_WATCH?YS_WATCH.star(r.ticker)+(YS_WATCH.pickBtn?YS_WATCH.pickBtn(r.ticker):''):'')+bellBtn(r.ticker)+'</td></tr>';
   });
   h+='</tbody>';
   /* My presets: average row (equal weight: each name counts once, blanks left out) */
