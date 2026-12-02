@@ -32,8 +32,8 @@
 .ysFundNote a{color:inherit;text-decoration:underline}
 </style>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
-<script src="https://tools.yieldsigma.com/auth.js?v=7"></script>
-<script src="https://tools.yieldsigma.com/watchlist.js?v=1"></script>
+<script src="https://tools.yieldsigma.com/auth.js?v=8"></script>
+<script src="https://tools.yieldsigma.com/watchlist.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/bells.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -1693,7 +1693,7 @@ function buildCard(rec,a){
   h+='<header class="mast"><div><h2 class="name" title="'+esc(a.name||'')+'">'+esc(shortCompanyName(a.name)||'\u2013')+'</h2><div class="exch"><span><a class="ysHome" href="https://www.yieldsigma.com/home" target="_blank" rel="noopener">Yield Sigma™</a> valuation card</span><button type="button" class="abPill" id="abPill" aria-expanded="false" aria-controls="abPanel">About '+esc(a.ticker||rec.ticker||'')+' <i aria-hidden="true">i</i></button></div><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div>'+
     (a.streak?'<div class="streakBadge'+(a.streak.tier?' tiered':'')+'"><span class="dot"></span>'+esc(a.streak.text)+'</div>':'')+
     '</div>'+
-    '<div class="pricebox"><div class="tickRow">'+ysFindHtml()+'<div class="tkCol"><div class="tkLine">'+tickHtml+(window.YS_WATCH?YS_WATCH.star(a.ticker,' style="font-size:20px"'):'')+'</div>'+
+    '<div class="pricebox"><div class="tickRow">'+ysFindHtml()+'<div class="tkCol"><div class="tkLine">'+tickHtml+(window.YS_WATCH?YS_WATCH.star(a.ticker,' style="font-size:20px"')+(YS_WATCH.pickBtn?YS_WATCH.pickBtn(a.ticker):''):'')+'</div>'+
     '<div class="pxLine"><span class="pxSign">$</span>'+(rec.price===null?'\u2013':rec.price.toFixed(2))+'</div></div></div>'+
     '</div></header>';
   h+='<div class="chips">'+chips.join('')+'</div>';
@@ -2392,7 +2392,7 @@ function ysDeepLink(){
 }
 /* watchlist star next to the ticker: adds or removes the stock from this browser's list */
 document.addEventListener('click',function(e){var st=e.target.closest&&e.target.closest('[data-star]');if(!st||!window.YS_WATCH)return;e.preventDefault();
-  var on=YS_WATCH.toggle(st.getAttribute('data-star'));st.classList.toggle('on',on);st.textContent=on?'★':'☆';st.setAttribute('aria-pressed',on);st.title=on?'Remove from my watchlist':'Add to my watchlist';},true);
+  var on=YS_WATCH.toggle(st.getAttribute('data-star'));st.classList.toggle('on',on);st.textContent=on?'★':'☆';st.setAttribute('aria-pressed',on);var nm=YS_WATCH.curName?YS_WATCH.curName():'my watchlist';st.title=(on?'Remove from ':'Add to ')+nm;},true);
 function ysNavHtml(a){
   var t=esc(String(a.ticker||'').trim().toUpperCase());
   var h='<nav class="ysNav" aria-label="Yield Sigma tools"><div class="ysNavL">';

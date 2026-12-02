@@ -14,7 +14,7 @@
   var V='10.12.2',SDK='https://www.gstatic.com/firebasejs/'+V+'/';
   var CFG={apiKey:"AIzaSyBMoVUKGQfvFMtDfo8Vexw8th3tADBBeR8",authDomain:"auth.yieldsigma.com",projectId:"yield-sigma",
     storageBucket:"yield-sigma.firebasestorage.app",messagingSenderId:"281792973419",appId:"1:281792973419:web:dc8a668218eb1d9bfabf2e"};
-  var SYNC=['ysWatch','ysBells','ysPresets'];   /* lists that follow the account (ETFs live in their own collection) */
+  var SYNC=['ysWatch','ysLists','ysBells','ysPresets'];   /* lists that follow the account (ETFs live in their own collection) */
   var FLAG='ysAuthed',MERGED='ysAuthMerged',fns=[],A={user:null,profile:{},on:function(f){fns.push(f);}};
   window.YS_AUTH=A;
   var q;try{q=new URLSearchParams(location.search);}catch(e){q=null;}
@@ -49,6 +49,10 @@
     if(local==null)return cloud;if(cloud==null)return local;
     var L=parse(local),C=parse(cloud);
     if(Array.isArray(L)&&Array.isArray(C)){
+      if(k==='ysLists'){var byL={};C.forEach(function(l){if(l&&l.id)byL[l.id]=l;});
+        L.forEach(function(l){if(!l||!l.id)return;var c=byL[l.id];if(!c){if(C.length<10)C.push(l);return;}
+          if(c.name===l.name)(l.t||[]).forEach(function(t){if((c.t||[]).indexOf(t)<0)(c.t=c.t||[]).push(t);});
+          else if(C.length<10){var n=1;while(byL['w'+n])n++;l.id='w'+n;byL[l.id]=l;C.push(l);}});return JSON.stringify(C);}
       if(k==='ysETF'){var by={};C.forEach(function(e){if(e&&e.sym)by[e.sym]=e;});L.forEach(function(e){if(e&&e.sym&&!by[e.sym])C.push(e);});return JSON.stringify(C);}
       L.forEach(function(t){if(C.indexOf(t)<0)C.push(t);});return JSON.stringify(C);}
     if(L&&C&&typeof L==='object'&&typeof C==='object'){Object.keys(L).forEach(function(t){if(!(t in C))C[t]=L[t];});return JSON.stringify(C);}

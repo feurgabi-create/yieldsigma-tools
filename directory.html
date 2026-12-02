@@ -5,11 +5,11 @@
 <!-- Google Analytics (same property as yieldsigma.com); only on a page opened on its own, not inside the Sites embeds, the workspace tiles or the card's overlays, so nothing is counted twice -->
 <script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
-<script src="https://tools.yieldsigma.com/auth.js?v=7"></script>
+<script src="https://tools.yieldsigma.com/auth.js?v=8"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/sectors.js?v=4"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
-<script src="https://tools.yieldsigma.com/watchlist.js?v=1"></script>
+<script src="https://tools.yieldsigma.com/watchlist.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
 <style>html.ws body{background:var(--paper)!important}html.ws .stage{padding:0!important}html.ws .sheet{max-width:none!important;box-shadow:none!important;border-radius:0!important;padding:22px 26px 18px!important}html.ws .sheet{max-width:1480px!important;margin-left:auto!important;margin-right:auto!important}
@@ -139,6 +139,20 @@ table.dir td.cardCol{white-space:nowrap}
 .wchip.bld{text-decoration:none;color:var(--jade);border-color:var(--jade)}.wchip.bld:hover{background:var(--jade);color:var(--paper)}
 .wchip{border:1px solid var(--rule);background:transparent;border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--muted)}
 .wchip.on{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
+.wlBtn{margin-left:-4px;padding:4px 8px}
+.wlMenu{position:absolute;z-index:70;width:280px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 16px 36px -16px rgba(10,25,20,.45);padding:8px;font-size:12px}
+.wlMenu .h{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 6px 6px}
+.wlRow{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px}
+.wlRow:hover{background:rgba(98,190,149,.12)}
+.wlRow.cur{background:var(--gold-soft)}
+.wlRow .nm{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wlRow .ct{color:var(--muted);font-size:11px}
+.wlRow button,.wlNew button{border:0;background:none;color:var(--muted);cursor:pointer;font:600 11px var(--mono,ui-monospace,monospace);padding:0 3px}
+.wlRow button:hover{color:var(--jade)}
+.wlRow input,.wlNew input{flex:1;min-width:0;padding:4px 7px;border:1px solid var(--rule);border-radius:6px;background:transparent;color:var(--ink);font:inherit}
+.wlNew{display:flex;gap:6px;align-items:center;border-top:1px solid var(--rule);margin-top:6px;padding:8px 6px 2px}
+.wlNew button.go{border:1px solid var(--jade);color:var(--jade);border-radius:999px;padding:3px 10px}
+.wlNote{font-size:11px;color:var(--muted);padding:4px 6px 0}
 .bellCol{width:30px;text-align:center;padding-left:4px!important;padding-right:0!important}th.bellCol{color:var(--muted)}
 .bell{border:0;background:none;padding:2px 0 2px 8px;cursor:pointer;color:var(--muted);opacity:.6;line-height:0;border-radius:6px;vertical-align:-3px;display:inline-block}
 table.dir .bell:not(.arm):not(.met):not(.ring){visibility:hidden}table.dir tr:hover .bell,table.dir .bell:focus-visible{visibility:visible!important}
@@ -753,7 +767,8 @@ function render(){
   h+='<div class="ctl2"><div class="sets" role="group" aria-label="Columns">'+SETS.map(function(q){return '<button type="button" data-set="'+q[0]+'" class="'+(STATE.set===q[0]?'on':'')+'" aria-pressed="'+(STATE.set===q[0])+'">'+q[1]+'</button>';}).join('')+'</div>'+
     (isStk?'<select id="secSel" aria-label="Sector"><option value="">All sectors</option>'+secs.map(function(n){return '<option value="'+esc(n)+'"'+(STATE.sector===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select>':'')+
     '<span class="zchips">'+[['all','All zones',''],['under','Undervalued','u'],['normal','Normal',''],['over','Overvalued','o']].map(function(z){return '<button type="button" data-zone="'+z[0]+'" class="'+z[2]+(STATE.zone===z[0]?' on':'')+'">'+z[1]+'</button>';}).join('')+'</span>'+
-    (window.YS_WATCH?'<button type="button" class="wchip'+(STATE.watch?' on':'')+'" data-watch="1" aria-pressed="'+STATE.watch+'">★ My watchlist ('+YS_WATCH.list().length+')'+(bellRinging()?' <span class="bellCt ring" title="Alerts that rang">· '+BELL_SVG+bellRinging()+'</span>':bellSet()?' <span class="bellCt" title="Alerts set">· '+BELL_SVG+bellSet()+'</span>':'')+'</button>'+
+    (window.YS_WATCH?'<button type="button" class="wchip'+(STATE.watch?' on':'')+'" data-watch="1" aria-pressed="'+STATE.watch+'">★ '+esc(YS_WATCH.curName?YS_WATCH.curName():'My watchlist')+' ('+YS_WATCH.list().length+')'+(bellRinging()?' <span class="bellCt ring" title="Alerts that rang">· '+BELL_SVG+bellRinging()+'</span>':bellSet()?' <span class="bellCt" title="Alerts set">· '+BELL_SVG+bellSet()+'</span>':'')+'</button>'+
+      (YS_WATCH.lists?'<button type="button" class="wchip wlBtn'+(STATE.watch?' on':'')+'" id="wlBtn" aria-haspopup="true" title="Your watchlists">▾</button>':'')+
       (STATE.watch&&YS_WATCH.list().length?'<button type="button" class="wchip'+(STATE.pre?' on':'')+'" data-pre="1" aria-pressed="'+STATE.pre+'">My presets</button>'+(STATE.pre?'<button type="button" class="preI" id="preI" aria-label="About My presets" aria-expanded="false">i</button>':''):''):'')+
     buildBtn()+'</div>'+
     (STATE.watch&&STATE.pre&&window.YS_WATCH&&YS_WATCH.list().length?'<p class="preNote" id="preNote" hidden>Saved in this browser, and to your account when you\u2019re signed in. Yield on cost = today\u2019s dividend amount \u00f7 your purchase stock price. Total return = stock price change + dividends since purchase (not reinvested).</p>':'');
@@ -884,6 +899,38 @@ document.addEventListener('click',function(e){
     return;}
 },true);
 if(window.YS_WATCH)YS_WATCH.on(function(){try{render();loadEtfRows();}catch(e){}});
+/* the ▾ next to the watchlist chip: switch, add, rename and delete lists */
+var WL={el:null,edit:null,del:null};
+function wlClose(){if(WL.el){WL.el.remove();WL.el=null;}WL.edit=null;WL.del=null;}
+function wlDraw(anchor){
+  if(!WL.el){WL.el=document.createElement('div');WL.el.className='wlMenu';document.body.appendChild(WL.el);
+    WL.el.addEventListener('click',function(e){e.stopPropagation();wlClick(e);});}
+  var L=YS_WATCH.lists(),h='<div class="h">Your watchlists</div>';
+  L.forEach(function(l){
+    if(WL.edit===l.id){h+='<div class="wlRow"><input id="wlRen" maxlength="40" value="'+esc(l.name)+'"><button data-wlsave="'+l.id+'">Save</button></div>';return;}
+    if(WL.del===l.id){h+='<div class="wlRow"><span class="nm">Delete '+esc(l.name)+'?</span><button data-wldelyes="'+l.id+'">Yes</button><button data-wldelno="1">No</button></div>';return;}
+    h+='<div class="wlRow'+(l.cur?' cur':'')+'"><span class="nm" data-wluse="'+l.id+'">'+(l.cur?'★ ':'')+esc(l.name)+'</span><span class="ct">'+l.n+'</span>'+
+      '<button data-wlren="'+l.id+'" title="Rename">✎</button>'+(L.length>1?'<button data-wldel="'+l.id+'" title="Delete">×</button>':'')+'</div>';});
+  h+=L.length<YS_WATCH.max?'<div class="wlNew"><input id="wlNewName" maxlength="40" placeholder="New list name"><button class="go" data-wlnew="1">Add</button></div>':'<div class="wlNote">'+YS_WATCH.max+' lists, the most for now.</div>';
+  h+='<div class="wlNote">The star adds to the list you\u2019re viewing.</div>';
+  WL.el.innerHTML=h;
+  if(anchor){var r=anchor.getBoundingClientRect();WL.el.style.top=(window.scrollY+r.bottom+6)+'px';
+    WL.el.style.left=Math.max(8,Math.min(window.scrollX+r.left,window.scrollX+document.documentElement.clientWidth-WL.el.offsetWidth-8))+'px';}
+  var ni=document.getElementById('wlNewName');if(ni)ni.addEventListener('keydown',function(e){if(e.key==='Enter')wlClick({target:WL.el.querySelector('[data-wlnew]')});});
+  var ri=document.getElementById('wlRen');if(ri){ri.focus();ri.select();ri.addEventListener('keydown',function(e){if(e.key==='Enter')wlClick({target:WL.el.querySelector('[data-wlsave]')});});}
+}
+function wlClick(e){var t=e.target,g=function(a){var x=t.closest&&t.closest('['+a+']');return x?x.getAttribute(a):null;},v;
+  if((v=g('data-wluse'))){YS_WATCH.use(v);STATE.watch=true;wlClose();render();return;}
+  if((v=g('data-wlren'))){WL.edit=v;WL.del=null;wlDraw();return;}
+  if((v=g('data-wlsave'))){YS_WATCH.rename(v,document.getElementById('wlRen').value);WL.edit=null;wlDraw();render();return;}
+  if((v=g('data-wldel'))){WL.del=v;WL.edit=null;wlDraw();return;}
+  if(g('data-wldelno')){WL.del=null;wlDraw();return;}
+  if((v=g('data-wldelyes'))){YS_WATCH.remove(v);WL.del=null;wlDraw();render();return;}
+  if(g('data-wlnew')){var nm=(document.getElementById('wlNewName').value||'').trim();if(!nm)return;YS_WATCH.create(nm);STATE.watch=true;wlClose();render();return;}
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#wlBtn');
+  if(b){e.preventDefault();e.stopPropagation();if(WL.el){wlClose();return;}wlDraw(b);return;}
+  if(WL.el&&!WL.el.contains(e.target))wlClose();});
 function wire(){
   Array.prototype.forEach.call(document.querySelectorAll('.sortBtn'),function(b){
     b.addEventListener('click',function(){
