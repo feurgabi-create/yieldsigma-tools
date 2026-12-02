@@ -531,6 +531,8 @@ function round2(v){return Math.round(v*100)/100;}
 function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
 function applyPick(side,u){
   if(!u||!u.open)return;
+  /* in the workspace, a stock picked for A loads in the linked card and history too */
+  if(side==='A'&&u.ticker&&window.parent!==window){try{window.parent.postMessage({ysTicker:String(u.ticker).trim().toUpperCase()},'*');}catch(e){}}
   if(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))document.activeElement.blur();
   var r=S[side];
   r.yield=round2(u.yield);
