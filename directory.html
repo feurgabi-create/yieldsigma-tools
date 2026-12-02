@@ -626,6 +626,15 @@ function preFill(kind){
       for(var mo=r.bDtN+1;mo<=curM;mo++){var yr=Math.floor(mo/12),dv=(yr>=now.getFullYear())?r.div:(dy[String(yr)]>0?dy[String(yr)]:r.div);if(dv>0)sum+=dv/12;}
       r.tr=(r.price-r.bPx+sum)/r.bPx*100;var yrs=(curM-r.bDtN)/12;
       if(yrs>=1&&r.tr>-100)r.trY=(Math.pow(1+r.tr/100,1/yrs)-1)*100;}
+  });  /* Paper ETFs on the watchlist: the ETF's price already carries its dividends (reinvested, or paid out
+     and counted in its price line), so total return is the price change since the purchase month */
+  ETFROWS.forEach(function(r){
+    var o=PRE.get(r.ticker);r.bPx=o.p>0?o.p:null;r.bDt=o.d||null;
+    r.bDtN=r.bDt?(+r.bDt.slice(0,4)*12+(+r.bDt.slice(5,7)-1)):null;
+    r.yoc=null;r.sigB=(r.bDtN!==null&&r.bDtN>=curM)?r.sigma:null;
+    r.chgB=(r.bPx&&r.price>0)?(r.price/r.bPx-1)*100:null;
+    r.tr=null;r.trY=null;
+    if(r.chgB!==null&&r.bDtN!==null&&r.bDtN<curM){r.tr=r.chgB;var yrs=(curM-r.bDtN)/12;if(yrs>=1&&r.tr>-100)r.trY=(Math.pow(1+r.tr/100,1/yrs)-1)*100;}
   });
 }
 var lastUpdated=null;
