@@ -48,6 +48,7 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .tab.on{background:var(--jade);color:#fff}
 .body{display:grid;grid-template-columns:350px minmax(0,1fr);gap:32px;margin-top:22px}
 .out,.inputs{min-width:0}
+.inputs.stick{position:sticky;top:14px;align-self:start}
 .inputs h3,.out h3,.yby h3{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
 .inputs h3:first-child{margin-top:0}
 .f{display:grid;grid-template-columns:1fr 132px;align-items:center;gap:10px;margin:7px 0}
@@ -1288,7 +1289,12 @@ function splitYby(){
   if(t1.tFoot)t2.appendChild(t1.tFoot);tb2.appendChild(t2);
   var wrap=document.createElement('div');wrap.className='ybySplit';tb.parentNode.insertBefore(wrap,tb);wrap.appendChild(tb);wrap.appendChild(tb2);
 }
-(function(){var _r=render;render=function(soft){_r(soft);splitYby();planDraw();};})();
+/* the inputs column follows the page while scrolling past the charts, when it fits on screen */
+function stickInputs(){var el=document.getElementById('inputs');if(!el)return;
+  el.classList.remove('stick');
+  if(window.innerWidth>=900&&el.offsetHeight<window.innerHeight-28)el.classList.add('stick');}
+(function(){var _r=render;render=function(soft){_r(soft);splitYby();planDraw();stickInputs();};})();
+window.addEventListener('resize',stickInputs);
 if(window.YS_AUTH)YS_AUTH.on(function(u){PLAN.list=null;if(!u){PLAN.cur=null;PLAN.snap=null;}else if(PLAN.open)planLoadList();planDraw();});
 window.addEventListener('resize',function(){planDraw();});
 window.__calc={getState:function(){return JSON.parse(JSON.stringify(S));},simulate:simulate,
