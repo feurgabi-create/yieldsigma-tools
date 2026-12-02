@@ -48,6 +48,9 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .tab.on{background:var(--jade);color:#fff}
 .body{display:grid;grid-template-columns:350px minmax(0,1fr);gap:32px;margin-top:22px}
 .out,.inputs{min-width:0}
+.hReset{display:flex;justify-content:space-between;align-items:center}
+.resetBtn{border:1px solid var(--rule);background:none;color:var(--muted);border-radius:20px;padding:3px 11px;font:600 10.5px var(--mono);letter-spacing:.04em;text-transform:none;cursor:pointer}
+.resetBtn:hover{color:var(--jade);border-color:var(--jade)}
 .inputs h3,.out h3,.yby h3,.charts h3{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
 .inputs h3:first-child{margin-top:0}
 .f{display:grid;grid-template-columns:1fr 132px;align-items:center;gap:10px;margin:7px 0}
@@ -740,7 +743,7 @@ function srcLine(side){
 }
 function inputsHtml(){
   var SO=setsOn(),np=SO?S.sets.length+1:1;
-  var h='<h3>Your money</h3>'+
+  var h='<h3 class="hReset">Your money<button type="button" class="resetBtn" title="Back to the starting settings">Reset</button></h3>'+
     (SO?'<div class="f"><label for="i_start">Starting amount <small class="wm">P'+np+', locked</small></label><div class="unit pre"><input type="text" id="i_start" readonly tabindex="-1" class="locked" value="'+Math.round(LOCKVAL||0).toLocaleString('en-US')+'"><span>$</span></div></div>'
       :field('Starting amount','i_start',S.start,'$',false,100))+
     '<div class="flowTog" role="group" aria-label="Money in or out"><button type="button" data-flow="in" class="'+(S.wd?'':'on')+'">Contribution</button><button type="button" data-flow="out" class="'+(S.wd?'on':'')+'">Withdrawal</button></div>'+
@@ -827,9 +830,9 @@ function flowChart(A,B,cx){
   var Y=A.length-1,vals=A.slice(1).map(function(r){return r.flow;}).concat(B?B.slice(1).map(function(r){return r.flow;}):[]);
   /* One bar per year; with a comparison, A and B stand side by side in each year. */
   var max=niceMax(Math.max.apply(null,vals.concat([1]))),slot=(W-PL-PR)/Y,bars='',line='';
-  var bw=B?Math.max(1.5,slot*0.36):Math.max(2,slot*0.62);
+  var bw=Math.min(B?Math.max(1.5,slot*0.36):Math.max(2,slot*0.62),B?22:40);
   function bar(x,v,color){var y=yAt(Math.max(0,v),max);return '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(yAt(0,max)-y).toFixed(1)+'" rx="1.5" fill="'+color+'" opacity=".85"/>';}
-  A.slice(1).forEach(function(r,i){var x=xAt(r.y,Y);
+  A.slice(1).forEach(function(r,i){var x=Math.min(xAt(r.y,Y),W-PR-(B?bw+0.5:bw/2));
     if(B){bars+=bar(x-bw-0.5,r.flow,'var(--jade)')+bar(x+0.5,B[i+1].flow,'var(--gold)');}
     else bars+=bar(x-bw/2,r.flow,'var(--jade)');});
   /* withdrawal mode: the monthly withdrawal written above the bars at year 1 and every 5th year */
@@ -845,13 +848,13 @@ function flowChart(A,B,cx){
 function payChart(A,B,cx){
   var Y=A.length-1,g=function(r){return Math.max(0,r.flow)/12;},w=function(r){return (r.wy||0)/12;};
   var vals=A.slice(1).map(function(r){return Math.max(g(r),w(r));}).concat(B?B.slice(1).map(function(r){return Math.max(g(r),w(r));}):[]);
-  var max=niceMax(Math.max.apply(null,vals.concat([1]))),slot=(W-PL-PR)/Y,bw=B?Math.max(1.5,slot*0.3):Math.max(2,slot*0.5);
+  var max=niceMax(Math.max.apply(null,vals.concat([1]))),slot=(W-PL-PR)/Y,bw=Math.min(B?Math.max(1.5,slot*0.3):Math.max(2,slot*0.5),B?22:40);
   var ar='M'+xAt(A[1].y,Y).toFixed(1)+' '+yAt(0,max).toFixed(1);
   A.slice(1).forEach(function(r){ar+='L'+xAt(r.y,Y).toFixed(1)+' '+yAt(g(r),max).toFixed(1);});
   ar+='L'+xAt(Y,Y).toFixed(1)+' '+yAt(0,max).toFixed(1)+'Z';
   var bl='';if(B)B.slice(1).forEach(function(r,i){bl+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(g(r),max).toFixed(1);});
   function bar(x,v,color){if(!(v>0))return '';var y=yAt(v,max);return '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(yAt(0,max)-y).toFixed(1)+'" rx="1.5" fill="'+color+'" opacity=".72"/>';}
-  var bars='';A.slice(1).forEach(function(r,i){var x=xAt(r.y,Y);
+  var bars='';A.slice(1).forEach(function(r,i){var x=Math.min(xAt(r.y,Y),W-PR-(B?bw+0.5:bw/2));
     if(B)bars+=bar(x-bw-0.5,w(r),'var(--jade)')+bar(x+0.5,w(B[i+1]),'var(--gold)');
     else bars+=bar(x-bw/2,w(r),'var(--jade)');});
   return '<svg viewBox="0 0 '+W+' '+H+'" id="fChart" role="img" aria-label="Monthly withdrawal and growth per month">'+axes(max,Y)+
@@ -1037,7 +1040,7 @@ function renderInfl(soft){
     '<div class="tabs" role="tablist"><button type="button" class="tab" data-mode="div">Dividend growth</button>'+
     '<button type="button" class="tab" data-mode="fixed">Fixed return</button>'+
     '<button type="button" class="tab on" data-mode="infl">Inflation</button></div></header>';
-  h+='<div class="body"><div class="inputs" id="inputs"><h3>Your money</h3>'+
+  h+='<div class="body"><div class="inputs" id="inputs"><h3 class="hReset">Your money<button type="button" class="resetBtn" title="Back to the starting settings">Reset</button></h3>'+
     field('Starting amount','i_start',S.start,'$',false,100)+
     field('Inflation','i_infl',S.infl,'%/yr',true,0.25)+
     field('Years','i_years',S.years,'yrs',true,1)+'</div><div class="out">';
@@ -1307,6 +1310,13 @@ function splitYby(){
   var wrap=document.createElement('div');wrap.className='ybySplit';box.appendChild(wrap);wrap.appendChild(tb);wrap.appendChild(tb2);
 }
 (function(){var _r=render;render=function(soft){_r(soft);splitYby();planDraw();};})();
+/* Reset: the starting settings for the tab you're on; any loaded plan is let go (it stays saved) */
+document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.resetBtn'))return;
+  var m=S.mode;S=JSON.parse(JSON.stringify(DEFAULTS));S.mode=m;S.sets=[];S.allYears=false;
+  ['A','B'].forEach(function(k){if(!isFinite(S[k].lr))S[k].lr=6;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
+  if(typeof S.revert!=='boolean')S.revert=false;if(typeof S.revLock!=='boolean')S.revLock=true;
+  if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
+  PLAN.cur=null;PLAN.snap=null;render();});
 if(window.YS_AUTH)YS_AUTH.on(function(u){PLAN.list=null;if(!u){PLAN.cur=null;PLAN.snap=null;}else if(PLAN.open)planLoadList();planDraw();});
 window.addEventListener('resize',function(){planDraw();});
 window.__calc={getState:function(){return JSON.parse(JSON.stringify(S));},simulate:simulate,
