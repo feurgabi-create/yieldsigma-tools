@@ -47,6 +47,7 @@
     /* star: off -> onto the main list; on -> off every list */
     toggle:function(t){t=norm(t);if(!t)return false;var L=lists(),on=L.some(function(l){return l.t.indexOf(t)>=0;});
       if(on)L.forEach(function(l){var i=l.t.indexOf(t);if(i>=0)l.t.splice(i,1);});else L[0].t.push(t);save(L);return !on;},
+    inCur:function(t){return curList().t.indexOf(norm(t))>=0;},
     listOf:function(t){t=norm(t);var l=lists().filter(function(x){return x.t.indexOf(t)>=0;})[0];return l?{id:l.id,name:l.name}:null;},
     move:function(t,toId){t=norm(t);var L=lists(),to=L.filter(function(l){return l.id===toId;})[0];if(!to||!t)return;
       L.forEach(function(l){var i=l.t.indexOf(t);if(i>=0&&l.id!==toId)l.t.splice(i,1);});if(to.t.indexOf(t)<0)to.t.push(t);save(L);},

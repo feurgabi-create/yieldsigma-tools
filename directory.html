@@ -9,7 +9,7 @@
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/sectors.js?v=4"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
-<script src="https://tools.yieldsigma.com/watchlist.js?v=4"></script>
+<script src="https://tools.yieldsigma.com/watchlist.js?v=5"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
 <style>html.ws body{background:var(--paper)!important}html.ws .stage{padding:0!important}html.ws .sheet{max-width:none!important;box-shadow:none!important;border-radius:0!important;padding:22px 26px 18px!important}html.ws .sheet{max-width:1480px!important;margin-left:auto!important;margin-right:auto!important}
@@ -136,12 +136,13 @@ table.dir tr:hover .ysStar,table.dir .ysStar.on,table.dir .ysStar:focus-visible{
 table.dir .mvBtn{border:1px solid var(--rule);background:transparent;border-radius:999px;padding:2px 8px;margin-left:8px;font:600 10.5px var(--mono,ui-monospace,monospace);color:var(--muted);cursor:pointer;white-space:nowrap}
 table.dir .mvBtn:hover{border-color:var(--jade);color:var(--jade)}
 @media (hover:none){table.dir .ysStar{visibility:visible;opacity:.45}table.dir .ysStar.on{opacity:1}}
-table.dir td.cardCol{white-space:nowrap}
 .ysStar:hover{color:var(--gold)}.ysStar.on{color:var(--gold)}
 .wchip.bld{text-decoration:none;color:var(--jade);border-color:var(--jade)}.wchip.bld:hover{background:var(--jade);color:var(--paper)}
 .wchip{border:1px solid var(--rule);background:transparent;border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--muted)}
 .wchip.on{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
-.wlBtn{margin-left:-2px}
+table.dir td.cardCol{white-space:nowrap;text-align:left}
+table.dir td.cardCol>a:first-child,table.dir td.cardCol>.lock:first-child,table.dir td.cardCol>span:first-child{display:inline-block;min-width:58px;text-align:center}
+table.dir td.cardCol .ysBell,table.dir td.cardCol .bellBtn{display:inline-block;min-width:20px}
 .wlMenu{position:absolute;z-index:70;width:280px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 16px 36px -16px rgba(10,25,20,.45);padding:8px;font-size:12px}
 .wlMenu .h{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 6px 6px}
 .wlRow{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px}
@@ -716,7 +717,7 @@ function visibleRows(){
   var rows=(STATE.watch&&STATE.kind==='stocks'?DATA[STATE.kind].concat(ETFROWS):DATA[STATE.kind]).filter(function(r){
     if(STATE.long25&&!(r.years!==null&&r.years>=25))return false;
     if(STATE.zone!=='all'&&zoneOf(STATE.kind,r.sigma)!==STATE.zone)return false;
-    if(STATE.watch&&!(window.YS_WATCH&&YS_WATCH.has(r.ticker)))return false;
+    if(STATE.watch&&!(window.YS_WATCH&&(YS_WATCH.inCur?YS_WATCH.inCur(r.ticker):YS_WATCH.has(r.ticker))))return false;
     if(STATE.kind==='stocks'&&STATE.sector&&r.sector!==STATE.sector)return false;
     if(q&&r.name.toLowerCase().indexOf(q)<0&&r.ticker.toLowerCase().indexOf(q)<0)return false;
     return true;
@@ -769,8 +770,10 @@ function render(){
   h+='<div class="ctl2"><div class="sets" role="group" aria-label="Columns">'+SETS.map(function(q){return '<button type="button" data-set="'+q[0]+'" class="'+(STATE.set===q[0]?'on':'')+'" aria-pressed="'+(STATE.set===q[0])+'">'+q[1]+'</button>';}).join('')+'</div>'+
     (isStk?'<select id="secSel" aria-label="Sector"><option value="">All sectors</option>'+secs.map(function(n){return '<option value="'+esc(n)+'"'+(STATE.sector===n?' selected':'')+'>'+esc(n)+'</option>';}).join('')+'</select>':'')+
     '<span class="zchips">'+[['all','All zones',''],['under','Undervalued','u'],['normal','Normal',''],['over','Overvalued','o']].map(function(z){return '<button type="button" data-zone="'+z[0]+'" class="'+z[2]+(STATE.zone===z[0]?' on':'')+'">'+z[1]+'</button>';}).join('')+'</span>'+
-    (window.YS_WATCH?'<button type="button" class="wchip'+(STATE.watch?' on':'')+'" data-watch="1" aria-pressed="'+STATE.watch+'">★ '+esc(YS_WATCH.curName?YS_WATCH.curName():'My watchlist')+' ('+YS_WATCH.list().length+')'+(bellRinging()?' <span class="bellCt ring" title="Alerts that rang">· '+BELL_SVG+bellRinging()+'</span>':bellSet()?' <span class="bellCt" title="Alerts set">· '+BELL_SVG+bellSet()+'</span>':'')+'</button>'+
-      (YS_WATCH.lists?'<button type="button" class="wchip wlBtn'+(STATE.watch?' on':'')+'" id="wlBtn" aria-haspopup="true" title="Your watchlists">Lists ▾</button>':'')+
+    /* one pill for the watchlists: shows the list being viewed; its menu switches lists, goes back to all names, and adds / renames / deletes lists */
+    (window.YS_WATCH?'<button type="button" class="wchip'+(STATE.watch?' on':'')+'" id="wlBtn" aria-haspopup="true" aria-pressed="'+STATE.watch+'" title="Your watchlists">★ '+
+      (STATE.watch?esc(YS_WATCH.curName?YS_WATCH.curName():'Watchlist')+' ('+YS_WATCH.list().length+')':'Watchlists')+
+      (bellRinging()?' <span class="bellCt ring" title="Alerts that rang">· '+BELL_SVG+bellRinging()+'</span>':bellSet()?' <span class="bellCt" title="Alerts set">· '+BELL_SVG+bellSet()+'</span>':'')+' ▾</button>'+
       (STATE.watch&&YS_WATCH.list().length?'<button type="button" class="wchip'+(STATE.pre?' on':'')+'" data-pre="1" aria-pressed="'+STATE.pre+'">My presets</button>'+(STATE.pre?'<button type="button" class="preI" id="preI" aria-label="About My presets" aria-expanded="false">i</button>':''):''):'')+
     buildBtn()+'</div>'+
     (STATE.watch&&STATE.pre&&window.YS_WATCH&&YS_WATCH.list().length?'<p class="preNote" id="preNote" hidden>Saved in this browser, and to your account when you\u2019re signed in. Yield on cost = today\u2019s dividend amount \u00f7 your purchase stock price. Total return = stock price change + dividends since purchase (not reinvested).</p>':'');
@@ -916,11 +919,13 @@ function wlClose(){if(WL.el){WL.el.remove();WL.el=null;}WL.edit=null;WL.del=null
 function wlDraw(anchor){
   if(!WL.el){WL.el=document.createElement('div');WL.el.className='wlMenu';document.body.appendChild(WL.el);
     WL.el.addEventListener('click',function(e){e.stopPropagation();wlClick(e);});}
-  var L=YS_WATCH.lists(),h='<div class="h">Your watchlists</div>';
+  var L=YS_WATCH.lists(),h='<div class="h">Your watchlists</div>'+
+    '<div class="wlRow'+(STATE.watch?'':' cur')+'"><span class="nm" data-wlall="1">All names</span></div>';
   L.forEach(function(l){
     if(WL.edit===l.id){h+='<div class="wlRow"><input id="wlRen" maxlength="40" value="'+esc(l.name)+'"><button data-wlsave="'+l.id+'">Save</button></div>';return;}
     if(WL.del===l.id){h+='<div class="wlRow"><span class="nm">Delete '+esc(l.name)+'?</span><button data-wldelyes="'+l.id+'">Yes</button><button data-wldelno="1">No</button></div>';return;}
-    h+='<div class="wlRow'+(l.cur?' cur':'')+'"><span class="nm" data-wluse="'+l.id+'">'+(l.cur?'★ ':'')+esc(l.name)+'</span><span class="ct">'+l.n+'</span>'+
+    var on=l.cur&&STATE.watch;
+    h+='<div class="wlRow'+(on?' cur':'')+'"><span class="nm" data-wluse="'+l.id+'">'+(on?'★ ':'')+esc(l.name)+'</span><span class="ct">'+l.n+'</span>'+
       '<button data-wlren="'+l.id+'" title="Rename">✎</button>'+(l.id!==L[0].id?'<button data-wldel="'+l.id+'" title="Delete (its names go back to '+esc(L[0].name)+')">×</button>':'')+'</div>';});
   h+=L.length<YS_WATCH.max?'<div class="wlNew"><input id="wlNewName" maxlength="40" placeholder="New list name"><button class="go" data-wlnew="1">Add</button></div>':'<div class="wlNote">'+YS_WATCH.max+' lists, the most for now.</div>';
   h+='<div class="wlNote">The star adds to '+esc(L[0].name)+'. Open a list and use Move to on a name to send it to another list.</div>';
@@ -931,6 +936,7 @@ function wlDraw(anchor){
   var ri=document.getElementById('wlRen');if(ri){ri.focus();ri.select();ri.addEventListener('keydown',function(e){if(e.key==='Enter')wlClick({target:WL.el.querySelector('[data-wlsave]')});});}
 }
 function wlClick(e){var t=e.target,g=function(a){var x=t.closest&&t.closest('['+a+']');return x?x.getAttribute(a):null;},v;
+  if(g('data-wlall')){STATE.watch=false;STATE.pre=false;wlClose();render();return;}
   if((v=g('data-wluse'))){YS_WATCH.use(v);STATE.watch=true;wlClose();render();return;}
   if((v=g('data-wlren'))){WL.edit=v;WL.del=null;wlDraw();return;}
   if((v=g('data-wlsave'))){YS_WATCH.rename(v,document.getElementById('wlRen').value);WL.edit=null;wlDraw();render();return;}
