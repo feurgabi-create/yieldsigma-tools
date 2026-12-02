@@ -696,6 +696,16 @@ function setMarks(A,Y){
 var MINS={start:0,monthly:0,years:1,yield:0,fy:1,ty:0.1,ry:1};
 function minAttr(key){return MINS.hasOwnProperty(key)?' min="'+MINS[key]+'"':'';}
 function floorOf(key,v){return (MINS.hasOwnProperty(key)&&v<MINS[key])?MINS[key]:v;}
+/* with Compare on: A in the usual box (shared field), B in its own box beside it */
+function bOr(key){return S.B[key]!=null&&isFinite(S.B[key])?S.B[key]:S[key];}
+function fieldAB(label,id,key,unit,post,step){
+  if(!S.compare)return field(label,id,S[key],unit,post,step);
+  var cls='unit '+(post?'post':'pre');
+  return '<div class="f two"><label for="'+id+'">'+label+'</label>'+
+    '<div class="'+cls+'"><input type="number" id="'+id+'" value="'+esc(S[key])+'" step="'+(step||'any')+'"'+minAttr(key)+'><span>'+unit+'</span></div>'+
+    '<div class="'+cls+'"><input type="number" data-side="B" data-key="'+key+'" value="'+esc(bOr(key))+'" step="'+(step||'any')+'"'+minAttr(key)+'><span>'+unit+'</span></div></div>';
+}
+function shB(sh,Bp){return Object.assign({},sh,{monthly:Bp&&Bp.monthly!=null&&isFinite(Bp.monthly)?Bp.monthly:sh.monthly,raise:Bp&&Bp.raise!=null&&isFinite(Bp.raise)?Bp.raise:sh.raise});}
 function field(label,id,val,unit,post,step){
   return '<div class="f"><label for="'+id+'">'+label+'</label><div class="unit '+(post?'post':'pre')+'">'+
     '<input type="number" id="'+id+'" value="'+esc(val)+'" step="'+(step||'any')+'"'+minAttr(id.replace('i_',''))+'><span>'+unit+'</span></div></div>';
@@ -747,8 +757,9 @@ function inputsHtml(){
     (SO?'<div class="f"><label for="i_start">Starting amount <small class="wm">P'+np+', locked</small></label><div class="unit pre"><input type="text" id="i_start" readonly tabindex="-1" class="locked" value="'+Math.round(LOCKVAL||0).toLocaleString('en-US')+'"><span>$</span></div></div>'
       :field('Starting amount','i_start',S.start,'$',false,100))+
     '<div class="flowTog" role="group" aria-label="Money in or out"><button type="button" data-flow="in" class="'+(S.wd?'':'on')+'">Contribution</button><button type="button" data-flow="out" class="'+(S.wd?'on':'')+'">Withdrawal</button></div>'+
-    field(S.wd?'Monthly withdrawal':'Monthly contribution','i_monthly',S.monthly,'$',false,50)+
-    field(S.wd?'Raise withdrawals by':'Raise contributions by','i_raise',S.raise,'%/yr',true,0.5)+
+    (S.compare?'<div class="colhead"><span></span><b>A</b><b>B</b></div>':'')+
+    fieldAB(S.wd?'Monthly withdrawal':'Monthly contribution','i_monthly','monthly','$',false,50)+
+    fieldAB(S.wd?'Raise withdrawals by':'Raise contributions by','i_raise','raise','%/yr',true,0.5)+
     field(SO?'Years, P'+np:'Years','i_years',S.years,'yrs',true,1)+
     (S.mode==='fixed'?'<div class="setRow">'+((S.sets||[]).length<3?'<button type="button" id="setBtn" title="Lock the years so far; the next period continues from that balance with new inputs">Set</button>':'')+
       (SO?'<span class="setInfo">P'+np+' from yr '+S.sets.reduce(function(a,x){return a+x.sh.years;},0)+'</span><button type="button" class="lnk" id="setUndo">Clear last</button><button type="button" class="lnk" id="setAll">Clear all</button>':'')+'</div>':'')+
@@ -888,9 +899,9 @@ function render(soft){
   var A,B;
   if(setsOn()){
     A=chain(S.sets.map(function(x){return {sh:x.sh,r:x.A};}).concat([{sh:sh,r:S.A}]),S.mode,S.infl);
-    B=S.compare?chain(S.sets.map(function(x){return {sh:x.sh,r:x.B};}).concat([{sh:sh,r:S.B}]),S.mode,S.infl):null;
+    B=S.compare?chain(S.sets.map(function(x){return {sh:shB(x.sh,x.B),r:x.B};}).concat([{sh:shB(sh,S.B),r:S.B}]),S.mode,S.infl):null;
     var lk=A.marks[A.marks.length-1];LOCKVAL=A.filter(function(r){return r.y===lk;})[0].value;
-  }else{A=simulate(sh,S.A,S.mode);B=S.compare?simulate(sh,S.B,S.mode):null;}
+  }else{A=simulate(sh,S.A,S.mode);B=S.compare?simulate(shB(sh,S.B),S.B,S.mode):null;}
   var a=A[A.length-1],b=B?B[B.length-1]:null,div=S.mode==='div',Y=a.y;
   /* First year the lead changes hands (year 1 sets who starts ahead). */
   /* Every year the lead changes hands (year 1 sets who starts ahead). */
