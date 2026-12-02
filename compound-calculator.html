@@ -1040,9 +1040,11 @@ function render(soft){
   wireHover('fChart','fCross','fTip',A,B,function(r,rb){
     if(!r.y)return '<b>Now</b>';
     if(PAY){var gl=div?'Dividends':'Growth';
-      if(!rb)return '<b>Year '+r.y+'</b><br>Withdrawn per month '+money((r.wy||0)/12)+'<br>'+gl+' per month '+money(Math.max(0,r.flow)/12)+'<br>Withdrawn so far '+money(r.wdr||0);
-      return '<b>Year '+r.y+', per month</b><br><span style="color:'+TIP_A+'">A  withdrawn '+money((r.wy||0)/12)+' · '+gl.toLowerCase()+' '+money(Math.max(0,r.flow)/12)+'</span>'+
-        '<br><span style="color:'+TIP_B+'">B  withdrawn '+money((rb.wy||0)/12)+' · '+gl.toLowerCase()+' '+money(Math.max(0,rb.flow)/12)+'</span>'+
+      /* that year's growth (or dividends) as a % of the balance at the start of the year */
+      var gp=function(R,row){var p=R[R.indexOf(row)-1];return p&&p.value>0?pct(row.flow/p.value*100,2):'–';};
+      if(!rb)return '<b>Year '+r.y+'</b><br>Withdrawn per month '+money((r.wy||0)/12)+'<br>'+gl+' per year '+gp(A,r)+'<br>Withdrawn so far '+money(r.wdr||0);
+      return '<b>Year '+r.y+'</b><br><span style="color:'+TIP_A+'">A  withdrawn per month '+money((r.wy||0)/12)+' · '+gl.toLowerCase()+' per year '+gp(A,r)+'</span>'+
+        '<br><span style="color:'+TIP_B+'">B  withdrawn per month '+money((rb.wy||0)/12)+' · '+gl.toLowerCase()+' per year '+gp(B,rb)+'</span>'+
         '<br>Withdrawn so far  A '+money(r.wdr||0)+' · B '+money(rb.wdr||0);}
     var pm=r.wy>0?'<br>Withdrawn per month '+money(r.wy/12):'';
     if(!rb)return '<b>Year '+r.y+'</b><br>'+(div?'Dividends ':PO.a?'Paid out ':'Growth ')+money(r.flow)+pm;
