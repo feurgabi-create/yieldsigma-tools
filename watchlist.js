@@ -4,9 +4,10 @@
    - ysListCur                          the list being viewed in this browser (stays local)
    - ysWatch  [tickers]                 the first list, kept in step for older pages and the account
    No sign-up: lists live in this browser; a link with ?w=KO,MZTI&wn=Income opens as a list on any device.
-   Pages use YS_WATCH.has(t), toggle(t), list(), star(t), on(fn) for the current list, and
-   lists(), cur(), curName(), use(id), create(name), rename(id,name), remove(id), inList(id,t), set(id,t,on),
-   pickBtn(t) / picker(anchor,t) for the small list menu next to a star. */
+   The star adds to the main list (the first one, "Watchlist"); a starred name sits on one list at a time and
+   moves between lists from the directory (Move to). A filled star removes the name from your lists.
+   Pages use YS_WATCH.has(t) (on any list), toggle(t), list() (the list being viewed), star(t), on(fn), and
+   lists(), cur(), curName(), use(id), create(name), rename(id,name), remove(id), move(t,toId), listOf(t). */
 (function(){
   var KL='ysLists',KC='ysListCur',KW='ysWatch',MAX=10,fns=[],MEM={lists:null,cur:null};
   var norm=function(t){return String(t||'').trim().toUpperCase();};
@@ -19,7 +20,9 @@
       out.push({id:id,name:String(l.name||'Watchlist').slice(0,40),t:(Array.isArray(l.t)?l.t:[]).map(norm).filter(function(x,i,s){return x&&s.indexOf(x)===i;})});});
     return out.length?out:null;}
   function lists(){var L=clean(parse(get(KL),null))||MEM.lists;
-    if(!L){L=[{id:'w1',name:'My watchlist',t:legacy()}];save(L,true);}
+    if(!L){L=[{id:'w1',name:'Watchlist',t:legacy()}];save(L,true);}
+    /* the first build called the main list "My watchlist": renamed once */
+    if(get('ysListsV')!=='2'){put('ysListsV','2');if(L[0].name==='My watchlist'){L[0].name='Watchlist';save(L,true);}}
     return L;}
   function save(L,quiet){MEM.lists=L;put(KL,JSON.stringify(L));
     /* keep the first list and the older key in step */
@@ -39,9 +42,13 @@
 
   var W={
     list:function(){return curList().t.slice();},
-    has:function(t){return curList().t.indexOf(norm(t))>=0;},
-    toggle:function(t){t=norm(t);if(!t)return false;var L=lists(),c=curId(L),l=L.filter(function(x){return x.id===c;})[0],i=l.t.indexOf(t);
-      if(i>=0)l.t.splice(i,1);else l.t.push(t);save(L);return i<0;},
+    has:function(t){t=norm(t);return lists().some(function(l){return l.t.indexOf(t)>=0;});},
+    /* star: off -> onto the main list; on -> off every list */
+    toggle:function(t){t=norm(t);if(!t)return false;var L=lists(),on=L.some(function(l){return l.t.indexOf(t)>=0;});
+      if(on)L.forEach(function(l){var i=l.t.indexOf(t);if(i>=0)l.t.splice(i,1);});else L[0].t.push(t);save(L);return !on;},
+    listOf:function(t){t=norm(t);var l=lists().filter(function(x){return x.t.indexOf(t)>=0;})[0];return l?{id:l.id,name:l.name}:null;},
+    move:function(t,toId){t=norm(t);var L=lists(),to=L.filter(function(l){return l.id===toId;})[0];if(!to||!t)return;
+      L.forEach(function(l){var i=l.t.indexOf(t);if(i>=0&&l.id!==toId)l.t.splice(i,1);});if(to.t.indexOf(t)<0)to.t.push(t);save(L);},
     on:function(f){fns.push(f);},
     lists:function(){var c=curId();return lists().map(function(l){return {id:l.id,name:l.name,n:l.t.length,cur:l.id===c};});},
     cur:function(){return curId();},
@@ -49,14 +56,16 @@
     use:function(id){if(!lists().some(function(l){return l.id===id;}))return;MEM.cur=id;put(KC,id);emit();},
     create:function(name){var L=lists();if(L.length>=MAX)return null;var id=newId(L);L.push({id:id,name:String(name||'New list').trim().slice(0,40)||'New list',t:[]});save(L,true);W.use(id);return id;},
     rename:function(id,name){name=String(name||'').trim().slice(0,40);if(!name)return;var L=lists();L.forEach(function(l){if(l.id===id)l.name=name;});save(L);},
-    remove:function(id){var L=lists();if(L.length<2)return;L=L.filter(function(l){return l.id!==id;});save(L);if(curId(L)!==get(KC)){MEM.cur=L[0].id;put(KC,L[0].id);}emit();},
+    /* deleting a list sends its names back to the main list (the main list itself can't be deleted) */
+    remove:function(id){var L=lists();if(L.length<2||L[0].id===id)return;var gone=L.filter(function(l){return l.id===id;})[0];
+      if(gone)gone.t.forEach(function(t){if(L[0].t.indexOf(t)<0)L[0].t.push(t);});L=L.filter(function(l){return l.id!==id;});save(L);if(curId(L)!==get(KC)){MEM.cur=L[0].id;put(KC,L[0].id);}emit();},
     inList:function(id,t){var l=lists().filter(function(x){return x.id===id;})[0];return !!l&&l.t.indexOf(norm(t))>=0;},
     set:function(id,t,on){t=norm(t);var L=lists(),l=L.filter(function(x){return x.id===id;})[0];if(!l||!t)return;var i=l.t.indexOf(t);
       if(on&&i<0)l.t.push(t);else if(!on&&i>=0)l.t.splice(i,1);else return;save(L);},
     max:MAX,
     link:function(){var l=curList();return 'https://tools.yieldsigma.com/directory.html?w='+l.t.map(encodeURIComponent).join(',')+'&wn='+encodeURIComponent(l.name);},
-    star:function(t,extra){var on=W.has(t),nm=W.curName();return '<button type="button" class="ysStar'+(on?' on':'')+'" data-star="'+norm(t).replace(/"/g,'')+'" aria-pressed="'+on+'" title="'+(on?'Remove from ':'Add to ')+nm.replace(/"/g,'')+'"'+(extra||'')+'>'+(on?'★':'☆')+'</button>';},
-    pickBtn:function(t){return '<button type="button" class="ysPick" data-starpick="'+norm(t).replace(/"/g,'')+'" title="Choose watchlists" aria-haspopup="true">▾</button>';},
+    star:function(t,extra){var on=W.has(t),l=on?W.listOf(t):null;return '<button type="button" class="ysStar'+(on?' on':'')+'" data-star="'+norm(t).replace(/"/g,'')+'" aria-pressed="'+on+'" title="'+(on?'On '+l.name.replace(/"/g,'')+'. Click to remove':'Add to '+lists()[0].name.replace(/"/g,''))+'"'+(extra||'')+'>'+(on?'★':'☆')+'</button>';},
+    pickBtn:function(){return '';},
     picker:function(anchor,t){openPicker(anchor,norm(t));}
   };
   window.YS_WATCH=W;

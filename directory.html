@@ -9,7 +9,7 @@
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/sectors.js?v=4"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
-<script src="https://tools.yieldsigma.com/watchlist.js?v=2"></script>
+<script src="https://tools.yieldsigma.com/watchlist.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
 <style>html.ws body{background:var(--paper)!important}html.ws .stage{padding:0!important}html.ws .sheet{max-width:none!important;box-shadow:none!important;border-radius:0!important;padding:22px 26px 18px!important}html.ws .sheet{max-width:1480px!important;margin-left:auto!important;margin-right:auto!important}
@@ -133,9 +133,8 @@ table.dir.all th,table.dir.all td{padding:7px 7px}
 /* the star stays out of sight until the row is hovered; names on the list keep their gold star; touch screens show a faint one */
 table.dir .ysStar{visibility:hidden}
 table.dir tr:hover .ysStar,table.dir .ysStar.on,table.dir .ysStar:focus-visible{visibility:visible}
-table.dir .ysPick{visibility:hidden;font-size:12px;padding:0 2px 0 3px;vertical-align:1px}
-table.dir tr:hover .ysPick,table.dir .ysPick:focus-visible{visibility:visible}
-@media (hover:none){table.dir .ysPick{visibility:visible;opacity:.45}}
+table.dir .mvBtn{border:1px solid var(--rule);background:transparent;border-radius:999px;padding:2px 8px;margin-left:8px;font:600 10.5px var(--mono,ui-monospace,monospace);color:var(--muted);cursor:pointer;white-space:nowrap}
+table.dir .mvBtn:hover{border-color:var(--jade);color:var(--jade)}
 @media (hover:none){table.dir .ysStar{visibility:visible;opacity:.45}table.dir .ysStar.on{opacity:1}}
 table.dir td.cardCol{white-space:nowrap}
 .ysStar:hover{color:var(--gold)}.ysStar.on{color:var(--gold)}
@@ -826,7 +825,8 @@ function render(){
     h+='<tr class="'+(r.free?'free':'')+'">'+(BELLV?'<td class="bellCol">'+bellBtn(r.ticker)+'</td>':'')+'<td class="nm nmCol">'+lk(esc(r.name))+'</td><td class="tk">'+lk(esc(r.ticker))+'<span class="nmSub">'+esc(r.name)+'</span></td>'+
       (isS?'<td class="sec">'+(r.sector||r.cat?esc(SEC_SHORT[r.sector||r.cat]||r.sector||r.cat):'–')+'</td>':'')+
       cols.map(function(k){var o=C[k][1](r);if(typeof o==='string')o={v:o};return '<td class="num '+(o.cls||'')+'"'+(o.st?' style="'+o.st+'"':'')+'>'+(o.html!==undefined?o.html:esc(o.v))+'</td>';}).join('')+
-      '<td class="cardCol">'+card+(window.YS_WATCH?YS_WATCH.star(r.ticker)+(YS_WATCH.pickBtn?YS_WATCH.pickBtn(r.ticker):''):'')+bellBtn(r.ticker)+'</td></tr>';
+      '<td class="cardCol">'+card+(window.YS_WATCH?YS_WATCH.star(r.ticker):'')+bellBtn(r.ticker)+
+        (STATE.watch&&window.YS_WATCH&&YS_WATCH.lists&&YS_WATCH.lists().length>1?'<button type="button" class="mvBtn" data-mv="'+esc(String(r.ticker||'').trim().toUpperCase())+'" title="Move to another list">Move to ▾</button>':'')+'</td></tr>';
   });
   h+='</tbody>';
   /* My presets: average row (equal weight: each name counts once, blanks left out) */
@@ -868,6 +868,14 @@ window.addEventListener('resize',function(){try{syncTopScroll();}catch(e){}});
 document.addEventListener('click',function(e){
   var st=e.target.closest&&e.target.closest('[data-star]');
   if(st&&window.YS_WATCH){e.preventDefault();e.stopPropagation();YS_WATCH.toggle(st.getAttribute('data-star'));render();return;}
+  /* Move to: the other lists, one click moves the name */
+  var mv=e.target.closest&&e.target.closest('[data-mv]');
+  if(mv&&window.YS_WATCH){e.preventDefault();e.stopPropagation();var tk=mv.getAttribute('data-mv');wlClose();
+    WL.el=document.createElement('div');WL.el.className='wlMenu';WL.el.style.width='220px';document.body.appendChild(WL.el);
+    var cur=YS_WATCH.cur();WL.el.innerHTML='<div class="h">Move '+esc(tk)+' to</div>'+YS_WATCH.lists().filter(function(l){return l.id!==cur;}).map(function(l){return '<div class="wlRow"><span class="nm" data-mvto="'+l.id+'">'+esc(l.name)+'</span><span class="ct">'+l.n+'</span></div>';}).join('');
+    var r=mv.getBoundingClientRect();WL.el.style.top=(window.scrollY+r.bottom+6)+'px';WL.el.style.left=Math.max(8,Math.min(window.scrollX+r.right-220,window.scrollX+document.documentElement.clientWidth-228))+'px';
+    WL.el.addEventListener('click',function(ev){ev.stopPropagation();var to=ev.target.closest&&ev.target.closest('[data-mvto]');if(!to)return;YS_WATCH.move(tk,to.getAttribute('data-mvto'));wlClose();render();});
+    return;}
   var wb=e.target.closest&&e.target.closest('[data-watch]');
   if(wb){STATE.watch=!STATE.watch;render();return;}
   var pi=e.target.closest&&e.target.closest('#preI');
@@ -913,9 +921,9 @@ function wlDraw(anchor){
     if(WL.edit===l.id){h+='<div class="wlRow"><input id="wlRen" maxlength="40" value="'+esc(l.name)+'"><button data-wlsave="'+l.id+'">Save</button></div>';return;}
     if(WL.del===l.id){h+='<div class="wlRow"><span class="nm">Delete '+esc(l.name)+'?</span><button data-wldelyes="'+l.id+'">Yes</button><button data-wldelno="1">No</button></div>';return;}
     h+='<div class="wlRow'+(l.cur?' cur':'')+'"><span class="nm" data-wluse="'+l.id+'">'+(l.cur?'★ ':'')+esc(l.name)+'</span><span class="ct">'+l.n+'</span>'+
-      '<button data-wlren="'+l.id+'" title="Rename">✎</button>'+(L.length>1?'<button data-wldel="'+l.id+'" title="Delete">×</button>':'')+'</div>';});
+      '<button data-wlren="'+l.id+'" title="Rename">✎</button>'+(l.id!==L[0].id?'<button data-wldel="'+l.id+'" title="Delete (its names go back to '+esc(L[0].name)+')">×</button>':'')+'</div>';});
   h+=L.length<YS_WATCH.max?'<div class="wlNew"><input id="wlNewName" maxlength="40" placeholder="New list name"><button class="go" data-wlnew="1">Add</button></div>':'<div class="wlNote">'+YS_WATCH.max+' lists, the most for now.</div>';
-  h+='<div class="wlNote">The star adds to the list you\u2019re viewing.</div>';
+  h+='<div class="wlNote">The star adds to '+esc(L[0].name)+'. Open a list and use Move to on a name to send it to another list.</div>';
   WL.el.innerHTML=h;
   if(anchor){var r=anchor.getBoundingClientRect();WL.el.style.top=(window.scrollY+r.bottom+6)+'px';
     WL.el.style.left=Math.max(8,Math.min(window.scrollX+r.left,window.scrollX+document.documentElement.clientWidth-WL.el.offsetWidth-8))+'px';}

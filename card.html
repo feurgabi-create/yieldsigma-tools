@@ -33,7 +33,7 @@
 </style>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/auth.js?v=8"></script>
-<script src="https://tools.yieldsigma.com/watchlist.js?v=2"></script>
+<script src="https://tools.yieldsigma.com/watchlist.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/bells.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -2392,7 +2392,7 @@ function ysDeepLink(){
 }
 /* watchlist star next to the ticker: adds or removes the stock from this browser's list */
 document.addEventListener('click',function(e){var st=e.target.closest&&e.target.closest('[data-star]');if(!st||!window.YS_WATCH)return;e.preventDefault();
-  var on=YS_WATCH.toggle(st.getAttribute('data-star'));st.classList.toggle('on',on);st.textContent=on?'★':'☆';st.setAttribute('aria-pressed',on);var nm=YS_WATCH.curName?YS_WATCH.curName():'my watchlist';st.title=(on?'Remove from ':'Add to ')+nm;},true);
+  var on=YS_WATCH.toggle(st.getAttribute('data-star'));st.classList.toggle('on',on);st.textContent=on?'★':'☆';st.setAttribute('aria-pressed',on);var l=on&&YS_WATCH.listOf?YS_WATCH.listOf(st.getAttribute('data-star')):null;st.title=on?'On '+(l?l.name:'your watchlist')+'. Click to remove':'Add to '+(YS_WATCH.lists?YS_WATCH.lists()[0].name:'your watchlist');},true);
 function ysNavHtml(a){
   var t=esc(String(a.ticker||'').trim().toUpperCase());
   var h='<nav class="ysNav" aria-label="Yield Sigma tools"><div class="ysNavL">';
