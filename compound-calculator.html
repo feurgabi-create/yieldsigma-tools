@@ -85,6 +85,7 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .bigcard .v{font:500 40px/1.05 var(--serif);letter-spacing:-.01em;margin:4px 0 2px}
 .bigcard.a .v{color:var(--jade)}.bigcard.b .v{color:var(--gold)}
 .bigcard .r{font-size:12px;color:var(--muted)}
+.bigcard.pay .v{font-size:30px;margin:10px 0 6px}.bigcard.pay .to{font-size:22px;color:var(--muted)}
 .tag{display:inline-block;font:700 10.5px var(--mono);padding:2px 7px;border-radius:10px;margin-right:6px;vertical-align:2px}
 .tag.a{background:var(--jade);color:#fff}.tag.b{background:var(--gold);color:#fff}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:12px;border-top:1px solid var(--rule)}
@@ -828,6 +829,27 @@ function flowChart(A,B,cx){
     '<line id="fCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
     '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="fHit"/></svg>';
 }
+/* withdrawal runs: per-month scale, growth (or dividends) as a soft area, the monthly withdrawal as bars;
+   a bar above the area means that year's withdrawals are larger than that year's growth */
+var OVER='#C2593A';
+function payChart(A,B,cx){
+  var Y=A.length-1,g=function(r){return Math.max(0,r.flow)/12;},w=function(r){return (r.wy||0)/12;};
+  var vals=A.slice(1).map(function(r){return Math.max(g(r),w(r));}).concat(B?B.slice(1).map(function(r){return Math.max(g(r),w(r));}):[]);
+  var max=niceMax(Math.max.apply(null,vals.concat([1]))),slot=(W-PL-PR)/Y,bw=B?Math.max(1.5,slot*0.3):Math.max(2,slot*0.5);
+  var ar='M'+xAt(A[1].y,Y).toFixed(1)+' '+yAt(0,max).toFixed(1);
+  A.slice(1).forEach(function(r){ar+='L'+xAt(r.y,Y).toFixed(1)+' '+yAt(g(r),max).toFixed(1);});
+  ar+='L'+xAt(Y,Y).toFixed(1)+' '+yAt(0,max).toFixed(1)+'Z';
+  var bl='';if(B)B.slice(1).forEach(function(r,i){bl+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(g(r),max).toFixed(1);});
+  function bar(x,v,color){if(!(v>0))return '';var y=yAt(v,max);return '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(yAt(0,max)-y).toFixed(1)+'" rx="1.5" fill="'+color+'"/>';}
+  var bars='';A.slice(1).forEach(function(r,i){var x=xAt(r.y,Y);
+    if(B)bars+=bar(x-bw-0.5,w(r),'var(--jade)')+bar(x+0.5,w(B[i+1]),'var(--gold)');
+    else bars+=bar(x-bw/2,w(r),w(r)>g(r)+0.5?OVER:'var(--jade)');});
+  return '<svg viewBox="0 0 '+W+' '+H+'" id="fChart" role="img" aria-label="Monthly withdrawal and growth per month">'+axes(max,Y)+
+    '<path d="'+ar+'" fill="var(--jade-mid)" opacity=".45"/>'+(bl?'<path d="'+bl+'" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-dasharray="4 3"/>':'')+
+    bars+setMarks(A,Y)+crossMark(cx,Y)+
+    '<line id="fCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
+    '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="fHit"/></svg>';
+}
 function wireHover(svgId,crossId,tipId,A,B,fmt){
   var svg=document.getElementById(svgId),cross=document.getElementById(crossId),tip=document.getElementById(tipId);
   if(!svg)return;var Y=A.length-1;
@@ -876,7 +898,11 @@ function render(soft){
     return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?esc(S[side].tname)+' ('+esc(S[side].ticker)+')':'Balance after '+Y+' years')+((side==='A'?A:B).dep?' · <b>runs out in year '+(side==='A'?A:B).dep+'</b>':'')+'</div>'+
       '<div class="v">'+money(row.value)+'</div><div class="r">'+(S[side].ticker&&div?'after '+Y+' years \u00b7 ':'')+money(row.real)+' in today’s dollars</div></div>';
   }
-  h+='<div class="big" style="--n:'+(S.compare?2:1)+'">'+bigCard('A',a)+(b?bigCard('B',b):'')+'</div>';
+  var wdRows=A.filter(function(r){return r.y&&r.wy>0;}),payCard='';
+  if(wdRows.length&&!b){var w0=wdRows[0],w1=wdRows[wdRows.length-1];
+    payCard='<div class="bigcard a pay"><div class="k">Monthly withdrawal</div><div class="v">'+money(w0.wy/12)+(w1.y!==w0.y?' <span class="to">→</span> '+money(w1.wy/12):'')+'</div>'+
+      '<div class="r">'+(w1.y!==w0.y?'year '+w0.y+' → year '+w1.y+' · ':'year '+w0.y+' · ')+money(w1.wy/12/Math.pow(1+S.infl/100,w1.y))+' in today’s dollars at the end</div></div>';}
+  h+='<div class="big" style="--n:'+(S.compare?2:payCard?2:1)+'">'+bigCard('A',a)+(b?bigCard('B',b):payCard)+'</div>';
   /* fixed return with "None (paid out)": the yearly amounts are payouts, not growth added to the balance */
   var PO={a:!div&&S.A.comp===0,b:!div&&!!b&&S.B.comp===0};PO.any=PO.a||PO.b;PO.all=PO.a&&(!b||PO.b);PO.mix=PO.any&&!PO.all;
   PO.word=PO.all?'Paid out':PO.mix?'Earned':'Growth';
@@ -924,6 +950,13 @@ function render(soft){
   h+='<h3>Balance year by year</h3><div class="chartWrap">'+growthChart(A,B,cxBal)+'<div class="tip" id="gTip"></div></div>'+
     '<div class="legend"><span><i style="background:var(--jade-mid);opacity:.7"></i>'+(setsOn()?'Money put in':S.wd?'Starting amount':'Contribution')+'</span>'+(WD?'<span><i style="background:none;border-top:2px dashed var(--ink);height:0;border-radius:0;vertical-align:3px"></i>Withdrawn so far</span>':'')+'<span><i style="background:var(--jade)"></i>Growth'+(div?(S.A.reinvest?' (price + reinvested dividends)':' (price)'):'')+'</span>'+
     (B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+' balance</span>':'')+'</div>';
+  var PAY=WD&&!PO.any,gW=div?'Dividends':'Growth';
+  if(PAY){var over=!B&&A.some(function(r){return r.y&&(r.wy||0)>Math.max(0,r.flow)+6;});
+    h+='<h3>Monthly withdrawal vs '+gW.toLowerCase()+'</h3><div class="chartWrap">'+payChart(A,B,cxInc)+'<div class="tip" id="fTip"></div></div>'+
+    '<div class="legend"><span><i style="background:var(--jade)"></i>Withdrawn per month'+(B?' ('+esc(div?sideLabel('A'):'A')+')':'')+'</span>'+(over?'<span><i style="background:'+OVER+'"></i>Withdrawn above '+gW.toLowerCase()+'</span>':'')+
+      (B?'<span><i style="background:var(--gold)"></i>Withdrawn per month ('+esc(div?sideLabel('B'):'B')+')</span>':'')+
+      '<span><i style="background:var(--jade-mid);opacity:.45"></i>'+gW+' per month'+(B?' ('+esc(div?sideLabel('A'):'A')+')':'')+'</span>'+(B?'<span><i style="background:none;border-top:2px dashed var(--gold);height:0;border-radius:0;vertical-align:3px"></i>'+gW+' per month ('+esc(div?sideLabel('B'):'B')+')</span>':'')+'</div>';
+  }else
   h+='<h3>'+(div?'Dividend income each year':PO.word+' each year')+'</h3><div class="chartWrap">'+flowChart(A,B,cxInc)+'<div class="tip" id="fTip"></div></div>'+
     '<div class="legend"><span><i style="background:var(--jade)"></i>'+(div?'Dividends paid that year':PO.a?'Paid out that year':'Growth earned that year')+(S.compare?' ('+esc(div?sideLabel('A'):'A')+')':'')+'</span>'+(B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+(PO.mix?(PO.b?' (paid out)':' (growth added)'):'')+'</span>':'')+'</div>';
   if(WD){var tW=0,tF=0,tC=0,showC=setsOn()&&A.some(function(r,i){return i>0&&r.contrib>A[i-1].contrib+0.005;});
@@ -970,6 +1003,10 @@ function render(soft){
   });
   wireHover('fChart','fCross','fTip',A,B,function(r,rb){
     if(!r.y)return '<b>Now</b>';
+    if(PAY){var gl=div?'Dividends':'Growth';
+      if(!rb)return '<b>Year '+r.y+'</b><br>Withdrawn per month '+money((r.wy||0)/12)+'<br>'+gl+' per month '+money(Math.max(0,r.flow)/12);
+      return '<b>Year '+r.y+', per month</b><br><span style="color:'+TIP_A+'">A  withdrawn '+money((r.wy||0)/12)+' · '+gl.toLowerCase()+' '+money(Math.max(0,r.flow)/12)+'</span>'+
+        '<br><span style="color:'+TIP_B+'">B  withdrawn '+money((rb.wy||0)/12)+' · '+gl.toLowerCase()+' '+money(Math.max(0,rb.flow)/12)+'</span>';}
     var pm=r.wy>0?'<br>Withdrawn per month '+money(r.wy/12):'';
     if(!rb)return '<b>Year '+r.y+'</b><br>'+(div?'Dividends ':PO.a?'Paid out ':'Growth ')+money(r.flow)+pm;
     var kA=div?'':PO.a?'paid out ':'growth ',kB=div?'':PO.b?'paid out ':'growth ';
