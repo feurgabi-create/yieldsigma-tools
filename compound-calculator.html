@@ -957,7 +957,7 @@ function render(soft){
   }
   var FW=S.mode==='fixed';   /* fixed return: charts run the full page width; dividend growth keeps them in the right column */
   h+=(FW?'</div></div><section class="charts">':'')+'<h3>Balance year by year</h3><div class="chartWrap">'+growthChart(A,B,cxBal)+'<div class="tip" id="gTip"></div></div>'+
-    '<div class="legend"><span><i style="background:var(--jade-mid);opacity:.7"></i>'+(setsOn()?'Money put in':S.wd?'Starting amount':'Contribution')+'</span>'+(WD?'<span><i style="background:none;border-top:2px dashed var(--ink);height:0;border-radius:0;vertical-align:3px"></i>Withdrawn so far</span>':'')+'<span><i style="background:var(--jade)"></i>Growth'+(div?(S.A.reinvest?' (price + reinvested dividends)':' (price)'):'')+'</span>'+
+    '<div class="legend"><span><i style="background:var(--jade-mid);opacity:.7"></i>'+(setsOn()?'Money put in':S.wd?'Starting amount':'Contribution')+'</span>'+(WD?'<span><i style="background:none;border-top:2px dashed var(--ink);height:0;border-radius:0;vertical-align:3px"></i>Withdrawn so far</span>':'')+'<span><i style="background:var(--jade)"></i>'+(WD?'Growth still in the balance':'Growth')+(div?(S.A.reinvest?' (price + reinvested dividends)':' (price)'):'')+'</span>'+
     (B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+' balance</span>':'')+'</div>';
   var PAY=WD&&!PO.any,gW=div?'Dividends':'Growth';
   if(PAY){
@@ -1004,11 +1004,11 @@ function render(soft){
   var TIP_A='#86D7A9',TIP_B='#E9C979';
   wireHover('gChart','gCross','gTip',A,B,function(r,rb){
     var when=r.y?'Year '+r.y:'Now';
-    if(!rb)return '<b>'+when+'</b><br>Balance '+money(r.value)+(S.wd?'<br>Withdrawn so far '+money(r.wdr):'<br>Contribution '+money(r.contrib))+(PO.a?'<br>Paid out so far '+money(r.cash):'<br>Growth '+money(r.value+(S.wd?r.wdr:0)-r.contrib));
+    if(!rb)return '<b>'+when+'</b><br>Balance '+money(r.value)+(WD?'<br>Withdrawn so far '+money(r.wdr||0):'<br>Contribution '+money(r.contrib))+(PO.a?'<br>Paid out so far '+money(r.cash):'<br>Lifetime growth '+money(r.value+(r.wdr||0)-r.contrib));
     return '<b>'+when+' balance</b>'+
-      '<br><span style="color:'+TIP_A+'">A  '+money(r.value)+' · growth '+money(r.value+(S.wd?r.wdr:0)-r.contrib)+'</span>'+
-      '<br><span style="color:'+TIP_B+'">B  '+money(rb.value)+' · growth '+money(rb.value+(S.wd?rb.wdr:0)-rb.contrib)+'</span>'+
-      (S.wd?'<br>Withdrawn so far (A) '+money(r.wdr):'<br>Contribution '+money(r.contrib));
+      '<br><span style="color:'+TIP_A+'">A  '+money(r.value)+' · lifetime growth '+money(r.value+(r.wdr||0)-r.contrib)+'</span>'+
+      '<br><span style="color:'+TIP_B+'">B  '+money(rb.value)+' · lifetime growth '+money(rb.value+(rb.wdr||0)-rb.contrib)+'</span>'+
+      (WD?'<br>Withdrawn so far (A) '+money(r.wdr||0):'<br>Contribution '+money(r.contrib));
   });
   wireHover('fChart','fCross','fTip',A,B,function(r,rb){
     if(!r.y)return '<b>Now</b>';
