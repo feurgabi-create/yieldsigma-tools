@@ -946,11 +946,14 @@ function render(soft){
   /* withdrawal mode: growth is what the money earned (balance + withdrawn − starting amount);
      "covers" = that year's dividends (or return) as a share of that year's withdrawals */
   function cov(rows){var r1=rows[1],rn=rows[rows.length-1],f=function(r){return r&&r.wy>0?pct(r.flow/r.wy*100,0):'–';};return f(r1)+' → '+f(rn);}
+  /* total return: everything the money made (balance + withdrawn + taken as cash − money put in), as a % of the money put in */
+  function totR(r){return r.contrib>0?pct((r.value+(r.wdr||0)+(r.cash||0)-r.contrib)/r.contrib*100,0):'–';}
+  var TR=st('Total return',totR(a),b?totR(b):undefined,div?'price + dividends, on money put in':'on money put in');
   var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
-      st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
+      st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+TR+
       st(div?'Dividends cover':'Return covers',cov(A),b?cov(B):undefined,'of withdrawals, year 1 → year '+Y)
     :st('Contribution',money(a.contrib),b?money(b.contrib):undefined)+
-    st(PO.any?'Growth kept in balance':'Growth',money(a.value-a.contrib),b?money(b.value-b.contrib):undefined);
+    st(PO.any?'Growth kept in balance':'Growth',money(a.value-a.contrib),b?money(b.value-b.contrib):undefined)+TR;
   if(div){
     var yocA=a.fwd/a.contrib*100,yocB=b?b.fwd/b.contrib*100:0;
     stats+=st('Annualized return',pct(A.irr,2),b?pct(B.irr,2):undefined,'IRR · price + dividends')+
