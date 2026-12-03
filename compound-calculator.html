@@ -807,7 +807,7 @@ function inputsHtml(){
         (S.revert?'<div class="f two lockRow"><div class="lab"><small class="wm">set by target yield</small></div>'+lockBox('A')+lockBox('B')+'</div>':'')
       :rateField('Price growth','pg','%/yr',0.5,S.revert?'<label class="lockchk"><input type="checkbox" data-side="A" data-key="revLock"'+(lockOf('A')?' checked':'')+'>set by target yield</label>':'',S.revert&&lockOf('A')));
     h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
-    if(S.revert)h+=rateField('Yield','ty','%',0.1,live?'normal σ':'')+rateField('Within','ry','yrs',1,live?'by volatility':'')+tgtRow();
+    if(S.revert)h+=rateField('Yield','ty','%',0.1,live?'normal σ':'')+rateField('Target over','ry','yrs',1,live?'by volatility':'')+tgtRow();
     h+='<div class="zoneSep"></div>';
     h+='<label class="chk"><input type="checkbox" data-side="A" data-key="reinvest"'+(S.A.reinvest?' checked':'')+'> Reinvest dividends'+(S.compare?' (A)':'')+'</label>';
     if(S.compare)h+='<label class="chk"><input type="checkbox" data-side="B" data-key="reinvest"'+(S.B.reinvest?' checked':'')+'> Reinvest dividends (B)</label>';
