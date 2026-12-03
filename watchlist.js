@@ -25,7 +25,7 @@
        to that old name, or an account copy still holding it, comes back as "Watchlist" */
     if(L[0].name==='My watchlist'){L[0].name='Watchlist';save(L,true);}
     return L;}
-  function save(L,quiet){MEM.lists=L;put(KL,JSON.stringify(L));
+  function save(L,quiet){MEM.lists=L;var j=JSON.stringify(L);if(get(KL)!==j)put(KL,j);
     /* keep the first list and the older key in step */
     var w=JSON.stringify(L[0].t);if(get(KW)!==w)put(KW,w);
     if(!quiet)emit();}
@@ -99,7 +99,8 @@
   /* another tab, workspace tile or the account changed the lists */
   window.addEventListener('storage',function(e){
     if(e.key===KL){MEM.lists=null;var L=lists(),w=JSON.stringify(L[0].t);if(get(KW)!==w)put(KW,w);emit();}
-    else if(e.key===KW){var L2=lists(),t=legacy();if(L2[0].t.join(',')!==t.join(',')){L2[0].t=t;save(L2);}}
+    /* ysWatch only mirrors the first list (for older pages); it never writes back into the lists, so two
+       open tabs and the account can't bounce the two keys back and forth */
     else if(e.key===KC)emit();
   });
 })();
