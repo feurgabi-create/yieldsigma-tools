@@ -898,7 +898,9 @@ function rateChart(A,B,cx,part,pre){
   if(PX){tA=S.revert&&S.A.ty>0?S.A.ty:null;tB=B&&S.revert&&S.B.ty>0?S.B.ty:null;}
   else{tA=S.fade&&isFinite(S.A.lr)&&S.A.dgr>S.A.lr?S.A.lr:null;tB=B&&S.fade&&isFinite(S.B.lr)&&S.B.dgr>S.B.lr?S.B.lr:null;}
   if(tA)all.push(tA);if(tB)all.push(tB);
-  var hi=niceMax(Math.max.apply(null,all.concat([1]))),st=hi/4,mn=Math.min.apply(null,all.concat([0])),lo=mn<0?-Math.ceil(-mn/st)*st:0;
+  /* a fixed 0–10% scale, so bar heights compare from one stock to the next; it grows only when a value runs past 10%,
+     and drops to 0–5% only when everything sits at 2.5% or less */
+  var mx=Math.max.apply(null,all.concat([0])),hi=mx>10?niceMax(mx):mx<=2.5?5:10,st=hi/4,mn=Math.min.apply(null,all.concat([0])),lo=mn<0?-Math.ceil(-mn/st)*st:0;
   var yv=function(v){return PT+(H-PT-PB)*(hi-v)/(hi-lo);};
   var ax='';for(var v=lo;v<=hi+1e-9;v+=st){var y=yv(v);
     ax+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y+'" y2="'+y+'" stroke="var(--rule)" stroke-width="1"'+(Math.abs(v)<1e-9?'':' stroke-dasharray="2 4"')+'/>'+
