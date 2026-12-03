@@ -310,6 +310,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&S.max){S.ma
 
 /* linked tiles: card, history and calculator follow one stock; a ticker clicked in the
    heat maps, the macro card or the directory loads there (the card opens if none of the three is on screen) */
+var lastPass=0,lastFrom=null;
 window.addEventListener('message',function(e){
   var d=e.data;if(!d)return;
   var t=typeof d.ysTicker==='string'?d.ysTicker:typeof d.ysPick==='string'?d.ysPick:null;
@@ -319,10 +320,14 @@ window.addEventListener('message',function(e){
   t=t.trim().toUpperCase();
   var picker=src==='heat'||src==='macro'||src==='dir';
   if(t===S.t&&!picker)return;
+  /* a linked tile answering right after the desk passed a stock on is an echo, not a new pick:
+     ignoring it stops two tiles from bouncing two tickers back and forth */
+  if(!picker&&Date.now()-lastPass<1200&&src!==lastFrom)return;
   S.t=t;
   var linked=['card','history','calc'];
   if(picker&&!linked.some(function(id){return S.on.indexOf(id)>=0;})){setOn('card',true);}
   place();
+  lastPass=Date.now();lastFrom=src;
   linked.forEach(function(id){if(id!==src&&FR[id]){try{FR[id].contentWindow.postMessage({ysSelect:t},'*');}catch(x){}}});
   if(picker){var shown=linked.filter(function(id){return S.on.indexOf(id)>=0;}).map(function(id){return TOOLS[id].btn.toLowerCase();});
     toast(t+' loaded in the '+(shown.length>1?shown.slice(0,-1).join(', ')+' and '+shown[shown.length-1]:shown[0]));}

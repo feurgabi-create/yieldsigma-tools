@@ -529,10 +529,11 @@ function loadUniverse(){
 }
 function round2(v){return Math.round(v*100)/100;}
 function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
-function applyPick(side,u){
+function applyPick(side,u,byUser){
   if(!u||!u.open)return;
-  /* in the workspace, a stock picked for A loads in the linked card and history too */
-  if(side==='A'&&u.ticker&&window.parent!==window){try{window.parent.postMessage({ysTicker:String(u.ticker).trim().toUpperCase()},'*');}catch(e){}}
+  /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
+     (only a pick made here: one that arrived from the workspace or the address is not sent back) */
+  if(byUser&&side==='A'&&u.ticker&&window.parent!==window){try{window.parent.postMessage({ysTicker:String(u.ticker).trim().toUpperCase()},'*');}catch(e){}}
   if(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))document.activeElement.blur();
   var r=S[side];
   r.yield=round2(u.yield);
@@ -1188,7 +1189,7 @@ function wire(){
           if(pressed!==i)return;pressed=null;ev.preventDefault();
           var u=hits[i];if(!u||!u.open)return;
           list.hidden=true;inp.value=u.ticker;
-          setTimeout(function(){applyPick(side,u);},30);
+          setTimeout(function(){applyPick(side,u,true);},30);
         }
         el.addEventListener('pointerdown',down);el.addEventListener('mousedown',function(ev){ev.preventDefault();});
         el.addEventListener('pointerup',up);
@@ -1201,7 +1202,7 @@ function wire(){
     inp.addEventListener('keydown',function(ev){
       if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();if(!hits.length)return;var d=ev.key==='ArrowDown'?1:-1,n=cur;
         for(var k=0;k<hits.length;k++){n=(n+d+hits.length)%hits.length;if(hits[n].open){cur=n;break;}}draw();}
-      else if(ev.key==='Enter'){ev.preventDefault();if(!inp.value.trim())unlink(side);else if(cur>=0)applyPick(side,hits[cur]);}
+      else if(ev.key==='Enter'){ev.preventDefault();if(!inp.value.trim())unlink(side);else if(cur>=0)applyPick(side,hits[cur],true);}
       else if(ev.key==='Escape'){inp.value=S[side].ticker||'';list.hidden=true;}
     });
     /* Leaving the box empty unlinks the stock (the numbers stay); leaving it
