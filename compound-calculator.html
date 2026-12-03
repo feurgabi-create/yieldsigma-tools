@@ -1239,8 +1239,8 @@ function wire(){
     el.addEventListener('keydown',function(e){if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();step(e.key==='ArrowUp'?1:-1);}});
   });
   $('#i_compare').addEventListener('change',function(e){S.compare=e.target.checked;render();});
-  var fadeEl=document.getElementById('i_fade');if(fadeEl)fadeEl.addEventListener('change',function(e){S.fade=e.target.checked;render();});
-  var revEl=document.getElementById('i_revert');if(revEl)revEl.addEventListener('change',function(e){S.revert=e.target.checked;render();});
+  var fadeEl=document.getElementById('i_fade');if(fadeEl)fadeEl.addEventListener('change',function(e){S.fade=e.target.checked;DIVFLIP=!!(S.fade||S.revert);render();});   /* switching on the fade or the target yield flips both charts to the rates; both off flips them back */
+  var revEl=document.getElementById('i_revert');if(revEl)revEl.addEventListener('change',function(e){S.revert=e.target.checked;DIVFLIP=!!(S.fade||S.revert);render();});
   var lockEl=document.getElementById('i_revlock');if(lockEl)lockEl.addEventListener('change',function(e){S.revLock=e.target.checked;render();});
   ['A','B'].forEach(function(side){
     var inp=document.getElementById('pick'+side),list=document.getElementById('pickList'+side);
