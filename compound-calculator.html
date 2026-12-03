@@ -510,7 +510,8 @@ function markOpen(){
 }
 function loadUniverse(){
   var sd=window.__sd;
-  return sd.fetchLiveRows(LIVE_URL_STOCKS,LIVE_URL_REITS).then(function(res){
+  var bust='?h='+Math.floor(Date.now()/300000);
+  return sd.fetchLiveRows(LIVE_URL_STOCKS+bust,LIVE_URL_REITS+bust).then(function(res){
     if(!res||!res.lines||!res.lines.length)throw new Error('empty');
     var seen={},list=[];
     res.lines.forEach(function(line,i){
@@ -527,9 +528,19 @@ function loadUniverse(){
         avg10y:(rec.avg10y!==null&&isFinite(rec.avg10y)&&rec.avg10y>0)?rec.avg10y:null,
         vol:(rec.volatility!==null&&isFinite(rec.volatility))?rec.volatility:null,open:true});
     });
-    U=list;markOpen();dataState='ok';render();
-  }).catch(function(){dataState='error';render();});
+    U=list;markOpen();dataState='ok';uLoaded=Date.now();refreshPicked();render();
+  }).catch(function(){if(!U.length)dataState='error';render();});
 }
+/* The picked stocks follow the live data (same 15-minute refresh as the card): a stock picked earlier, or opened
+   again from the workspace, takes today's stock price, dividend and yield, unless the visitor typed their own */
+var uLoaded=0;
+function refreshPicked(){
+  ['A','B'].forEach(function(side){var r=S[side];if(!r||!r.ticker||r.edited||r.custom)return;
+    var u=null;U.forEach(function(x){if(x.ticker===r.ticker)u=x;});if(!u)return;
+    r.yield=round2(u.yield);r.div=(u.div&&u.price)?u.div:null;r.price=r.div?round2(u.price):null;
+    if(u.avg10y!==null)r.ty=round2(u.avg10y);});
+}
+setInterval(function(){loadUniverse();},15*60*1000);
 function round2(v){return Math.round(v*100)/100;}
 function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
 function applyPick(side,u,byUser){
@@ -1497,7 +1508,7 @@ function wsApply(){
   U.forEach(function(x){if(x.ticker===t)u=x;});
   if(!u)return;
   wsPending=null;
-  if(S.A&&S.A.ticker===t)return;
+  if(S.A&&S.A.ticker===t){if(Date.now()-uLoaded>5*60*1000)loadUniverse();return;}
   u.open=true;applyPick('A',u);render();
 }
 window.addEventListener('message',function(e){
