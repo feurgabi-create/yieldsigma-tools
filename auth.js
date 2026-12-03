@@ -15,6 +15,18 @@
   var CFG={apiKey:"AIzaSyBMoVUKGQfvFMtDfo8Vexw8th3tADBBeR8",authDomain:"auth.yieldsigma.com",projectId:"yield-sigma",
     storageBucket:"yield-sigma.firebasestorage.app",messagingSenderId:"281792973419",appId:"1:281792973419:web:dc8a668218eb1d9bfabf2e"};
   var SYNC=['ysWatch','ysLists','ysBells','ysPresets'];   /* lists that follow the account (ETFs live in their own collection) */
+  /* hidden check (?ysdebug=1 on any page): a corner box counting what changes saved items, to trace a redraw loop */
+  var DBG=null;
+  try{if(/[?&]ysdebug=1/.test(location.search))sessionStorage.setItem('ysDebug','1');if(sessionStorage.getItem('ysDebug')==='1'){
+    DBG={w:{},s:{},snap:0,push:0,mut:0,t0:Date.now()};
+    window.addEventListener('storage',function(e){DBG.s[e.key]=(DBG.s[e.key]||0)+1;});
+    var dbgBox=function(){var b=document.getElementById('ysDbg');
+      if(!b){if(!document.body)return;b=document.createElement('div');b.id='ysDbg';b.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99999;background:#132419;color:#e6ece8;font:11px/1.4 ui-monospace,Menlo,monospace;padding:8px 10px;border-radius:8px;max-width:360px;white-space:pre-wrap;opacity:.92;pointer-events:none';document.body.appendChild(b);
+        try{new MutationObserver(function(){DBG.mut++;}).observe(document.body,{childList:true,subtree:true});}catch(e){}}
+      var f=function(o){var k=Object.keys(o).filter(function(x){return x!=='ysDbg';});return k.length?k.map(function(x){return x+' '+o[x];}).join(', '):'none';};
+      b.textContent='YS-CHECK · '+Math.round((Date.now()-DBG.t0)/1000)+'s\nsaved here: '+f(DBG.w)+'\nchanged by another window/account: '+f(DBG.s)+'\naccount updates in: '+DBG.snap+' · out: '+DBG.push+'\npage redraws: '+DBG.mut;};
+    setInterval(dbgBox,1000);
+  }}catch(e){}
   var FLAG='ysAuthed',MERGED='ysAuthMerged',fns=[],A={user:null,profile:{},on:function(f){fns.push(f);}};
   window.YS_AUTH=A;
   var q;try{q=new URLSearchParams(location.search);}catch(e){q=null;}
@@ -26,7 +38,7 @@
   /* ---- watch writes to the synced keys (any page, any script) ---- */
   var RAW=Storage.prototype.setItem,RAWDEL=Storage.prototype.removeItem,dirty={},timer=null;
   try{
-    Storage.prototype.setItem=function(k,v){RAW.apply(this,arguments);if(this===localStorage&&SYNC.indexOf(k)>=0)mark(k);};
+    Storage.prototype.setItem=function(k,v){RAW.apply(this,arguments);if(this===localStorage&&DBG)DBG.w[k]=(DBG.w[k]||0)+1;if(this===localStorage&&SYNC.indexOf(k)>=0)mark(k);};
     Storage.prototype.removeItem=function(k){RAWDEL.apply(this,arguments);if(this===localStorage&&SYNC.indexOf(k)>=0)mark(k);};
   }catch(e){}
   function mark(k){if(!A.user)return;dirty[k]=1;clearTimeout(timer);timer=setTimeout(push,700);}
@@ -79,13 +91,13 @@
       Object.keys(up).forEach(function(p){base[p]=up[p];});return ref.update(base);
     }).then(function(){
       if(unsub)unsub();
-      unsub=ref.onSnapshot(function(s){if(!s.exists)return;var d=s.data(),data=d.data||{};A.profile={newsletter:!!d.newsletter};
+      unsub=ref.onSnapshot(function(s){if(DBG)DBG.snap++;if(!s.exists)return;var d=s.data(),data=d.data||{};A.profile={newsletter:!!d.newsletter};
         if(!s.metadata.hasPendingWrites)SYNC.forEach(function(k){if(data[k]!=null&&!dirty[k])setLocal(k,data[k]);});draw();});
     }).catch(function(e){console.warn('[YS_AUTH] sync',e&&e.code||e);});
     emit();
   }
   function signedOut(){if(unsub){unsub();unsub=null;}A.user=null;A.profile={};flag(false);emit();}
-  function push(){if(!A.user||!db)return;var up={},ks=Object.keys(dirty);dirty={};if(!ks.length)return;
+  function push(){if(DBG)DBG.push++;if(!A.user||!db)return;var up={},ks=Object.keys(dirty);dirty={};if(!ks.length)return;
     ks.forEach(function(k){var v=ls(k);up['data.'+k]=v==null?fb.firestore.FieldValue.delete():v;});
     userDoc().update(up).catch(function(e){console.warn('[YS_AUTH] save',e&&e.code||e);ks.forEach(function(k){dirty[k]=1;});});}
 
