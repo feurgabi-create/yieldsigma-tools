@@ -795,12 +795,14 @@ function inputsHtml(){
       :'<div class="f pickRow"><label>Stock</label>'+pickBox('A')+'</div>';
     /* once a stock is picked, faint notes under the labels say where the numbers came from */
     var live=S.A.ticker||(S.compare&&S.B.ticker);
-    h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+rateField('Div growth','dgr','%/yr',0.5,live?'past 10 yrs':'')+(S.compare
+    h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+rateField('Div growth','dgr','%/yr',0.5,live?'past 10 yrs':'');
+    /* div growth and its fade sit together; price growth and the target yield sit together below them */
+    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> Fade div growth to a long-run rate</label>';
+    if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25)+rateField('Fade over','fy','yrs',1);
+    h+=(S.compare
       ?rateField('Price growth','pg','%/yr',0.5,'',{A:S.revert&&lockOf('A'),B:S.revert&&lockOf('B')})+
         (S.revert?'<div class="f two lockRow"><div class="lab"><small class="wm">follows div dynamic</small></div>'+lockBox('A')+lockBox('B')+'</div>':'')
       :rateField('Price growth','pg','%/yr',0.5,S.revert?'<label class="lockchk"><input type="checkbox" data-side="A" data-key="revLock"'+(lockOf('A')?' checked':'')+'>follows div dynamic</label>':'',S.revert&&lockOf('A')));
-    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> Fade div growth to a long-run rate</label>';
-    if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25)+rateField('Fade over','fy','yrs',1);
     h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
     if(S.revert)h+=rateField('Yield','ty','%',0.1,live?'normal σ':'')+rateField('Within','ry','yrs',1,live?'by volatility':'')+tgtRow();
     h+='<label class="chk"><input type="checkbox" data-side="A" data-key="reinvest"'+(S.A.reinvest?' checked':'')+'> Reinvest dividends'+(S.compare?' (A)':'')+'</label>';
