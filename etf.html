@@ -175,7 +175,9 @@ var HOUSE=[
   {sym:'YKING',name:'Dividend Kings'},
   {sym:'YREIT',name:'Yield Sigma REITs'},
   {sym:'YBELL',name:'Textbook bell curves'},
-  {sym:'YSCTO',name:'Yield Sigma Sectors'}
+  {sym:'YSCTO',name:'Yield Sigma Sectors'},
+  {sym:'YCAGR',name:'High projected return',list:['EPD','MO','UVV','ENB','ORI','DKL','CSWC','MPLX','MAIN','CHCT','GTY','SGU'],
+    note:'10+ yrs of dividend growth, projected 9%+ a year'}
 ];
 /* Active ETFs: rules-only ETFs that re-rank at every month-end.
    At each month-end the ETF holds the highest-σ stocks (no REITs, no funds) at +1σ or above with a Textbook or
@@ -738,8 +740,9 @@ function wire(){
     createEtf({sym:s,start:100,name:STRATS[a.strat].name,div:'re',wt:'eq',tw:eqW(top),house:true,note:'Rebalanced at every month-end',rules:{active:a.strat}}).then(function(){VIEW.busy=false;REMOTE[s]='taken';toast(s+' launched at $100.00');render();},function(e){fail(e,'Launching '+s);});};});
   sheet.querySelectorAll('[data-launch]').forEach(function(b){b.onclick=function(){var s=b.getAttribute('data-launch'),hh=HOUSE.filter(function(x){return x.sym===s;})[0];
     var ru=RULES[s]||null,top=ru?ruleTop(ru):[],rw=ru?ruleWeights(ru,top):{},list=top.map(function(k){return {k:k,w:+rw[k].toFixed(2)};});
+    if(!ru&&hh.list)list=hh.list.map(function(t){var k=Object.keys(U).filter(function(x){return U[x].t===t;})[0];return k?{k:k,w:0}:null;}).filter(Boolean);
     if(ru&&ru.wt!=='eq')scale(list);
-    VIEW.build={letters:s.slice(1),name:hh.name,div:'re',wt:ru&&ru.wt!=='eq'?'cu':'eq',list:list,house:true,note:ru?ru.note:'',rules:ru};REMOTE[s]=undefined;render();};});
+    VIEW.build={letters:s.slice(1),name:hh.name,div:'re',wt:ru&&ru.wt!=='eq'?'cu':'eq',list:list,house:true,note:ru?ru.note:(hh.note||''),rules:ru};REMOTE[s]=undefined;render();};});
   var B=VIEW.build;
   /* the builder is only on the page in the list view: an ETF page opened while it was open must not wire it */
   if(B&&document.getElementById('bTk')){
