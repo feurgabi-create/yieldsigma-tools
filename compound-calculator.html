@@ -908,7 +908,7 @@ function rateChart(A,B,cx,part,pre){
   var step=Y<=10?1:Y<=20?2:Y<=40?5:10;
   for(var yr=0;yr<=Y;yr+=step)ax+='<text x="'+xAt(yr,Y)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">'+(yr===0?'Now':'Yr '+yr)+'</text>';
   var slot=(W-PL-PR)/Y,bw=Math.min(B?Math.max(1.5,slot*0.3):Math.max(2,slot*0.5),B?20:34),bars='',z=yv(0);
-  function bar(x,v,c){var y=yv(v);return '<rect x="'+x.toFixed(1)+'" y="'+Math.min(y,z).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.abs(z-y).toFixed(1)+'" rx="1.5" fill="'+c+'" fill-opacity=".12" stroke="'+c+'" stroke-width="1.4"/>';}
+  function bar(x,v,c){var y=yv(v);return '<rect x="'+x.toFixed(1)+'" y="'+Math.min(y,z).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.abs(z-y).toFixed(1)+'" rx="1.5" fill="none" stroke="'+c+'" stroke-width="1.4"/>';}
   if(!PX)A.slice(1).forEach(function(r,i){var x=Math.min(xAt(r.y,Y),W-PR-(B?bw+0.5:bw/2));
     if(B)bars+=bar(x-bw-0.5,r.g||0,'var(--jade)')+bar(x+0.5,B[i+1].g||0,'var(--gold)');else bars+=bar(x-bw/2,r.g||0,'var(--jade)');});
   function path(R,k,from){var d='';R.forEach(function(r){if(r.y<from||r[k]==null)return;d+=(d?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yv(r[k]).toFixed(1);});return d;}
