@@ -71,7 +71,7 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .f div.lab small.wm{display:block;font:italic 400 10.5px/1.3 var(--mono);color:#A3B0A7;margin-top:2px;letter-spacing:.01em}
 .lockchk{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
 .lockchk input{accent-color:var(--jade);width:12px;height:12px;margin:0}
-.rateBox .f.lockRow{margin:-16px 0 18px;align-items:start}.f.lockRow .wm{line-height:1.25;margin-top:0;white-space:nowrap}.rateBox .f.lockRow .lab{min-width:0;overflow:visible;padding-top:0}.f.lockRow .lockck{padding-top:7px}.lockck{display:flex;justify-content:center;cursor:pointer}.lockck input{accent-color:var(--jade);width:13px;height:13px;margin:0;cursor:pointer}
+.rateBox .f.lockRow{margin:-16px 0 18px;align-items:start}.f.lockRow .wm{line-height:1.25;margin-top:0}.rateBox .f.lockRow .lab{min-width:0;padding-top:0}.f.lockRow .lockck{padding-top:7px}.lockck{display:flex;justify-content:center;cursor:pointer}.lockck input{accent-color:var(--jade);width:13px;height:13px;margin:0;cursor:pointer}
 .f .unit.post input{padding-right:4px}
 .f .unit.post span{flex:0 0 30px;font-size:11px;color:var(--muted);white-space:nowrap}
 .f .unit.pre span{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none}
@@ -742,7 +742,7 @@ function tgtRow(){if(!(hasPrice('A')||(S.compare&&hasPrice('B'))))return '';
   return S.compare?'<div class="f two sub">'+lab+tgtCell('A')+tgtCell('B')+'</div>':'<div class="f sub">'+lab+tgtCell('A')+'</div>';}
 /* "set by div reversion" is kept per side (older saves had one switch for both) */
 function lockOf(side){var v=S[side].revLock;return typeof v==='boolean'?v:S.revLock!==false;}
-function lockBox(side){return '<label class="lockck" title="'+side+': stock price follows div dynamic"><input type="checkbox" data-side="'+side+'" data-key="revLock"'+(lockOf(side)?' checked':'')+'></label>';}
+function lockBox(side){return '<label class="lockck" title="'+side+': stock price set by target yield"><input type="checkbox" data-side="'+side+'" data-key="revLock"'+(lockOf(side)?' checked':'')+'></label>';}
 function rateField(label,key,unit,step,sub,off){
   var tag=(sub&&sub.indexOf('<input')>=0)?'div':'label';
   var lab='<'+tag+(tag==='div'?' class="lab"':'')+'>'+label+(sub?'<small class="wm">'+sub+'</small>':'')+'</'+tag+'>',cls=sub?' sub':'';
@@ -801,8 +801,8 @@ function inputsHtml(){
     if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25)+rateField('Fade over','fy','yrs',1);
     h+=(S.compare
       ?rateField('Price growth','pg','%/yr',0.5,'',{A:S.revert&&lockOf('A'),B:S.revert&&lockOf('B')})+
-        (S.revert?'<div class="f two lockRow"><div class="lab"><small class="wm">follows div dynamic</small></div>'+lockBox('A')+lockBox('B')+'</div>':'')
-      :rateField('Price growth','pg','%/yr',0.5,S.revert?'<label class="lockchk"><input type="checkbox" data-side="A" data-key="revLock"'+(lockOf('A')?' checked':'')+'>follows div dynamic</label>':'',S.revert&&lockOf('A')));
+        (S.revert?'<div class="f two lockRow"><div class="lab"><small class="wm">set by target yield</small></div>'+lockBox('A')+lockBox('B')+'</div>':'')
+      :rateField('Price growth','pg','%/yr',0.5,S.revert?'<label class="lockchk"><input type="checkbox" data-side="A" data-key="revLock"'+(lockOf('A')?' checked':'')+'>set by target yield</label>':'',S.revert&&lockOf('A')));
     h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
     if(S.revert)h+=rateField('Yield','ty','%',0.1,live?'normal σ':'')+rateField('Within','ry','yrs',1,live?'by volatility':'')+tgtRow();
     h+='<label class="chk"><input type="checkbox" data-side="A" data-key="reinvest"'+(S.A.reinvest?' checked':'')+'> Reinvest dividends'+(S.compare?' (A)':'')+'</label>';
