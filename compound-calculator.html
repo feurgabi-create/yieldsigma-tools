@@ -89,7 +89,7 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .zoneSep{border-top:1.5px dotted #B9C6BC;margin:14px 0 12px}
 .big{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:12px;position:relative}
 /* percent calculator: small button in the result box, popup square */
-.trPx{margin-left:14px}
+.trPx{margin-left:7px}.trGrid{display:grid;grid-template-columns:max-content max-content;column-gap:8px;align-items:baseline}.trGrid .wm{margin:0}
 .pctBtn{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--rule);background:var(--paper,#fff);color:var(--jade);border-radius:7px;padding:3px 6px;cursor:pointer;font:700 11px var(--mono);line-height:1}
 .pctBtn:hover{border-color:var(--jade)}
 .pctPop{position:absolute;z-index:90;width:300px;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 14px 34px -14px rgba(10,25,20,.45);padding:12px 14px;font:12px/1.4 var(--mono)}
@@ -1048,7 +1048,10 @@ function render(soft){
   /* next to the total return: the stock price the run ends at (needs a stock price) */
   function endPx(side,r){var p=S[side]&&S[side].price;return div&&p>0&&r.pI?'$'+(p*r.pI).toFixed(2):null;}
   function trV(side,r){var t=totR(r),px=endPx(side,r);return px?t+'<span class="trPx" title="Stock price at the end of year '+r.y+'">'+px+'</span>':t;}
-  var TR=st('Total return',trV('A',a),b?trV('B',b):undefined,div?'price + dividends':undefined);
+  /* one scenario with a stock price: the % sits over "dividends +", the ending stock price over "price" */
+  var pxA=endPx('A',a),TR=(!b&&pxA)?'<div class="stat"><div class="k">Total return</div><div class="trGrid"><div class="v">'+totR(a)+'</div><div class="v" title="Stock price at the end of year '+a.y+'">'+pxA+'</div>'+
+      '<small class="wm">dividends +</small><small class="wm">price</small></div></div>'
+    :st('Total return',trV('A',a),b?trV('B',b):undefined,div?'price + dividends':undefined);
   var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
       st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
       st(div?'Dividends cover':'Return covers',cov(A),b?cov(B):undefined,'of withdrawals, year 1 → year '+Y)
