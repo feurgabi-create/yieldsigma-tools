@@ -2056,9 +2056,15 @@ function wireGrowthFan(rec){
    shown, so a link copied straight from the bar always reproduces the
    same card. Only on the published page (PUBLIC_MODE) — the editor
    shouldn't rewrite its own URL while you're pasting/testing data. */
+var wsArmed=false;setTimeout(function(){wsArmed=true;},20000);
 function updateUrlTicker(ticker){
   /* inside the Yield Sigma workspace: tell the other tiles which stock is on the card */
-  if(ticker&&window.parent!==window){try{window.parent.postMessage({ysTicker:String(ticker).trim().toUpperCase()},'*');}catch(e){}}
+  /* Only once the card shows the stock it was opened with (or after the first 20 seconds, for a stock the data
+     doesn't have): the built-in sample stock shown while the live data loads is never sent, so it can't
+     replace the workspace's stock in the calculator and history */
+  if(ticker&&window.parent!==window){var tU=String(ticker).trim().toUpperCase(),want=(INITIAL_TICKER_PARAM||'').trim().toUpperCase();
+    if(!wsArmed&&(!want||tU===want))wsArmed=true;
+    if(wsArmed){try{window.parent.postMessage({ysTicker:tU},'*');}catch(e){}}}
   if(!PUBLIC_MODE||!ticker)return;
   try{
     var params=new URLSearchParams(window.location.search);
