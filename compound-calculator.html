@@ -115,6 +115,7 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .stat small.wm{display:block;font:italic 400 10.5px/1.3 var(--mono);color:#A3B0A7;margin-top:2px}
 .stat .v{font:600 15px var(--mono);margin-top:2px}
 .stat .v .bv{color:var(--gold);font-weight:600;margin-left:8px}
+.trCols{display:grid;grid-template-columns:max-content max-content;column-gap:22px}.trCols .bv{margin-left:0}
 .chartWrap{position:relative;margin-top:6px}
 .chartWrap svg{display:block;width:100%;height:auto;overflow:visible}
 .flowTog{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:2px 0 10px}
@@ -1050,8 +1051,12 @@ function render(soft){
   function trV(side,r){var t=totR(r),px=endPx(side,r);return px?t+'<span class="trPx" title="Stock price at the end of year '+r.y+'">'+px+'</span>':t;}
   /* stacked: Total return / the % / the ending stock price / price + dividends (one and two scenarios alike) */
   var pxA=endPx('A',a),pxB=b?endPx('B',b):null,bvx=function(v){return b!==null&&v!==undefined?'<span class="bv">'+v+'</span>':'';};
-  var TR=(pxA||pxB)?'<div class="stat"><div class="k">Total return</div><div class="v">'+totR(a)+bvx(b?totR(b):undefined)+'</div>'+
-      '<div class="v" title="Stock price at the end of year '+a.y+'">'+(pxA||'–')+bvx(b?(pxB||'–'):undefined)+'</div><small class="wm">price + dividends</small></div>'
+  /* two scenarios: A and B sit in their own columns, so the % and the stock price line up with room between */
+  var TR=(pxA||pxB)?'<div class="stat"><div class="k">Total return</div>'+(b?
+      '<div class="trCols"><div class="v">'+totR(a)+'</div><div class="v"><span class="bv">'+totR(b)+'</span></div>'+
+      '<div class="v" title="Stock price at the end of year '+a.y+'">'+(pxA||'–')+'</div><div class="v"><span class="bv">'+(pxB||'–')+'</span></div></div>'
+     :'<div class="v">'+totR(a)+'</div><div class="v" title="Stock price at the end of year '+a.y+'">'+(pxA||'–')+'</div>')+
+      '<small class="wm">price + dividends</small></div>'
     :st('Total return',totR(a),b?totR(b):undefined,div?'price + dividends':undefined);
   var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
       st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
