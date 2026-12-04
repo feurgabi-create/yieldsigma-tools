@@ -992,6 +992,10 @@ function wireHover(svgId,crossId,tipId,A,B,fmt){
 /* ---------------- render ---------------- */
 function render(soft){
   clearTimeout(softTimer);   /* a full redraw makes any pending typing redraw unnecessary */
+  /* "set by target yield": once the yield reaches the target, the stock price grows at the div growth rate,
+     so the locked Price growth field shows that rate (and keeps it if the box is unticked) */
+  if(S.mode==='div'&&S.revert)['A','B'].forEach(function(side){if(!S[side]||!lockOf(side)||!isFinite(S[side].dgr))return;
+    S[side].pg=S[side].dgr;var el=document.querySelector('input[data-side="'+side+'"][data-key="pg"]');if(el&&document.activeElement!==el)el.value=S[side].pg;});
   W=640;
   if(S.mode==='infl'){renderInfl(soft);return;}
   if(S.mode==='fixed'&&window.innerWidth>=900)W=1040;   /* fixed return: charts run the full page width */
