@@ -1,0 +1,18 @@
+{
+  "MATW": {
+    "title": "Why the last two fiscal years show losses",
+    "items": [
+      "Net losses of $59.7M (fiscal year ended Sept 30, 2024) and $24.5M (fiscal year ended Sept 30, 2025) came mostly from one-time items while the company sold and restructured businesses, not from the core business losing money.",
+      "Fiscal 2024: asset write-downs, including a $16.7M goodwill impairment, and cost-reduction charges.",
+      "Fiscal 2025: $39.6M of strategic and other charges, including $22.2M of legal costs in its dispute with Tesla, an $8.0M licensing settlement and $5.1M of proxy-contest costs; plus $40.7M of income taxes, largely tied to the business sales.",
+      "The dividend kept growing: the December 2025 raise to $0.255 a quarter is the 32nd yearly increase in a row.",
+      "Cash from operations was negative ($23.6M) in fiscal 2025, so the $32.8M of dividends was paid from the $228M net cash from selling the SGK business, not from operations.",
+      "Adjusted EBITDA was $187.5M; management guides to at least $180M for fiscal 2026 and is paying down debt ($678M net, 3.6× EBITDA, target 2.5×)."
+    ],
+    "sources": [
+      ["Fiscal 2025 results", "https://www.matw.com/investors/news-events/press-releases/detail/296/matthews-international-reports-results-for-fourth-quarter/"],
+      ["Fiscal 2024 results (SEC 8-K)", "https://www.sec.gov/Archives/edgar/data/63296/000006329624000092/ex991_4q2024earningspr.htm"]
+    ],
+    "asof": "2025-12"
+  }
+}

@@ -427,6 +427,13 @@ html.ysOvOpen,html.ysOvOpen body{overflow:hidden}
 .tnx .cap{font-size:10px;line-height:1.3;color:var(--c-muted);opacity:.75;margin-top:5px}
 .bpsNote{font-size:11px;color:var(--c-muted);opacity:.75;margin:4px 0 0}
 .statNote{font-size:11px;color:var(--c-muted);opacity:.75;margin:5px 0 0}
+.ysNote{margin-top:14px;border-left:3px solid var(--c-gold);padding:2px 0 2px 12px}
+.ysNote summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--c-gold);list-style:none}
+.ysNote summary::-webkit-details-marker{display:none}
+.ysNote summary::before{content:'\25b8 ';}.ysNote[open] summary::before{content:'\25be ';}
+.ysNote h4{font-size:12.5px;margin:8px 0 6px;color:var(--c-ink)}
+.ysNote ul{margin:0;padding-left:16px;font-size:12px;line-height:1.5;color:var(--c-ink)}.ysNote li{margin:0 0 6px}
+.ysNoteSrc{font-size:11px;color:var(--c-muted);margin:6px 0 0}.ysNoteSrc a{color:var(--c-jade)}
 
 .foot{margin-top:44px;padding-top:14px;border-top:1px solid var(--c-rule);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--c-muted)}
 
@@ -1748,7 +1755,7 @@ function buildCard(rec,a){
     ['Previous extremes',prevExtremes(rec,a)],
     ['P/E',rec.pe!==null?fmtNum(rec.pe,1):'\u2013'],
     ['P/AFFO',rec.pAffo!==null?fmtNum(rec.pAffo,1):'\u2013'],
-    ['Payout ratio',rec.payoutRatio!==null?fmtPct(rec.payoutRatio):ysNegEarn(rec)?'Net loss':'\u2013'],
+    ['Payout ratio',rec.payoutRatio!==null?fmtPct(rec.payoutRatio):ysNegEarn(rec)?'Net loss'+(ysNote(rec)?'*':''):'\u2013'],
     ['Projected yield on cost, 10y',fmtPct(projYoc10(rec))]
   ].filter(function(p){return p[1]!=='\u2013';});
   if(a.streak)histStats.push(['Consecutive dividend growth',a.streak.years+' years'+(a.streak.tier?' — '+a.streak.tier:'')]);
@@ -1776,7 +1783,7 @@ function buildCard(rec,a){
   if(divStats.length||histStats.length){
     h+='<details class="sec"><summary><h3>Dividend and sigma detail</h3></summary><div class="grid2">'+
       '<div>'+csRow(rec)+divStats.map(statRow).join('')+'</div>'+
-      '<div>'+histStats.map(statRow).join('')+'</div>'+
+      '<div>'+histStats.map(statRow).join('')+ysNoteHtml(ysNote(rec))+'</div>'+
     '</div>'+
     '</details>';
   }
@@ -2170,7 +2177,7 @@ function csRow(rec){
   if(!csReady())val='<span class="v" style="color:var(--c-muted)">…</span>';
   else if(!r)return '';
   else if(r.foreign)val='<span class="v" style="color:var(--c-muted);font-weight:500">Not scored · foreign filer</span>';
-  else{var bd=csBand(r.v);val='<span class="v"><span style="color:'+bd[1]+'">'+r.v+' · '+bd[0]+'</span>'+(r.lossYr?'<small style="display:block;color:var(--c-rust);font-weight:500;font-size:11px">net loss last fiscal year</small>':'')+'</span>';}
+  else{var bd=csBand(r.v);val='<span class="v"><span style="color:'+bd[1]+'">'+r.v+' · '+bd[0]+'</span>'+(r.lossYr?'<small style="display:block;color:var(--c-rust);font-weight:500;font-size:11px">net loss last fiscal year'+(ysNote(rec)?'*':'')+'</small>':'')+'</span>';}
   var pop='<b>The Constant Score</b> uses the predictability of a long-term dividend grower: how long the dividend has grown, how steadily, and how well cash and earnings cover it. 0 to 100.';
   if(r&&!r.foreign){
     var csQ=function(v,mx){var f=v/mx;return f>=0.75?'High':f>=0.4?'Mid':'Low';};
@@ -2226,6 +2233,17 @@ function abFundLines(F){
   return L;
 }
 function abSize(c){if(!c||!isFinite(c))return null;return c>=2e11?'Mega cap':c>=1e10?'Large cap':c>=2e9?'Mid cap':c>=3e8?'Small cap':'Micro cap';}
+/* Commentary (commentary.json, written per stock): explains a loss year; flags that it covers get a * */
+var YS_NOTES=null,YS_NOTES_LOADING=false;
+function ysNote(rec){var t=String(rec.ticker||'').trim().toUpperCase();
+  if(YS_NOTES===null&&!YS_NOTES_LOADING){YS_NOTES_LOADING=true;
+    fetch('https://tools.yieldsigma.com/commentary.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():{};}).catch(function(){return {};})
+      .then(function(j){YS_NOTES=j||{};YS_NOTES_LOADING=false;if(YS_NOTES[t])renderCurrent();});}
+  return YS_NOTES&&YS_NOTES[t]?YS_NOTES[t]:null;}
+function ysNoteHtml(n){if(!n)return '';
+  return '<details class="ysNote"><summary>* Commentary</summary>'+(n.title?'<h4>'+esc(n.title)+'</h4>':'')+
+    '<ul>'+(n.items||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
+    ((n.sources&&n.sources.length)?'<p class="ysNoteSrc">Sources: '+n.sources.map(function(x){return '<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>';}).join(' · ')+'</p>':'')+'</details>';}
 /* a net loss in the latest fiscal year (SEC filings): there is no payout ratio to show, so say why */
 function ysNegEarn(rec){var t=String(rec.ticker||'').trim().toUpperCase(),F=YS_FUND?YS_FUND[t]:null,v=F?F.ni3:'';return v!==''&&v!==undefined&&!isNaN(+v)&&+v<0;}
 function abDivLines(rec,a){
