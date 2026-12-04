@@ -552,8 +552,9 @@ function applyPick(side,u,byUser){
   var r=S[side];
   r.yield=round2(u.yield);
   var cap=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;
-  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.note='growth capped at '+trimNum(cap)+'% (its 10-year rate is '+trimNum(round2(u.dgr))+'%)';}
-  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.note='';}
+  /* picking a stock pre-fills Price growth with its div growth: a starting value the visitor can change */
+  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=round2(cap);r.note='growth capped at '+trimNum(cap)+'% (its 10-year rate is '+trimNum(round2(u.dgr))+'%)';}
+  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=round2(u.dgr);r.note='';}
   else r.note='no 10-year dividend growth on file; growth rates left as they were';
   /* Reversion defaults: target = the stock's 10-yr average yield; years from its
      Volatility (yield gap/σ ratio) tier: below 21% = 2 yrs, 21–40% = 4, 40%+ = 6. */
