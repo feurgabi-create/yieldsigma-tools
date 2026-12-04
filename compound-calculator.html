@@ -1048,10 +1048,11 @@ function render(soft){
   /* next to the total return: the stock price the run ends at (needs a stock price) */
   function endPx(side,r){var p=S[side]&&S[side].price;return div&&p>0&&r.pI?'$'+(p*r.pI).toFixed(2):null;}
   function trV(side,r){var t=totR(r),px=endPx(side,r);return px?t+'<span class="trPx" title="Stock price at the end of year '+r.y+'">'+px+'</span>':t;}
-  /* one scenario with a stock price: the % sits over "dividends +", the ending stock price over "price" */
-  var pxA=endPx('A',a),TR=(!b&&pxA)?'<div class="stat"><div class="k">Total return</div><div class="trGrid"><div class="v">'+totR(a)+'</div><div class="v" title="Stock price at the end of year '+a.y+'">'+pxA+'</div>'+
-      '<small class="wm">dividends +</small><small class="wm">price</small></div></div>'
-    :st('Total return',trV('A',a),b?trV('B',b):undefined,div?'price + dividends':undefined);
+  /* stacked: Total return / the % / the ending stock price / price + dividends (one and two scenarios alike) */
+  var pxA=endPx('A',a),pxB=b?endPx('B',b):null,bvx=function(v){return b!==null&&v!==undefined?'<span class="bv">'+v+'</span>':'';};
+  var TR=(pxA||pxB)?'<div class="stat"><div class="k">Total return</div><div class="v">'+totR(a)+bvx(b?totR(b):undefined)+'</div>'+
+      '<div class="v" title="Stock price at the end of year '+a.y+'">'+(pxA||'–')+bvx(b?(pxB||'–'):undefined)+'</div><small class="wm">price + dividends</small></div>'
+    :st('Total return',totR(a),b?totR(b):undefined,div?'price + dividends':undefined);
   var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
       st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
       st(div?'Dividends cover':'Return covers',cov(A),b?cov(B):undefined,'of withdrawals, year 1 → year '+Y)
