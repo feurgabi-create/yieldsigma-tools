@@ -427,12 +427,12 @@ html.ysOvOpen,html.ysOvOpen body{overflow:hidden}
 .tnx .cap{font-size:10px;line-height:1.3;color:var(--c-muted);opacity:.75;margin-top:5px}
 .bpsNote{font-size:11px;color:var(--c-muted);opacity:.75;margin:4px 0 0}
 .statNote{font-size:11px;color:var(--c-muted);opacity:.75;margin:5px 0 0}
-.ysNote{margin-top:14px;border-left:3px solid var(--c-gold);padding:2px 0 2px 12px}
-.ysNote summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--c-gold);list-style:none}
-.ysNote summary::-webkit-details-marker{display:none}
-.ysNote summary::before{content:'\25b8 ';}.ysNote[open] summary::before{content:'\25be ';}
-.ysNote h4{font-size:12.5px;margin:8px 0 6px;color:var(--c-ink)}
-.ysNote ul{margin:0;padding-left:16px;font-size:12px;line-height:1.5;color:var(--c-ink)}.ysNote li{margin:0 0 6px}
+.ysCm{margin-top:14px;padding:2px 0}
+.ysCm summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--c-gold);list-style:none}
+.ysCm summary::-webkit-details-marker{display:none}
+.ysCm summary::before{content:'\25b8 ';}.ysCm[open] summary::before{content:'\25be ';}
+.ysCm h4{font-size:12.5px;margin:8px 0 6px;color:var(--c-ink)}
+.ysCm ul{margin:0;padding-left:16px;font-size:12px;line-height:1.5;color:var(--c-ink)}.ysCm li{margin:0 0 6px}
 .ysNoteSrc{font-size:11px;color:var(--c-muted);margin:6px 0 0}.ysNoteSrc a{color:var(--c-jade)}
 
 .foot{margin-top:44px;padding-top:14px;border-top:1px solid var(--c-rule);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--c-muted)}
@@ -2241,7 +2241,7 @@ function ysNote(rec){var t=String(rec.ticker||'').trim().toUpperCase();
       .then(function(j){YS_NOTES=j||{};YS_NOTES_LOADING=false;if(YS_NOTES[t])renderCurrent();});}
   return YS_NOTES&&YS_NOTES[t]?YS_NOTES[t]:null;}
 function ysNoteHtml(n){if(!n)return '';
-  return '<details class="ysNote"><summary>* Commentary</summary>'+(n.title?'<h4>'+esc(n.title)+'</h4>':'')+
+  return '<details class="ysCm"><summary>Commentary*</summary>'+(n.title?'<h4>'+esc(n.title)+'</h4>':'')+
     '<ul>'+(n.items||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+
     ((n.sources&&n.sources.length)?'<p class="ysNoteSrc">Sources: '+n.sources.map(function(x){return '<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[0])+'</a>';}).join(' · ')+'</p>':'')+'</details>';}
 /* a net loss in the latest fiscal year (SEC filings): there is no payout ratio to show, so say why */
