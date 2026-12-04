@@ -115,7 +115,8 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:12px;border-top:1px solid var(--rule)}
 .stat{padding:10px 2px;border-bottom:1px solid var(--rule)}
 .stat .k{font-size:11.5px;color:var(--muted)}
-.stat small.wm{display:block;font:italic 400 10.5px/1.3 var(--mono);color:#A3B0A7;margin-top:2px}
+.stat small.wm{display:block;font:italic 400 10.5px/1.3 var(--mono);color:var(--muted);margin-top:2px}
+.stat .shN{font:italic 400 10.5px/1.3 var(--mono);color:var(--muted);margin-top:2px}
 .stat .v{font:600 15px var(--mono);margin-top:2px}
 .stat .v .bv{color:var(--gold);font-weight:600;margin-left:8px}
 .trCols{display:grid;grid-template-columns:max-content max-content;column-gap:22px}.trCols .bv{margin-left:0}
@@ -1068,7 +1069,12 @@ function render(soft){
   var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
       st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
       st(div?'Dividends cover':'Return covers',cov(A),b?cov(B):undefined,'of withdrawals, year 1 → year '+Y)
-    :st('Contribution',money(a.contrib),b?money(b.contrib):undefined,(function(){var x=shN('A',a.shB),y=b?shN('B',b.shB):null;if(x===null&&y===null)return undefined;return (x!==null?shF(x):'–')+(b?' · <span class="bv" style="margin-left:0">'+(y!==null?shF(y):'–')+'</span>':'')+' shares bought';})())+
+    :(function(){var x=shN('A',a.shB),y=b?shN('B',b.shB):null;if(x===null&&y===null)return st('Contribution',money(a.contrib),b?money(b.contrib):undefined);
+      var sx=x!==null?shF(x)+' shares':'–',sy=y!==null?shF(y)+' shares':'–';
+      /* shares sit right under each contribution, in the same columns */
+      return '<div class="stat"><div class="k">Contribution</div>'+(b?
+        '<div class="trCols"><div class="v">'+money(a.contrib)+'</div><div class="v"><span class="bv">'+money(b.contrib)+'</span></div><div class="shN">'+sx+'</div><div class="shN">'+sy+'</div></div>'
+        :'<div class="v">'+money(a.contrib)+'</div><div class="shN">'+sx+'</div>')+'</div>';})()+
     st(PO.any?'Growth kept in balance':'Growth',money(a.value-a.contrib),b?money(b.value-b.contrib):undefined);
   if(div){
     var yocA=a.fwd/a.contrib*100,yocB=b?b.fwd/b.contrib*100:0;
