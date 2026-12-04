@@ -1,18 +1,135 @@
 {
-  "MATW": {
-    "title": "Why the last two fiscal years show losses",
-    "items": [
-      "Net losses of $59.7M (fiscal year ended Sept 30, 2024) and $24.5M (fiscal year ended Sept 30, 2025) came mostly from one-time items while the company sold and restructured businesses, not from the core business losing money.",
-      "Fiscal 2024: asset write-downs, including a $16.7M goodwill impairment, and cost-reduction charges.",
-      "Fiscal 2025: $39.6M of strategic and other charges, including $22.2M of legal costs in its dispute with Tesla, an $8.0M licensing settlement and $5.1M of proxy-contest costs; plus $40.7M of income taxes, largely tied to the business sales.",
-      "The dividend kept growing: the December 2025 raise to $0.255 a quarter is the 32nd yearly increase in a row.",
-      "Cash from operations was negative ($23.6M) in fiscal 2025, so the $32.8M of dividends was paid from the $228M net cash from selling the SGK business, not from operations.",
-      "Adjusted EBITDA was $187.5M; management guides to at least $180M for fiscal 2026 and is paying down debt ($678M net, 3.6× EBITDA, target 2.5×)."
-    ],
-    "sources": [
-      ["Fiscal 2025 results", "https://www.matw.com/investors/news-events/press-releases/detail/296/matthews-international-reports-results-for-fourth-quarter/"],
-      ["Fiscal 2024 results (SEC 8-K)", "https://www.sec.gov/Archives/edgar/data/63296/000006329624000092/ex991_4q2024earningspr.htm"]
-    ],
-    "asof": "2025-12"
-  }
+ "APD": {
+  "title": "Why fiscal 2025 shows a loss",
+  "items": [
+   "The net loss of $394.5M (fiscal year ended Sept 30, 2025) came from $3.75B of one-time charges. About $3.6B was for exiting projects: about $2.4B on three U.S. projects, $755M on smaller projects, mostly energy transition, and $425M on two China coal gasification projects. Another $124M went to a cost-reduction plan.",
+   "Without those charges, adjusted earnings were $12.03 a share. The three years before were profitable.",
+   "Cash from operations was $3.26B, 2.1× the $1.58B of dividends paid.",
+   "Free cash flow was negative because spending on plants and equipment reached $7.02B. Debt rose from $14.5B to $18.0B over the year to pay for it.",
+   "The January 2026 raise to $1.81 a quarter is the 44th yearly increase in a row."
+  ],
+  "sources": [
+   [
+    "Fiscal 2025 results (SEC 8-K)",
+    "https://www.sec.gov/Archives/edgar/data/2969/000000296925000051/exhibit99130sep25.htm"
+   ],
+   [
+    "Dividend increase",
+    "https://www.stocktitan.net/news/APD/air-products-increases-quarterly-dividend-to-1-81-per-gpmmh0bkhhw6.html"
+   ]
+  ],
+  "asof": "2026-01"
+ },
+ "GIS": {
+  "title": "Why fiscal 2026 shows a loss",
+  "items": [
+   "The net loss of $87.6M (fiscal year ended May 31, 2026) came from non-cash charges: $1.80B of write-downs ($1.5B goodwill in North America Pet, $250M on the Nudges and True Chews brands, $53M on Uncle Toby's) and a $1.03B valuation loss on the planned sale of the Brazil business.",
+   "A $1.05B gain, mostly from selling the U.S. yogurt business, offset part of it.",
+   "The three years before were profitable, $2.3B to $2.6B a year.",
+   "Free cash flow was $1.63B, 1.2× the $1.32B of dividends paid. Cash from operations was $2.17B.",
+   "The dividend rose 2%, to $2.44 a share for the year."
+  ],
+  "sources": [
+   [
+    "Fiscal 2026 results (SEC 8-K)",
+    "https://www.sec.gov/Archives/edgar/data/0000040704/000162828026046337/a20260701ex99.htm"
+   ]
+  ],
+  "asof": "2026-07"
+ },
+ "WLK": {
+  "title": "Why 2025 shows a loss",
+  "items": [
+   "Of the $1.51B net loss in 2025, $1.39B came from one-time items: a $727M goodwill write-off in North American chlorovinyls, $650M of plant shutdown and restructuring costs, and a $15M inventory write-off.",
+   "Three North American chlorovinyl plants and one styrene plant closed in the fourth quarter of 2025. The Pernis, Netherlands epoxy site closure was announced.",
+   "Without those items the loss was $116M, on lower selling prices, lower volumes and higher feedstock and energy costs.",
+   "Cash from operations was $465M, 1.7× the $272M of dividends paid. After $995M of capital spending, free cash flow was −$530M. The gap came from cash on hand ($2.92B to $2.72B) and borrowing (long-term debt $4.56B to $5.09B).",
+   "The dividend is $0.53 a quarter. The company says it has paid and increased its dividend for 22 years."
+  ],
+  "sources": [
+   [
+    "2025 results",
+    "https://www.businesswire.com/news/home/20260224775286/en/Westlake-Corporation-Reports-Fourth-Quarter-and-Full-Year-2025-Results"
+   ],
+   [
+    "Dividend declaration",
+    "https://www.businesswire.com/news/home/20260219722542/en/Westlake-Corporation-Declares-Quarterly-Dividend"
+   ]
+  ],
+  "asof": "2026-02"
+ },
+ "IVZ": {
+  "title": "Why 2025 and 2023 show losses",
+  "items": [
+   "2025: a net loss to common shareholders of $726.3M. It came from a $1.80B non-cash write-down of mutual fund management contracts bought in past acquisitions, and a $240M cost of buying back $1.5B of preferred stock from MassMutual.",
+   "2023: a net loss of $333.7M, from a $1.25B write-down of the same group of contracts.",
+   "Both losses are write-downs; no cash left the company for them. Adjusted earnings were $2.03 a share in 2025, up 18.7%.",
+   "Cash from operations was $1.53B in 2025, about 4× the $377M of common dividends paid.",
+   "Debt rose from $0.89B to $1.83B in the year of the preferred buyback. The dividend is $0.21 a quarter."
+  ],
+  "sources": [
+   [
+    "2025 results",
+    "https://s29.q4cdn.com/253383189/files/doc_financials/2025/q4/IVZ-Press-Release-4Q-2025-Final.pdf"
+   ],
+   [
+    "2023 results (SEC 8-K)",
+    "https://www.sec.gov/Archives/edgar/data/914208/000091420824000022/ivzpressrelease4q2023.htm"
+   ]
+  ],
+  "asof": "2026-01"
+ },
+ "SJM": {
+  "title": "Why 3 of the last 4 fiscal years show losses",
+  "items": [
+   "Fiscal 2023 (ended April 30, 2023): a $91.3M loss, from a $1.02B loss on selling certain pet food brands.",
+   "Fiscal 2025: a $1.23B loss, from $1.98B of write-downs, mostly on the Hostess purchase (Sweet Baked Snacks), and a $310M loss on selling businesses.",
+   "Fiscal 2026: a $138.7M loss, from $962M of further write-downs ($507.5M goodwill in Sweet Baked Snacks, $454.2M other intangibles).",
+   "All three come from buying and selling businesses, not from cash losses in operations. Adjusted earnings were $9.15 a share in fiscal 2026, down 10%.",
+   "Free cash flow was $1.16B, 2.5× the $465M of dividends paid. The company also paid down $720M of debt.",
+   "The dividend rose to $4.40 a share for the year, from $4.32."
+  ],
+  "sources": [
+   [
+    "Fiscal 2026 results",
+    "https://s203.q4cdn.com/703080298/files/doc_news/The-J-M--Smucker-Co--Announces-Fiscal-Year-2026-Fourth-Quarter-Results-and-Provides-Full-Year-Fiscal-2027-Outlook-2026.pdf"
+   ],
+   [
+    "Fiscal 2025 results",
+    "https://s203.q4cdn.com/703080298/files/doc_financials/2025/q4/The-J-M-Smucker-Co-Announces-Fiscal-Year-2025-Fourth-Quarter-Results.pdf"
+   ],
+   [
+    "Fiscal 2023 results",
+    "https://ycharts.com/news/story/PRN-CL20123-20230606"
+   ]
+  ],
+  "asof": "2026-06"
+ },
+ "MATW": {
+  "title": "Why 3 of the last 4 fiscal years show losses",
+  "items": [
+   "Fiscal 2022 (ended Sept 30, 2022): a $99.8M loss, mainly an $82.5M non-cash goodwill write-down in SGK Brand Solutions, plus cost-reduction charges, a pension settlement and Russia-Ukraine write-downs.",
+   "Fiscal 2024: a $59.7M loss from asset write-downs, including a $16.7M goodwill write-down, and cost-reduction charges.",
+   "Fiscal 2025: a $24.5M loss from $39.6M of strategic and other charges, including $22.2M of legal costs in its dispute with Tesla, an $8.0M licensing settlement and $5.1M of proxy-contest costs, plus $40.7M of income taxes, largely tied to the business sales.",
+   "Fiscal 2023 was profitable, $39.3M.",
+   "Cash from operations was negative ($23.6M) in fiscal 2025, so the $32.8M of dividends was paid from the $228M net cash from selling the SGK business, not from operations.",
+   "The dividend kept growing: the December 2025 raise to $0.255 a quarter is the 32nd yearly increase in a row.",
+   "Adjusted EBITDA was $187.5M; management guides to at least $180M for fiscal 2026 and is paying down debt ($678M net, 3.6× EBITDA, target 2.5×)."
+  ],
+  "sources": [
+   [
+    "Fiscal 2025 results",
+    "https://www.matw.com/investors/news-events/press-releases/detail/296/matthews-international-reports-results-for-fourth-quarter/"
+   ],
+   [
+    "Fiscal 2024 results (SEC 8-K)",
+    "https://www.sec.gov/Archives/edgar/data/63296/000006329624000092/ex991_4q2024earningspr.htm"
+   ],
+   [
+    "Fiscal 2022 results (SEC 8-K)",
+    "https://www.sec.gov/Archives/edgar/data/63296/000006329622000097/ex991_4q2022earningspr.htm"
+   ]
+  ],
+  "asof": "2025-12"
+ }
 }
