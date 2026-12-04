@@ -1047,15 +1047,18 @@ function render(soft){
   function totR(r){return r.contrib>0?pct((r.value+(r.wdr||0)+(r.cash||0)-r.contrib)/r.contrib*100,0):'–';}
   /* next to the total return: the stock price the run ends at (needs a stock price) */
   /* next to the total return: the stock price the run ends at (needs a stock price) */
-  function endPx(side,r){var p=S[side]&&S[side].price;return div&&p>0&&r.pI?'$'+(p*r.pI).toFixed(2):null;}
+  /* under the total return: what one share bought today is worth at the end, at that same total return
+     (stock price + dividends, reinvested or taken as cash, exactly as the % counts them) */
+  function endPx(side,r){var p=S[side]&&S[side].price;if(!(div&&p>0&&r.contrib>0))return null;
+    var tr=(r.value+(r.wdr||0)+(r.cash||0)-r.contrib)/r.contrib;return '$'+(p*(1+tr)).toFixed(2);}
   function trV(side,r){var t=totR(r),px=endPx(side,r);return px?t+'<span class="trPx" title="Stock price at the end of year '+r.y+'">'+px+'</span>':t;}
   /* stacked: Total return / the % / the ending stock price / price + dividends (one and two scenarios alike) */
   var pxA=endPx('A',a),pxB=b?endPx('B',b):null,bvx=function(v){return b!==null&&v!==undefined?'<span class="bv">'+v+'</span>':'';};
   /* two scenarios: A and B sit in their own columns, so the % and the stock price line up with room between */
   var TR=(pxA||pxB)?'<div class="stat"><div class="k">Total return</div>'+(b?
       '<div class="trCols"><div class="v">'+totR(a)+'</div><div class="v"><span class="bv">'+totR(b)+'</span></div>'+
-      '<div class="v" title="Stock price at the end of year '+a.y+'">'+(pxA||'–')+'</div><div class="v"><span class="bv">'+(pxB||'–')+'</span></div></div>'
-     :'<div class="v">'+totR(a)+'</div><div class="v" title="Stock price at the end of year '+a.y+'">'+(pxA||'–')+'</div>')+
+      '<div class="v" title="One share at today\'s stock price, worth this at the end of year '+a.y+' (price + dividends)">'+(pxA||'–')+'</div><div class="v"><span class="bv">'+(pxB||'–')+'</span></div></div>'
+     :'<div class="v">'+totR(a)+'</div><div class="v" title="One share at today\'s stock price, worth this at the end of year '+a.y+' (price + dividends)">'+(pxA||'–')+'</div>')+
       '<small class="wm">price + dividends</small></div>'
     :st('Total return',totR(a),b?totR(b):undefined,div?'price + dividends':undefined);
   var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
