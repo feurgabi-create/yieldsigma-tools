@@ -38,11 +38,18 @@
     var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
     var h='<div class="ysTM"><button type="button" class="ysTMBtn" aria-haspopup="true" aria-expanded="false">All tools<i aria-hidden="true"></i></button><div class="ysTMMenu" role="menu">';
     items.forEach(function(it){var f=it[0].split('?')[0],cur=f===file;
-      h+='<a role="menuitem" href="'+B+it[0]+'"'+(cur?' class="cur" aria-current="page"':'')+'>'+it[1]+(it[2]?'<small>'+it[2]+'</small>':'')+'</a>';});
+      h+='<a role="menuitem" data-f="'+f+'" href="'+B+it[0]+'"'+(cur?' class="cur" aria-current="page"':'')+'>'+it[1]+(it[2]||f==='card.html'||f==='yield-sigma-history.html'?'<small>'+(it[2]||'')+'</small>':'')+'</a>';});
     h+='</div></div>';
     slot.innerHTML=h;
     var b=slot.querySelector('.ysTMBtn'),m=slot.querySelector('.ysTMMenu');
-    b.addEventListener('click',function(e){e.stopPropagation();var on=!m.classList.contains('on');m.classList.toggle('on',on);b.setAttribute('aria-expanded',on?'true':'false');});
+    /* the page can change its stock without reloading (the card's picker rewrites the address), so the
+       stock-aware links take the stock from the address each time the menu opens */
+    function fresh(){var p;try{p=new URLSearchParams(location.search);}catch(x){return;}
+      var tt=(p.get('t')||p.get('ticker')||'').toUpperCase().replace(/[^A-Z0-9.\- ]/g,''),k=tt?encodeURIComponent(tt):'';
+      var map={'card.html':k?'?ticker='+k:'','yield-sigma-history.html':k?'?t='+k:'','workspace.html':k?'?t='+k:''};
+      m.querySelectorAll('a[data-f]').forEach(function(a){var f=a.getAttribute('data-f');if(!(f in map))return;a.href=B+f+map[f];
+        var sm=a.querySelector('small');if(sm&&f!=='workspace.html')sm.textContent=tt;});}
+    b.addEventListener('click',function(e){e.stopPropagation();fresh();var on=!m.classList.contains('on');m.classList.toggle('on',on);b.setAttribute('aria-expanded',on?'true':'false');});
     document.addEventListener('click',function(e){if(!(e.target.closest&&e.target.closest('.ysTM'))){m.classList.remove('on');b.setAttribute('aria-expanded','false');}});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
