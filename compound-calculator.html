@@ -639,11 +639,11 @@ function simulate(sh,r,mode){
       if(start<=lr)return start;   /* fade only slows fast growers; slower ones keep their rate */
       return start-(start-lr)*Math.min(y-1,fy)/fy;
     }
-    /* Reversion (optional): the yield moves in a straight line from the starting
-       yield to the target over "ry" years, then stays there; the price is the
-       dividend divided by that yield, so it replaces the price growth input. */
+    /* Target yield (optional): over the "ry" years the yield moves in a straight line from the starting
+       yield to the target and the stock price is the dividend divided by that yield (the exact inverse);
+       from then on the stock price grows at the visitor's own Price growth */
     var rev=!!sh.revert&&isFinite(r.ty)&&r.ty>0&&r.yield>0;
-    var ryM=12*Math.max(1,Math.round(isFinite(r.ry)?r.ry:4)),lk=typeof r.revLock==='boolean'?r.revLock:sh.revLock!==false;
+    var ryM=12*Math.max(1,Math.round(isFinite(r.ry)?r.ry:4));
     function yieldAt(mIdx){return r.yield+(r.ty-r.yield)*Math.min(mIdx,ryM)/ryM;}
     var P=100,Pg=100,shares=sh.start/P,D=r.yield/100*P,cash=0,divCum=0,D0=D,Pprev=P;
     rows[0].yl=r.yield;rows[0].pI=1;rows[0].dI=1;
@@ -652,10 +652,10 @@ function simulate(sh,r,mode){
       var pm=Math.pow(1+rateIn(r.pg,y2)/100,1/12);
       var inc=0,wy2=0;
       for(var mo2=1;mo2<=12;mo2++){
-        /* Locked: price = dividend ÷ reverting yield. Unlocked: your own price
-           growth, plus the re-rating from the yield moving to its target. */
-        if(rev&&lk)P=D/(yieldAt((y2-1)*12+mo2)/100);
-        else{Pg*=pm;P=rev?Pg*(r.yield/yieldAt((y2-1)*12+mo2)):Pg;}
+        var mi=(y2-1)*12+mo2;
+        if(rev&&mi<=ryM)P=D/(yieldAt(mi)/100);
+        else if(rev)P*=pm;
+        else{Pg*=pm;P=Pg;}
         if(wd){var ts=Math.min(m/P,shares);shares-=ts;wdr+=ts*P;wy2+=ts*P;cf[(y2-1)*12+mo2]+=ts*P;if(shares*P<=0.005&&!dep){dep=y2;shares=0;}}
         else{shares+=m/P;contrib+=m;cf[(y2-1)*12+mo2]-=m;}
         if(mo2%3===0){
@@ -817,10 +817,7 @@ function inputsHtml(){
     h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> Fade div growth to a long-run rate</label>';
     if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25)+rateField('Fade over','fy','yrs',1);
     h+='<div class="zoneSep"></div>';
-    h+=(S.compare
-      ?rateField('Price growth','pg','%/yr',0.5,'',{A:S.revert&&lockOf('A'),B:S.revert&&lockOf('B')})+
-        (S.revert?'<div class="f two lockRow"><div class="lab"><small class="wm">set by target yield</small></div>'+lockBox('A')+lockBox('B')+'</div>':'')
-      :rateField('Price growth','pg','%/yr',0.5,S.revert?'<label class="lockchk"><input type="checkbox" data-side="A" data-key="revLock"'+(lockOf('A')?' checked':'')+'>set by target yield</label>':'',S.revert&&lockOf('A')));
+    h+=rateField('Price growth','pg','%/yr',0.5);
     h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
     if(S.revert)h+=rateField('Yield','ty','%',0.1,live?'normal σ':'')+rateField('Target over','ry','yrs',1,live?'by volatility':'')+tgtRow();
     h+='<div class="zoneSep"></div>';
@@ -992,10 +989,6 @@ function wireHover(svgId,crossId,tipId,A,B,fmt){
 /* ---------------- render ---------------- */
 function render(soft){
   clearTimeout(softTimer);   /* a full redraw makes any pending typing redraw unnecessary */
-  /* "set by target yield": once the yield reaches the target, the stock price grows at the div growth rate,
-     so the locked Price growth field shows that rate (and keeps it if the box is unticked) */
-  if(S.mode==='div'&&S.revert)['A','B'].forEach(function(side){if(!S[side]||!lockOf(side)||!isFinite(S[side].dgr))return;
-    S[side].pg=S[side].dgr;var el=document.querySelector('input[data-side="'+side+'"][data-key="pg"]');if(el&&document.activeElement!==el)el.value=S[side].pg;});
   W=640;
   if(S.mode==='infl'){renderInfl(soft);return;}
   if(S.mode==='fixed'&&window.innerWidth>=900)W=1040;   /* fixed return: charts run the full page width */
