@@ -552,8 +552,8 @@ function applyPick(side,u,byUser){
   var r=S[side];
   r.yield=round2(u.yield);
   var cap=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;
-  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=round2(cap);r.note='growth capped at '+trimNum(cap)+'% (its 10-year rate is '+trimNum(round2(u.dgr))+'%)';}
-  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=round2(u.dgr);r.note='';}
+  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.note='growth capped at '+trimNum(cap)+'% (its 10-year rate is '+trimNum(round2(u.dgr))+'%)';}
+  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.note='';}
   else r.note='no 10-year dividend growth on file; growth rates left as they were';
   /* Reversion defaults: target = the stock's 10-yr average yield; years from its
      Volatility (yield gap/σ ratio) tier: below 21% = 2 yrs, 21–40% = 4, 40%+ = 6. */
@@ -639,9 +639,9 @@ function simulate(sh,r,mode){
       if(start<=lr)return start;   /* fade only slows fast growers; slower ones keep their rate */
       return start-(start-lr)*Math.min(y-1,fy)/fy;
     }
-    /* Target yield (optional): over the "ry" years the yield moves in a straight line from the starting
-       yield to the target and the stock price is the dividend divided by that yield (the exact inverse);
-       from then on the stock price grows at the visitor's own Price growth */
+    /* Stock price growth is always the visitor's Price growth. Target yield (optional) only re-rates the
+       stock price: as the yield moves in a straight line to the target over the "ry" years, the stock price
+       moves by the exact inverse (starting yield ÷ yield), on top of the Price growth */
     var rev=!!sh.revert&&isFinite(r.ty)&&r.ty>0&&r.yield>0;
     var ryM=12*Math.max(1,Math.round(isFinite(r.ry)?r.ry:4));
     function yieldAt(mIdx){return r.yield+(r.ty-r.yield)*Math.min(mIdx,ryM)/ryM;}
@@ -649,13 +649,10 @@ function simulate(sh,r,mode){
     rows[0].yl=r.yield;rows[0].pI=1;rows[0].dI=1;
     for(var y2=1;y2<=Y;y2++){
       if(y2>1)D*=1+rateIn(r.dgr,y2)/100;
-      var pm=Math.pow(1+rateIn(r.pg,y2)/100,1/12);
+      var pm=Math.pow(1+r.pg/100,1/12);
       var inc=0,wy2=0;
       for(var mo2=1;mo2<=12;mo2++){
-        var mi=(y2-1)*12+mo2;
-        if(rev&&mi<=ryM)P=D/(yieldAt(mi)/100);
-        else if(rev)P*=pm;
-        else{Pg*=pm;P=Pg;}
+        Pg*=pm;P=rev?Pg*(r.yield/yieldAt((y2-1)*12+mo2)):Pg;
         if(wd){var ts=Math.min(m/P,shares);shares-=ts;wdr+=ts*P;wy2+=ts*P;cf[(y2-1)*12+mo2]+=ts*P;if(shares*P<=0.005&&!dep){dep=y2;shares=0;}}
         else{shares+=m/P;contrib+=m;cf[(y2-1)*12+mo2]-=m;}
         if(mo2%3===0){
@@ -746,16 +743,15 @@ function field(label,id,val,unit,post,step){
    to the year the reversion completes, divided by the target yield; "now" = today's dividend amount at the
    target yield. Shown only where a dividend amount is known (a picked stock, or your own price). */
 function tgtPx(side){var r=S[side];if(!S.revert||!hasPrice(side)||!(r.ty>0))return null;
-  var ry=Math.max(1,Math.round(isFinite(r.ry)?r.ry:4)),D=r.div;
-  for(var y=2;y<=ry;y++){var g=r.dgr;if(S.fade){var fy=Math.max(1,Math.round(isFinite(r.fy)?r.fy:10)),lr=isFinite(r.lr)?r.lr:6;if(g>lr)g=g-(g-lr)*Math.min(y-1,fy)/fy;}D*=1+g/100;}
-  return {now:r.div/(r.ty/100),end:D/(r.ty/100),ry:ry,price:r.price};}
+  var ry=Math.max(1,Math.round(isFinite(r.ry)?r.ry:4)),pg=isFinite(r.pg)?r.pg:0;
+  return {now:r.div/(r.ty/100),end:r.price*Math.pow(1+pg/100,ry)*(r.yield/r.ty),ry:ry,price:r.price};}
 function tgtCell(side){var t=tgtPx(side);
   if(!t)return '<div class="tgtPx none" title="Needs a stock picked, or your own price typed">–</div>';
   var ch=(t.end/t.price-1)*100;
   return '<div class="tgtPx" title="Price at the target yield when it is reached (year '+t.ry+'), and today">'+
     '<b>$'+t.end.toFixed(2)+'</b><small>yr '+t.ry+' · '+(ch>=0?'+':'−')+Math.abs(ch).toFixed(0)+'%</small><small>now $'+t.now.toFixed(2)+'</small></div>';}
 function tgtRow(){if(!(hasPrice('A')||(S.compare&&hasPrice('B'))))return '';
-  var lab='<label>Price at target<small class="wm">div grown as set up</small></label>';
+  var lab='<label>Price at target<small class="wm">price growth as set up</small></label>';
   return S.compare?'<div class="f two sub">'+lab+tgtCell('A')+tgtCell('B')+'</div>':'<div class="f sub">'+lab+tgtCell('A')+'</div>';}
 /* "set by div reversion" is kept per side (older saves had one switch for both) */
 function lockOf(side){var v=S[side].revLock;return typeof v==='boolean'?v:S.revLock!==false;}
