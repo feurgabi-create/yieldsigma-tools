@@ -1748,7 +1748,7 @@ function buildCard(rec,a){
     ['Previous extremes',prevExtremes(rec,a)],
     ['P/E',rec.pe!==null?fmtNum(rec.pe,1):'\u2013'],
     ['P/AFFO',rec.pAffo!==null?fmtNum(rec.pAffo,1):'\u2013'],
-    ['Payout ratio',fmtPct(rec.payoutRatio)],
+    ['Payout ratio',rec.payoutRatio!==null?fmtPct(rec.payoutRatio):ysNegEarn(rec)?'Net loss':'\u2013'],
     ['Projected yield on cost, 10y',fmtPct(projYoc10(rec))]
   ].filter(function(p){return p[1]!=='\u2013';});
   if(a.streak)histStats.push(['Consecutive dividend growth',a.streak.years+' years'+(a.streak.tier?' — '+a.streak.tier:'')]);
@@ -2149,7 +2149,9 @@ function csScore(rec){
     var p1=rec.payoutRatio;P.payout=10*(p1<=0?0:p1<=60?1:p1<=75?0.75:p1<=90?0.5:p1<=100?0.25:0);
   }
   var got=0,max=0;CS_PARTS.forEach(function(q){if(P[q[0]]!==undefined){got+=P[q[0]];max+=q[2];}});
-  return {v:Math.round(got/max*100),parts:P,partial:max<100};
+  var v=Math.round(got/max*100),capped=false;
+  if(F&&F.status==='OK'){var ni3=num('ni3'),fcf3=num('fcf');if(ni3!==null&&ni3<0&&fcf3!==null&&fcf3<=0&&v>59){v=59;capped=true;}}
+  return {v:v,parts:P,partial:max<100,capped:capped};
 }
 function csReady(){return ysHist.state>=2&&!!YS_FUND;}
 var CS_KICKED=false;
@@ -2174,6 +2176,7 @@ function csRow(rec){
     pop+='<span style="display:block;margin-top:8px"><span style="display:flex;justify-content:flex-end;padding:0 0 4px;color:var(--c-muted)">Score</span>'+CS_PARTS.map(function(q){var v=r.parts[q[0]];
       return '<span style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid color-mix(in srgb,var(--c-ink) 12%,transparent);padding:4px 0"><span>'+q[1]+'</span><b style="white-space:nowrap">'+(v===undefined?'no data':csQ(v,q[2]))+'</b></span>';}).join('')+'</span>'+
       (r.partial?'<span style="display:block;margin-top:6px;color:var(--c-muted)">Parts with no data are left out and the score is scaled to 100.</span>':'')+
+      (r.capped?'<span style="display:block;margin-top:6px;color:var(--c-rust)">Capped at 59: net loss and negative free cash flow last fiscal year.</span>':'')+
       '<span style="display:flex;justify-content:space-between;gap:10px;border-top:1px solid color-mix(in srgb,var(--c-ink) 12%,transparent);padding:6px 0 0;margin-top:2px"><b>Constant Score</b><b>'+r.v+'</b></span>'+
       '<span style="display:block;margin-top:6px;color:var(--c-muted)">Bedrock 80+ · Solid 60–79 · Watch 40–59 · Fragile under 40.</span>';
   }else if(r&&r.foreign){pop+=' Foreign filers are not scored.';}
@@ -2222,8 +2225,11 @@ function abFundLines(F){
   return L;
 }
 function abSize(c){if(!c||!isFinite(c))return null;return c>=2e11?'Mega cap':c>=1e10?'Large cap':c>=2e9?'Mid cap':c>=3e8?'Small cap':'Micro cap';}
+/* a net loss in the latest fiscal year (SEC filings): there is no payout ratio to show, so say why */
+function ysNegEarn(rec){var t=String(rec.ticker||'').trim().toUpperCase(),F=YS_FUND?YS_FUND[t]:null,v=F?F.ni3:'';return v!==''&&v!==undefined&&!isNaN(+v)&&+v<0;}
 function abDivLines(rec,a){
   var L=[],p=rec.payoutRatio,n=rec.divGrowthYears,g10=rec.divGrowth10y,g3=rec.divGrowth3y,ok=function(v){return v!==null&&v!==undefined&&isFinite(v);};
+  if(!ok(p)&&ysNegEarn(rec))L.push(['Earnings are negative right now, so the dividend isn’t covered by profits.','var(--rust)']);
   if(ok(p)){
     var t,c;
     if(p<=0){t='Earnings are negative right now, so the dividend isn’t covered by profits.';c='var(--rust)';}
