@@ -89,6 +89,7 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .zoneSep{border-top:1.5px dotted #B9C6BC;margin:14px 0 12px}
 .big{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:12px;position:relative}
 /* percent calculator: small button in the result box, popup square */
+.trPx{font-size:11px;font-weight:400;color:var(--muted);margin-left:8px;white-space:nowrap}
 .pctBtn{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--rule);background:var(--paper,#fff);color:var(--jade);border-radius:7px;padding:3px 6px;cursor:pointer;font:700 11px var(--mono);line-height:1}
 .pctBtn:hover{border-color:var(--jade)}
 .pctPop{position:absolute;z-index:90;width:300px;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 14px 34px -14px rgba(10,25,20,.45);padding:12px 14px;font:12px/1.4 var(--mono)}
@@ -1043,7 +1044,9 @@ function render(soft){
   function cov(rows){var r1=rows[1],rn=rows[rows.length-1],f=function(r){return r&&r.wy>0?pct(r.flow/r.wy*100,0):'–';};return f(r1)+' → '+f(rn);}
   /* total return: everything the money made (balance + withdrawn + taken as cash − money put in), as a % of the money put in */
   function totR(r){return r.contrib>0?pct((r.value+(r.wdr||0)+(r.cash||0)-r.contrib)/r.contrib*100,0):'–';}
-  var TR=st('Total return',totR(a),b?totR(b):undefined,div?'price + dividends':undefined);
+  /* next to the total return: the stock price the run ends at (needs a stock price) */
+  function trPx(side,r){var t=totR(r),p=S[side]&&S[side].price;return div&&p>0&&r.pI?t+'<span class="trPx" title="Stock price at the end of year '+r.y+'">stock price $'+(p*r.pI).toFixed(2)+'</span>':t;}
+  var TR=st('Total return',trPx('A',a),b?trPx('B',b):undefined,div?'price + dividends':undefined);
   var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
       st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
       st(div?'Dividends cover':'Return covers',cov(A),b?cov(B):undefined,'of withdrawals, year 1 → year '+Y)
