@@ -498,7 +498,7 @@ window.__sd={SCHEMA_STOCKS:SCHEMA_STOCKS,SCHEMA_REITS:SCHEMA_REITS,parseRow:pars
 'use strict';
 /* Opening values. The editor's "Copy website code" writes the values set in
    its preview here, so the published calculator opens the way it was left. */
-var DEFAULTS={"wd":false,"mode":"div","start":10000,"monthly":0,"raise":3,"years":10,"infl":3,"compare":false,"fade":false,"revert":false,"revLock":true,"A":{"ret":7,"comp":12,"yield":3.5,"dgr":7,"pg":7,"reinvest":true,"lr":7.5,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"B":{"ret":5,"comp":12,"yield":1.5,"dgr":10,"pg":10,"reinvest":true,"lr":7.5,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"pick":{"scope":"all","band":25,"step":2,"cap":15}};
+var DEFAULTS={"wd":false,"mode":"div","start":10000,"monthly":0,"raise":3,"years":10,"infl":3,"compare":false,"fade":false,"revert":false,"revLock":true,"A":{"ret":7,"comp":12,"yield":3.5,"dgr":7,"pg":7,"reinvest":true,"lr":8,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"B":{"ret":5,"comp":12,"yield":1.5,"dgr":10,"pg":10,"reinvest":true,"lr":8,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"pick":{"scope":"all","band":25,"step":2,"cap":15}};
 
 var S=JSON.parse(JSON.stringify(DEFAULTS));
 function $(s){return document.querySelector(s);}
@@ -567,6 +567,8 @@ function refreshPicked(){
 setInterval(function(){loadUniverse();},15*60*1000);
 function round2(v){return Math.round(v*100)/100;}
 function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
+/* Normalize div growth: long-run rate per group = the Macro page's median of all yearly raises (Stocks / REITs view) */
+var LR_GROUP={stocks:8.0,reits:5.6};
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
@@ -574,6 +576,7 @@ function applyPick(side,u,byUser){
   if(byUser&&side==='A'&&u.ticker&&window.parent!==window){try{window.parent.postMessage({ysTicker:String(u.ticker).trim().toUpperCase()},'*');}catch(e){}}
   if(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))document.activeElement.blur();
   var r=S[side];
+  r.kind=u.kind;r.lr=LR_GROUP[u.kind]||LR_GROUP.stocks;
   r.yield=round2(u.yield);
   var cap=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;
   /* picking a stock pre-fills Price growth with its div growth: a starting value the visitor can change */
@@ -844,7 +847,7 @@ function inputsHtml(){
     var live=S.A.ticker||(S.compare&&S.B.ticker);
     h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+rateField('Div growth','dgr','%/yr',0.5,live?'past '+((S.A.ticker?S.A.dgrYrs:S.B.dgrYrs)||10)+' yrs':'');
     /* div growth and its fade sit together; price growth and the target yield sit together below them */
-    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> <a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a></label>';
+    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> <a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a></label>';
     if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25,'list median');
     h+='<div class="zoneSep"></div>';
     h+=rateField('Price growth','pg','%/yr',0.5);
@@ -1165,7 +1168,7 @@ function render(soft){
   h+=bOnlyRows(4+(div?1:0)+(div&&S.fade?1:0)+(div?2:0));
   h+='</tbody></table></div></section>';
   }
-  h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and the dividend growth of the past 3 years (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Normalize div growth: above the long-run rate, dividend growth eases within 3 years to the long-run rate plus a quarter of the gap; below it, it rises to the long-run rate over 15 years. The long-run rate starts at 7.5%, the median of all yearly raises by the dividend growers on the list, 2004–2025.':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
+  h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and the dividend growth of the past 3 years (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Normalize div growth: above the long-run rate, dividend growth eases within 3 years to the long-run rate plus a quarter of the gap; below it, it rises to the long-run rate over 15 years. The long-run rate starts at the median of all yearly raises by the stock’s group on the list: 8.0% for dividend-growth stocks (2004–2025), 5.6% for REITs (2006–2025).':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
   var focusId=document.activeElement&&(document.activeElement.id||(document.activeElement.dataset&&document.activeElement.dataset.key?document.activeElement.dataset.side+document.activeElement.dataset.key:''));
   /* keep anything half-typed in a Stock box across the redraw */
   var typing=(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))?{id:document.activeElement.id,v:document.activeElement.value}:null;
@@ -1514,7 +1517,7 @@ function splitYby(){
 document.addEventListener('click',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('divFlip')){e.stopImmediatePropagation();if(e.target.getAttribute('data-flip')==='px')FLIPPX=!FLIPPX;else FLIPDIV=!FLIPDIV;render();}},true);
 document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.resetBtn'))return;
   var m=S.mode;S=JSON.parse(JSON.stringify(DEFAULTS));S.mode=m;S.sets=[];S.allYears=false;
-  ['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||(S[k].lr===6&&!S.lr75))S[k].lr=7.5;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
+  ['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||((S[k].lr===6||S[k].lr===7.5)&&!S.lr80))S[k].lr=S[k].kind==='reits'?5.6:8;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
   if(typeof S.revert!=='boolean')S.revert=false;if(typeof S.revLock!=='boolean')S.revLock=true;
   if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
   PLAN.cur=null;PLAN.snap=null;render();});
@@ -1523,8 +1526,8 @@ window.addEventListener('resize',function(){planDraw();});
 window.__calc={getState:function(){return JSON.parse(JSON.stringify(S));},simulate:simulate,
   setPick:function(p){S.pick=Object.assign({},S.pick,p);markOpen();render();},
   counts:function(){var c={stocks:0,reits:0,open:{stocks:0,reits:0},state:dataState};U.forEach(function(u){c[u.kind]++;if(u.open)c.open[u.kind]++;});return c;}};
-['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||(S[k].lr===6&&!S.lr75))S[k].lr=7.5;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
-S.lr75=true;   /* the long-run rate's old default (6%) became 7.5% once; a 6 typed later stays */
+['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||((S[k].lr===6||S[k].lr===7.5)&&!S.lr80))S[k].lr=S[k].kind==='reits'?5.6:8;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
+S.lr80=true;   /* old defaults (6%, 7.5%) became the group rate once; a value typed later stays */
 if(typeof S.revert!=='boolean')S.revert=false;
 if(typeof S.revLock!=='boolean')S.revLock=true;
 if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};

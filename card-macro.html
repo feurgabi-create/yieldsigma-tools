@@ -558,7 +558,7 @@ function lvl(T,s){return (s>0?'+':'−')+T+'σ';}
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 
 var D={stocks:[],reits:[],hist:{},fund:{},prof:{}};
-var UNI='stocks',SIDE=1,THR=2,PSIDE=1,PBY='tier';
+var UNI=/reits/.test(location.hash)?'reits':'stocks',SIDE=1,THR=2,PSIDE=1,PBY='tier';
 var LEVELS=[1,1.5,2,2.5,3];
 var LIVE_AT=null;
 
@@ -1245,7 +1245,7 @@ function render(){
   detSync();
   dgDraw();
   /* a link to #divgrowth (e.g. from the calculator) lands on the chart once it is drawn */
-  if(location.hash==='#divgrowth'&&!window.__dgJump){var dg=document.getElementById('divgrowth');if(dg){window.__dgJump=1;if(dg.classList.contains('folded')){var fb=dg.querySelector('.fold');if(fb)fb.click();}setTimeout(function(){dg.scrollIntoView({block:'start'});},50);}}
+  if(/^#divgrowth/.test(location.hash)&&!window.__dgJump){var dg=document.getElementById('divgrowth');if(dg){window.__dgJump=1;if(dg.classList.contains('folded')){var fb=dg.querySelector('.fold');if(fb)fb.click();}setTimeout(function(){dg.scrollIntoView({block:'start'});},50);}}
   var sh0=document.querySelector('.macroShade');if(sh0)sh0.parentNode.removeChild(sh0);document.documentElement.style.overflow='';
   if(tiles&&bigK){var nb=sheet.querySelector('section.sec[data-k="'+bigK+'"]');if(nb)toggleBig(nb);}
   /* uppercase headers would turn sigma into a capital sigma (the sum sign): keep it lowercase */
