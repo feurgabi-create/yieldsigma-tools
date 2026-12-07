@@ -1119,7 +1119,7 @@ function dgHtml(U){
     '<p class="desc">Yearly growth in the dividend amount across the '+(UNI==='reits'?'REITs':'dividend growers')+' on the list; years with a cut are left out. Line: the median raise each year, the typical company; the median, not the average, because each year a few companies raise 30–50% and pull the average 1.3 to 2.6 points above the typical raise. Band: the middle half of companies (25th to 75th percentile). Dashed: the median of every raise from all years together. Shaded: 2009–10 and 2020–21. Growth = this year’s dividend amount over last year’s; changes of 50% or more are left out as data breaks.</p>'+
     dgFigs(S)+'<div class="chart" id="dgBox" style="margin-bottom:8px"></div>'+
     '<div class="dgKey"><span><i style="background:var(--jade);height:3px;vertical-align:3px"></i>Median yearly dividend growth</span><span><i style="background:color-mix(in srgb,var(--jade) 18%,var(--paper))"></i>Middle half of companies (25th to 75th percentile)</span><span><i style="background:color-mix(in srgb,var(--gold) 12%,var(--paper))"></i>Recession years</span><span><i style="background:none;border-top:2px dashed var(--gold);height:0;vertical-align:3px"></i>Median of all raises, '+S[0].y+'–'+S[S.length-1].y+'</span></div>'+
-    dgTable(S)+'</section>';
+    '</section>';
 }
 function dgFigs(S){
   var L=S[S.length-1],y9=S.filter(function(d){return d.y===2009;})[0],pk=S.filter(function(d){return d.y>=2005&&d.y<=2015;}),f=function(v,d){return v.toFixed(d===undefined?1:d)+'%';};
