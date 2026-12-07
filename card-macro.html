@@ -1107,14 +1107,14 @@ function dgHtml(U){
   DGS=S;
   return '<section class="sec" id="divgrowth"><h3>Median dividend growth, '+S[0].y+'–'+S[S.length-1].y+'</h3>'+
     '<p class="desc">Yearly growth in the dividend amount across the '+(UNI==='reits'?'REITs':'dividend growers')+' on the list; years with a cut are left out. Line: the median raise each year, the typical company; the median, not the average, because each year a few companies raise 30–50% and pull the average 1.3 to 2.6 points above the typical raise. Band: the middle half of companies (25th to 75th percentile). Dashed: the median of every raise from all years together. Shaded: 2009–10 and 2020–21. Growth = this year’s dividend amount over last year’s; changes of 50% or more are left out as data breaks.</p>'+
-    '<div class="chart" id="dgBox"></div></section>';
+    '<div class="chart" id="dgBox" style="margin-bottom:16px"></div></section>';
 }
 /* drawn at the box's real pixel size (after the page is built, and again on resize), so text stays 11px */
 function dgDraw(){
   var box=document.getElementById('dgBox'),S=DGS;if(!box||!S)return;
   var W=box.clientWidth,H=box.clientHeight;if(!(W>0&&H>0))return;
   var avg=S.allMed,L=S[S.length-1],f=function(v,d){return v.toFixed(d===undefined?1:d)+'%';};
-  var narrow=W<520,mL=38,mR=narrow?44:96,mT=12,mB=24,iw=W-mL-mR,ih=H-mT-mB,y0=S[0].y,y1=L.y,hi=Math.max(20,Math.ceil(Math.max.apply(null,S.map(function(d){return d.p75;}))/4)*4);
+  var narrow=W<520,mL=38,mR=narrow?44:60,mT=12,mB=24,iw=W-mL-mR,ih=H-mT-mB,y0=S[0].y,y1=L.y,hi=Math.max(20,Math.ceil(Math.max.apply(null,S.map(function(d){return d.p75;}))/4)*4);
   var X=function(y){return mL+(y-y0)/(y1-y0)*iw;},Y=function(v){return mT+(hi-v)/hi*ih;},cw=iw/(y1-y0),T='font-size="11" fill="var(--muted)" font-family="var(--mono)"';
   var g='<svg id="dgChart" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" style="display:block" role="img" aria-label="Median yearly dividend growth">';
   [[2009,2010],[2020,2021]].forEach(function(r){if(r[0]<y0||r[1]>y1)return;g+='<rect x="'+(X(r[0])-cw/2)+'" y="'+mT+'" width="'+(X(r[1])-X(r[0])+cw)+'" height="'+ih+'" fill="color-mix(in srgb,var(--gold) 12%,var(--paper))"/>';});
@@ -1122,7 +1122,7 @@ function dgDraw(){
   var step=narrow?4:2;for(var yy=y0;yy<=y1;yy+=step)g+='<text x="'+X(yy)+'" y="'+(H-6)+'" text-anchor="middle" '+T+'>'+yy+'</text>';
   g+='<path d="M'+S.map(function(d){return X(d.y)+' '+Y(d.p75);}).join('L')+'L'+S.slice().reverse().map(function(d){return X(d.y)+' '+Y(d.p25);}).join('L')+'Z" fill="color-mix(in srgb,var(--jade) 18%,var(--paper))"/>';
   if(avg!==null){g+='<line x1="'+mL+'" x2="'+(mL+iw)+'" y1="'+Y(avg)+'" y2="'+Y(avg)+'" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="6 5"/>';
-    g+='<text x="'+(mL+iw+6)+'" y="'+(Y(avg)+4)+'" font-size="11" fill="var(--gold)" font-family="var(--mono)">'+(narrow?'':'all years ')+f(avg)+'</text>';}
+    g+='<text x="'+(mL+iw-4)+'" y="'+(Y(avg)-6)+'" text-anchor="end" font-size="11" fill="var(--gold)" font-family="var(--mono)" paint-order="stroke" stroke="var(--paper)" stroke-width="3">all years '+f(avg)+'</text>';}
   g+='<path d="M'+S.map(function(d){return X(d.y)+' '+Y(d.med);}).join('L')+'" fill="none" stroke="var(--jade)" stroke-width="2.6" stroke-linejoin="round"/>';
   S.forEach(function(d){g+='<circle cx="'+X(d.y)+'" cy="'+Y(d.med)+'" r="2.8" fill="var(--jade)"/>';});
   var ly=Y(L.med);if(avg!==null&&Math.abs(ly-Y(avg))<14)ly=Y(avg)+(ly>=Y(avg)?14:-14)+4;else ly+=4;
