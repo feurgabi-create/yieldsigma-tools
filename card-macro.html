@@ -1092,16 +1092,18 @@ function healthHtml(U){
 var DG=null;
 function dgStats(U){
   var q=function(a,p){a=a.slice().sort(function(x,y){return x-y;});var i=(a.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo);};
-  var last=new Date().getFullYear()-1,out=[];
+  var last=new Date().getFullYear()-1,out=[],all=[];
   for(var y=2004;y<=last;y++){var v=[];
     U.forEach(function(x){var h=D.hist[x.k];if(!h||!h.dy)return;var a=h.dy[y-1],b=h.dy[y];if(!(a>0&&b>0))return;var g=b/a-1;if(g<-0.005||g>=0.5)return;v.push(Math.max(0,g)*100);});
     if(v.length<20)continue;
+    all=all.concat(v);
     out.push({y:y,n:v.length,med:q(v,.5),p25:q(v,.25),p75:q(v,.75),big:v.filter(function(g){return g>=10;}).length/v.length*100,small:v.filter(function(g){return g<3;}).length/v.length*100});}
+  out.allMed=all.length?q(all,.5):null;
   return out;
 }
 function dgHtml(U){
   var S=dgStats(withHist(U));if(S.length<5)return '';
-  var avg=S.reduce(function(a,d){return a+d.med;},0)/S.length,L=S[S.length-1],f=function(v,d){return v.toFixed(d===undefined?1:d)+'%';};
+  var avg=S.allMed,L=S[S.length-1],f=function(v,d){return v.toFixed(d===undefined?1:d)+'%';};
   var W=720,H=300,mL=40,mR=74,mT=12,mB=26,iw=W-mL-mR,ih=H-mT-mB,y0=S[0].y,y1=L.y,hi=Math.max(20,Math.ceil(Math.max.apply(null,S.map(function(d){return d.p75;}))/4)*4);
   var X=function(y){return mL+(y-y0)/(y1-y0)*iw;},Y=function(v){return mT+(hi-v)/hi*ih;},cw=iw/(y1-y0);
   var g='<svg id="dgChart" viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img" aria-label="Median yearly dividend growth">';
@@ -1110,14 +1112,14 @@ function dgHtml(U){
   for(var yy=y0;yy<=y1;yy+=2)g+='<text x="'+X(yy)+'" y="'+(H-7)+'" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--mono)">'+yy+'</text>';
   g+='<path d="M'+S.map(function(d){return X(d.y)+' '+Y(d.p75);}).join('L')+'L'+S.slice().reverse().map(function(d){return X(d.y)+' '+Y(d.p25);}).join('L')+'Z" fill="color-mix(in srgb,var(--jade) 18%,var(--paper))"/>';
   g+='<line x1="'+mL+'" x2="'+(mL+iw)+'" y1="'+Y(avg)+'" y2="'+Y(avg)+'" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="6 5"/>';
-  g+='<text x="'+(mL+iw+6)+'" y="'+(Y(avg)+4)+'" font-size="11" fill="var(--gold)" font-family="var(--mono)">avg '+f(avg)+'</text>';
+  g+='<text x="'+(mL+iw+6)+'" y="'+(Y(avg)+4)+'" font-size="11" fill="var(--gold)" font-family="var(--mono)">all years '+f(avg)+'</text>';
   g+='<path d="M'+S.map(function(d){return X(d.y)+' '+Y(d.med);}).join('L')+'" fill="none" stroke="var(--jade)" stroke-width="2.6" stroke-linejoin="round"/>';
   S.forEach(function(d){g+='<circle cx="'+X(d.y)+'" cy="'+Y(d.med)+'" r="2.8" fill="var(--jade)"/>';});
   g+='<text x="'+(X(L.y)+8)+'" y="'+(Y(L.med)+4)+'" font-size="11.5" font-weight="700" fill="var(--ink)" font-family="var(--mono)">'+f(L.med)+'</text>';
   g+='<line id="dgCross" x1="0" x2="0" y1="'+mT+'" y2="'+(mT+ih)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/></svg>';
   DG={S:S,X:X,W:W,mL:mL,iw:iw,y0:y0,y1:y1,f:f};
   return '<section class="sec" id="divgrowth"><h3>Median dividend growth, '+y0+'–'+y1+'</h3>'+
-    '<p class="desc">Yearly growth in the dividend amount across the '+(UNI==='reits'?'REITs':'dividend growers')+' on the list; years with a cut are left out. Band: middle half of companies (25th to 75th percentile). Shaded: 2009–10 and 2020–21.</p>'+
+    '<p class="desc">Yearly growth in the dividend amount across the '+(UNI==='reits'?'REITs':'dividend growers')+' on the list; years with a cut are left out. Line: the median raise each year, the typical company; the median, not the average, because each year a few companies raise 30–50% and pull the average 1.3 to 2.6 points above the typical raise. Band: the middle half of companies (25th to 75th percentile). Dashed: the median of every raise from all years together. Shaded: 2009–10 and 2020–21. Growth = this year’s dividend amount over last year’s; changes of 50% or more are left out as data breaks.</p>'+
     '<div class="chart" style="position:relative">'+g+'<div class="tip" id="dgTip"></div></div></section>';
 }
 document.addEventListener('mousemove',function(e){
