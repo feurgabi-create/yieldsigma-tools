@@ -86,6 +86,10 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .chk input{accent-color:var(--jade);width:15px;height:15px}
 .dotLink{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
 .dotLink:hover{color:var(--jade)}
+.nInfo{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 2px;line-height:1}
+.nInfo:hover,.nInfo[aria-expanded=true]{color:var(--jade)}
+.nNote{font-size:12px;line-height:1.5;color:var(--muted);background:color-mix(in srgb,var(--jade) 6%,transparent);border-radius:8px;padding:9px 11px;margin:2px 0 10px}
+.nNote a{color:var(--jade)}
 .rateBox{border-top:1px dashed var(--rule);padding-top:4px}
 /* the yield, the dividend amount and the stock price each get their own zone */
 .zoneSep{border-top:1.5px dotted #B9C6BC;margin:14px 0 12px}
@@ -568,7 +572,8 @@ setInterval(function(){loadUniverse();},15*60*1000);
 function round2(v){return Math.round(v*100)/100;}
 function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
 /* Normalize div growth: long-run rate per group = the Macro page's median of all yearly raises (Stocks / REITs view) */
-var LR_GROUP={stocks:8.0,reits:5.6};
+var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false;
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nInfo');if(!b)return;e.preventDefault();NINFO=!NINFO;render();});
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
@@ -660,14 +665,12 @@ function simulate(sh,r,mode){
       m*=1+sh.raise/100;
     }
   }else{
-    /* Normalize div growth (optional, Dec 2026): dividend growth moves toward the long-run rate at two speeds,
-       as the list's own history shows (macro page, median dividend growth). Above the long-run rate it eases within
-       3 years to the long-run rate plus a quarter of the gap; below it, it rises to the long-run rate over 15 years.
-       Straight line, then it holds. */
+    /* Normalize div growth (optional, Dec 2026): dividend growth moves in a straight line from the starting rate to the
+       long-run rate over "fy" years, down or up, then holds. Rate and period are the visitor's call. */
     function rateIn(start,y){
       if(!sh.fade)return start;
-      var lr=isFinite(r.lr)?r.lr:7.5,up=start<lr,tgt=up?lr:lr+0.25*(start-lr),n=up?15:3;
-      return start+(tgt-start)*Math.min(y-1,n)/n;
+      var lr=isFinite(r.lr)?r.lr:8,n=Math.max(1,Math.round(isFinite(r.fy)&&r.fy>0?r.fy:10));
+      return start+(lr-start)*Math.min(y-1,n)/n;
     }
     /* Stock price growth is always the visitor's Price growth. Target yield (optional) only re-rates the
        stock price: as the yield moves in a straight line to the target over the "ry" years, the stock price
@@ -847,8 +850,9 @@ function inputsHtml(){
     var live=S.A.ticker||(S.compare&&S.B.ticker);
     h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+rateField('Div growth','dgr','%/yr',0.5,live?'past '+((S.A.ticker?S.A.dgrYrs:S.B.dgrYrs)||10)+' yrs':'');
     /* div growth and its fade sit together; price growth and the target yield sit together below them */
-    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> <a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a></label>';
-    if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25,'list median');
+    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> <a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a> <button type="button" class="nInfo" aria-expanded="'+(NINFO?'true':'false')+'" title="How it works">ⓘ</button></label>';
+    if(NINFO)h+='<div class="nNote">Dividend growth moves in a straight line from the stock’s rate to the long-run rate over the years you set, then holds; down if it starts above, up if below. Across the list, the median raise since 2004 was 8.0% for dividend-growth stocks and 5.6% for REITs. It ran 9–10% in good years, 4–5% in recessions, and 5.4% for stocks in 2025. Fast growers have tended to cool toward the middle and slow growers to partly recover. Pick the rate and the period that fit your view. <a href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener">See the chart</a></div>';
+    if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25,'list median')+rateField('Normalize over','fy','yrs',1);
     h+='<div class="zoneSep"></div>';
     h+=rateField('Price growth','pg','%/yr',0.5);
     h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
@@ -962,7 +966,7 @@ function rateChart1(A,B,cx,part,pre){
   function lines(R,c){return '<path d="'+path(R,'yl',0)+'" fill="none" stroke="'+c+'" stroke-width="2.4"/>';}
   /* price growth: one row of yearly figures under the year labels (gains green, losses rust), one row per scenario */
   var strip='',EH=0;
-  var lrTag=function(side){var r=S[side];if(!(S.fade&&isFinite(r.lr)&&isFinite(r.dgr))||Math.abs(r.dgr-r.lr)<0.01)return '';var t=r.dgr>r.lr?r.lr+0.25*(r.dgr-r.lr):r.lr;return ' →'+(Math.round(t*10)/10)+'%';};
+  var lrTag=function(side){var r=S[side];if(!(S.fade&&isFinite(r.lr)&&isFinite(r.dgr))||Math.abs(r.dgr-r.lr)<0.01)return '';return ' →'+r.lr+'%';};
   var rows=PX?(B?[[A,sideLabel('A'),'var(--jade)'],[B,S.B.ticker||'B','var(--gold)']]:[[A,'Price','var(--muted)']])
              :(B?[[A,sideLabel('A'),'var(--jade)'],[B,S.B.ticker||'B','var(--gold)']]:[[A,'Div','var(--muted)']]);
   var key=PX?'pgy':'g';
@@ -1168,7 +1172,7 @@ function render(soft){
   h+=bOnlyRows(4+(div?1:0)+(div&&S.fade?1:0)+(div?2:0));
   h+='</tbody></table></div></section>';
   }
-  h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and the dividend growth of the past 3 years (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Normalize div growth: above the long-run rate, dividend growth eases within 3 years to the long-run rate plus a quarter of the gap; below it, it rises to the long-run rate over 15 years. The long-run rate starts at the median of all yearly raises by the stock’s group on the list: 8.0% for dividend-growth stocks (2004–2025), 5.6% for REITs (2006–2025).':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
+  h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and the dividend growth of the past 3 years (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Normalize div growth: dividend growth moves in a straight line to the long-run rate over the years set, down or up, then holds. The long-run rate starts at the median of all yearly raises by the stock’s group on the list: 8.0% for dividend-growth stocks (2004–2025), 5.6% for REITs (2006–2025).':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
   var focusId=document.activeElement&&(document.activeElement.id||(document.activeElement.dataset&&document.activeElement.dataset.key?document.activeElement.dataset.side+document.activeElement.dataset.key:''));
   /* keep anything half-typed in a Stock box across the redraw */
   var typing=(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))?{id:document.activeElement.id,v:document.activeElement.value}:null;
