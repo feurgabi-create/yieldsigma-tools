@@ -283,7 +283,8 @@ var SCHEMA_STOCKS=[
  {k:'pv', label:'PV', type:'num'},
  {k:'tnxSpread', label:'Yield spread to 10y Treasury', type:'text'},
  {k:'divGrowthYears', label:'Years of consecutive dividend growth', type:'num'},
- {k:'payoutRatio', label:'Payout ratio', type:'pct'}
+ {k:'payoutRatio', label:'Payout ratio', type:'pct'},
+ {k:'divGrowth3y', label:'Div growth, past 3y', type:'pct'}
 ];
 var SCHEMA_STOCKS_BY_KEY={};
 SCHEMA_STOCKS.forEach(function(f){SCHEMA_STOCKS_BY_KEY[f.k]=f;});
@@ -298,7 +299,7 @@ var REIT_FIELD_ORDER=['nameRaw','price','low52w','divDollar','yield','avg10y','o
  'volMY','parMY','price1sig','price2sig','tnxSpread','divGrowthYears',
  {k:'affo', label:'AFFO per share (diluted)', type:'money'},
  {k:'pAffo', label:'P/AFFO', type:'num'},
- 'payoutRatio'];
+ 'payoutRatio','divGrowth3y'];
 var SCHEMA_REITS=REIT_FIELD_ORDER.map(function(f){return typeof f==='string'?SCHEMA_STOCKS_BY_KEY[f]:f;});
 var ALL_SCHEMA_KEYS=(function(){
   var seen={},keys=[];
@@ -543,7 +544,9 @@ function loadUniverse(){
       list.push({kind:kind,ticker:t,name:name,yield:rec.yield,
         price:(rec.price!==null&&isFinite(rec.price)&&rec.price>0)?rec.price:null,
         div:(rec.divDollar!==null&&isFinite(rec.divDollar)&&rec.divDollar>0)?rec.divDollar:null,
-        dgr:(rec.divGrowth10y!==null&&isFinite(rec.divGrowth10y))?rec.divGrowth10y:null,sigma:a.sigma,
+        /* dividend growth of the past 3 years; the 10-year rate when a name has no 3-year figure */
+        dgr:(rec.divGrowth3y!==null&&isFinite(rec.divGrowth3y))?rec.divGrowth3y:(rec.divGrowth10y!==null&&isFinite(rec.divGrowth10y))?rec.divGrowth10y:null,
+        dgrYrs:(rec.divGrowth3y!==null&&isFinite(rec.divGrowth3y))?3:10,sigma:a.sigma,
         avg10y:(rec.avg10y!==null&&isFinite(rec.avg10y)&&rec.avg10y>0)?rec.avg10y:null,
         vol:(rec.volatility!==null&&isFinite(rec.volatility))?rec.volatility:null,open:true});
     });
@@ -572,9 +575,10 @@ function applyPick(side,u,byUser){
   r.yield=round2(u.yield);
   var cap=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;
   /* picking a stock pre-fills Price growth with its div growth: a starting value the visitor can change */
-  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=round2(cap);r.note='growth capped at '+trimNum(cap)+'% (its 10-year rate is '+trimNum(round2(u.dgr))+'%)';}
+  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=round2(cap);r.note='growth capped at '+trimNum(cap)+'% (its '+(u.dgrYrs||10)+'-year rate is '+trimNum(round2(u.dgr))+'%)';}
   else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=round2(u.dgr);r.note='';}
-  else r.note='no 10-year dividend growth on file; growth rates left as they were';
+  else r.note='no dividend growth on file; growth rates left as they were';
+  r.dgrYrs=u.dgrYrs||10;
   /* Reversion defaults: target = the stock's 10-yr average yield; years from its
      Volatility (yield gap/σ ratio) tier: below 21% = 2 yrs, 21–40% = 4, 40%+ = 6. */
   if(u.avg10y!==null)r.ty=round2(u.avg10y);
@@ -835,7 +839,7 @@ function inputsHtml(){
       :'<div class="f pickRow"><label>Stock</label>'+pickBox('A')+'</div>';
     /* once a stock is picked, faint notes under the labels say where the numbers came from */
     var live=S.A.ticker||(S.compare&&S.B.ticker);
-    h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+rateField('Div growth','dgr','%/yr',0.5,live?'past 10 yrs':'');
+    h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+rateField('Div growth','dgr','%/yr',0.5,live?'past '+((S.A.ticker?S.A.dgrYrs:S.B.dgrYrs)||10)+' yrs':'');
     /* div growth and its fade sit together; price growth and the target yield sit together below them */
     h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> Fade div growth to a long-run rate</label>';
     if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25)+rateField('Fade over','fy','yrs',1);
@@ -1158,7 +1162,7 @@ function render(soft){
   h+=bOnlyRows(4+(div?1:0)+(div&&S.fade?1:0)+(div?2:0));
   h+='</tbody></table></div></section>';
   }
-  h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and actual past 10-year dividend growth (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Growth rates above the long-run rate fade to it in a straight line over the years set, then stay there; rates already below it are unchanged.':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
+  h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and the dividend growth of the past 3 years (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Growth rates above the long-run rate fade to it in a straight line over the years set, then stay there; rates already below it are unchanged.':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
   var focusId=document.activeElement&&(document.activeElement.id||(document.activeElement.dataset&&document.activeElement.dataset.key?document.activeElement.dataset.side+document.activeElement.dataset.key:''));
   /* keep anything half-typed in a Stock box across the redraw */
   var typing=(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))?{id:document.activeElement.id,v:document.activeElement.value}:null;
