@@ -1289,6 +1289,8 @@ document.addEventListener('click',function(e){
   render();window.scrollTo(0,y);
 });
 try{var sv=JSON.parse(localStorage.getItem('ysMacro')||'null');if(sv){if(sv.u==='reits'||sv.u==='stocks')UNI=sv.u;if(sv.s===1||sv.s===-1)SIDE=sv.s;if(LEVELS.indexOf(sv.t)>=0)THR=sv.t;}}catch(e){}
+/* a link to the dividend growth chart (from the calculator) sets the view itself: #divgrowth = Stocks, #divgrowth-reits = REITs */
+if(/^#divgrowth/.test(location.hash))UNI=/reits/.test(location.hash)?'reits':'stocks';
 try{var q=new URLSearchParams(location.search);if(q.get('u')==='reits')UNI='reits';}catch(e){}
 window.addEventListener('resize',function(){clearTimeout(window.__rz);window.__rz=setTimeout(function(){var want=TILES&&window.innerWidth>=1100,has=document.getElementById('sheet').classList.contains('tiles');if(want!==has)render();else{drawBreadth(null);drawHist(null);}},120);});
 if(window.YS_THEME)YS_THEME.on(function(){try{drawBreadth(null);drawHist(null);}catch(e){}});
