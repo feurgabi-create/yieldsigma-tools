@@ -84,6 +84,8 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .colhead b:nth-child(2){color:var(--jade);text-align:center}.colhead b:nth-child(3){color:var(--gold);text-align:center}
 .chk{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:9px 0;cursor:pointer}
 .chk input{accent-color:var(--jade);width:15px;height:15px}
+.dotLink{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.dotLink:hover{color:var(--jade)}
 .rateBox{border-top:1px dashed var(--rule);padding-top:4px}
 /* the yield, the dividend amount and the stock price each get their own zone */
 .zoneSep{border-top:1.5px dotted #B9C6BC;margin:14px 0 12px}
@@ -496,7 +498,7 @@ window.__sd={SCHEMA_STOCKS:SCHEMA_STOCKS,SCHEMA_REITS:SCHEMA_REITS,parseRow:pars
 'use strict';
 /* Opening values. The editor's "Copy website code" writes the values set in
    its preview here, so the published calculator opens the way it was left. */
-var DEFAULTS={"wd":false,"mode":"div","start":10000,"monthly":0,"raise":3,"years":10,"infl":3,"compare":false,"fade":false,"revert":false,"revLock":true,"A":{"ret":7,"comp":12,"yield":3.5,"dgr":7,"pg":7,"reinvest":true,"lr":6,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"B":{"ret":5,"comp":12,"yield":1.5,"dgr":10,"pg":10,"reinvest":true,"lr":6,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"pick":{"scope":"all","band":25,"step":2,"cap":15}};
+var DEFAULTS={"wd":false,"mode":"div","start":10000,"monthly":0,"raise":3,"years":10,"infl":3,"compare":false,"fade":false,"revert":false,"revLock":true,"A":{"ret":7,"comp":12,"yield":3.5,"dgr":7,"pg":7,"reinvest":true,"lr":7.5,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"B":{"ret":5,"comp":12,"yield":1.5,"dgr":10,"pg":10,"reinvest":true,"lr":7.5,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"pick":{"scope":"all","band":25,"step":2,"cap":15}};
 
 var S=JSON.parse(JSON.stringify(DEFAULTS));
 function $(s){return document.querySelector(s);}
@@ -655,13 +657,14 @@ function simulate(sh,r,mode){
       m*=1+sh.raise/100;
     }
   }else{
-    /* Fade (optional): both growth rates slide in a straight line from their
-       starting value to the long-run rate over "fy" years, then stay there. */
+    /* Normalize div growth (optional, Dec 2026): dividend growth moves toward the long-run rate at two speeds,
+       as the list's own history shows (macro page, median dividend growth). Above the long-run rate it eases within
+       3 years to the long-run rate plus a quarter of the gap; below it, it rises to the long-run rate over 15 years.
+       Straight line, then it holds. */
     function rateIn(start,y){
       if(!sh.fade)return start;
-      var fy=Math.max(1,Math.round(isFinite(r.fy)?r.fy:10)),lr=isFinite(r.lr)?r.lr:6;
-      if(start<=lr)return start;   /* fade only slows fast growers; slower ones keep their rate */
-      return start-(start-lr)*Math.min(y-1,fy)/fy;
+      var lr=isFinite(r.lr)?r.lr:7.5,up=start<lr,tgt=up?lr:lr+0.25*(start-lr),n=up?15:3;
+      return start+(tgt-start)*Math.min(y-1,n)/n;
     }
     /* Stock price growth is always the visitor's Price growth. Target yield (optional) only re-rates the
        stock price: as the yield moves in a straight line to the target over the "ry" years, the stock price
@@ -841,8 +844,8 @@ function inputsHtml(){
     var live=S.A.ticker||(S.compare&&S.B.ticker);
     h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+rateField('Div growth','dgr','%/yr',0.5,live?'past '+((S.A.ticker?S.A.dgrYrs:S.B.dgrYrs)||10)+' yrs':'');
     /* div growth and its fade sit together; price growth and the target yield sit together below them */
-    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> Fade div growth to a long-run rate</label>';
-    if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25)+rateField('Fade over','fy','yrs',1);
+    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> <a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a></label>';
+    if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25,'list median');
     h+='<div class="zoneSep"></div>';
     h+=rateField('Price growth','pg','%/yr',0.5);
     h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
@@ -956,7 +959,7 @@ function rateChart1(A,B,cx,part,pre){
   function lines(R,c){return '<path d="'+path(R,'yl',0)+'" fill="none" stroke="'+c+'" stroke-width="2.4"/>';}
   /* price growth: one row of yearly figures under the year labels (gains green, losses rust), one row per scenario */
   var strip='',EH=0;
-  var lrTag=function(side){return S.fade&&isFinite(S[side].lr)&&S[side].dgr>S[side].lr?' →'+S[side].lr+'%':'';};
+  var lrTag=function(side){var r=S[side];if(!(S.fade&&isFinite(r.lr)&&isFinite(r.dgr))||Math.abs(r.dgr-r.lr)<0.01)return '';var t=r.dgr>r.lr?r.lr+0.25*(r.dgr-r.lr):r.lr;return ' →'+(Math.round(t*10)/10)+'%';};
   var rows=PX?(B?[[A,sideLabel('A'),'var(--jade)'],[B,S.B.ticker||'B','var(--gold)']]:[[A,'Price','var(--muted)']])
              :(B?[[A,sideLabel('A'),'var(--jade)'],[B,S.B.ticker||'B','var(--gold)']]:[[A,'Div','var(--muted)']]);
   var key=PX?'pgy':'g';
@@ -1162,7 +1165,7 @@ function render(soft){
   h+=bOnlyRows(4+(div?1:0)+(div&&S.fade?1:0)+(div?2:0));
   h+='</tbody></table></div></section>';
   }
-  h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and the dividend growth of the past 3 years (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Growth rates above the long-run rate fade to it in a straight line over the years set, then stay there; rates already below it are unchanged.':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
+  h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and the dividend growth of the past 3 years (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Normalize div growth: above the long-run rate, dividend growth eases within 3 years to the long-run rate plus a quarter of the gap; below it, it rises to the long-run rate over 15 years. The long-run rate starts at 7.5%, the median of all yearly raises by the dividend growers on the list, 2004–2025.':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
   var focusId=document.activeElement&&(document.activeElement.id||(document.activeElement.dataset&&document.activeElement.dataset.key?document.activeElement.dataset.side+document.activeElement.dataset.key:''));
   /* keep anything half-typed in a Stock box across the redraw */
   var typing=(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))?{id:document.activeElement.id,v:document.activeElement.value}:null;
@@ -1511,7 +1514,7 @@ function splitYby(){
 document.addEventListener('click',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('divFlip')){e.stopImmediatePropagation();if(e.target.getAttribute('data-flip')==='px')FLIPPX=!FLIPPX;else FLIPDIV=!FLIPDIV;render();}},true);
 document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.resetBtn'))return;
   var m=S.mode;S=JSON.parse(JSON.stringify(DEFAULTS));S.mode=m;S.sets=[];S.allYears=false;
-  ['A','B'].forEach(function(k){if(!isFinite(S[k].lr))S[k].lr=6;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
+  ['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||(S[k].lr===6&&!S.lr75))S[k].lr=7.5;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
   if(typeof S.revert!=='boolean')S.revert=false;if(typeof S.revLock!=='boolean')S.revLock=true;
   if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
   PLAN.cur=null;PLAN.snap=null;render();});
@@ -1520,7 +1523,8 @@ window.addEventListener('resize',function(){planDraw();});
 window.__calc={getState:function(){return JSON.parse(JSON.stringify(S));},simulate:simulate,
   setPick:function(p){S.pick=Object.assign({},S.pick,p);markOpen();render();},
   counts:function(){var c={stocks:0,reits:0,open:{stocks:0,reits:0},state:dataState};U.forEach(function(u){c[u.kind]++;if(u.open)c.open[u.kind]++;});return c;}};
-['A','B'].forEach(function(k){if(!isFinite(S[k].lr))S[k].lr=6;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
+['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||(S[k].lr===6&&!S.lr75))S[k].lr=7.5;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
+S.lr75=true;   /* the long-run rate's old default (6%) became 7.5% once; a 6 typed later stays */
 if(typeof S.revert!=='boolean')S.revert=false;
 if(typeof S.revLock!=='boolean')S.revLock=true;
 if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
