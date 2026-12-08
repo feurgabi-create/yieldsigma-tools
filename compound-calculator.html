@@ -97,7 +97,9 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .big{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:12px;position:relative}
 /* percent calculator: small button in the result box, popup square */
 .trPx{margin-left:7px}.trGrid{display:grid;grid-template-columns:max-content max-content;column-gap:8px;align-items:baseline}.trGrid .wm{margin:0}
-.pctBtn{position:absolute;top:10px;right:10px;display:inline-flex;align-items:center;gap:3px;border:1px solid var(--rule);background:var(--paper,#fff);color:var(--jade);border-radius:7px;padding:3px 6px;cursor:pointer;font:700 11px var(--mono);line-height:1}
+/* percent calculator: its own small button on the tabs row, the same height as the tabs */
+.headR{display:flex;align-items:stretch;gap:8px}
+.pctBtn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--rule);background:var(--field);color:var(--jade);border-radius:8px;padding:0 11px;cursor:pointer;font:700 12.5px var(--mono);line-height:1}
 .pctBtn:hover{border-color:var(--jade)}
 .pctPop{position:absolute;z-index:90;width:300px;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 14px 34px -14px rgba(10,25,20,.45);padding:12px 14px;font:12px/1.4 var(--mono)}
 .pctPop .hd{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
@@ -205,11 +207,10 @@ tfoot td{position:sticky;bottom:0;background:var(--paper);font-weight:700;box-sh
 .src b{color:var(--jade)}.src.b b{color:var(--gold)}
 .src button{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;padding:0 3px}
 .src button:hover{color:var(--rust)}
-/* watchlist star: after the stock's name on the result card, and before the ticker box (the same star as the card and the directory) */
+/* watchlist star: after the stock's name on the result card (the same star as the card and the directory) */
 button.ysStar{border:0;background:none;color:var(--muted);cursor:pointer;font:16px/1 var(--mono);padding:0 2px}
 button.ysStar:hover,button.ysStar.on{color:var(--gold)}
 .bigcard .k .ysStar{vertical-align:-1px;margin-left:2px}
-.pick .ysStar{position:absolute;right:100%;top:6px;margin-right:4px}
 .cross{margin-top:12px;padding:10px 14px;border-left:3px solid var(--gold);background:#FBF6EC;font-size:12.5px;line-height:1.6}
 .cross b{font-weight:700}
 .cross .nmA{color:var(--jade)}.cross .nmB{color:var(--gold)}
@@ -821,7 +822,7 @@ function compSelect(side){
 function pickBox(side){
   var ph=dataState==='ok'?'Ticker or name':(dataState==='error'?'Unavailable':'Loading…');
   var pr=hasPrice(side),own=!S[side].ticker,show=pr||own;
-  return '<div class="pick'+(show?' withPrice':'')+'">'+(S[side].ticker&&!S.compare&&window.YS_WATCH?YS_WATCH.star(S[side].ticker):'')+'<input type="text" id="pick'+side+'" placeholder="'+ph+'" autocomplete="off" spellcheck="false" value="'+esc(S[side].ticker||'')+'"'+(dataState==='ok'?'':' disabled')+'>'+
+  return '<div class="pick'+(show?' withPrice':'')+'"><input type="text" id="pick'+side+'" placeholder="'+ph+'" autocomplete="off" spellcheck="false" value="'+esc(S[side].ticker||'')+'"'+(dataState==='ok'?'':' disabled')+'>'+
     (show?'<div class="unit pre price"><input type="text" inputmode="decimal" id="price'+side+'" value="'+(pr?esc(S[side].price):'')+'" placeholder="price" title="'+(own?'Your own price (no stock picked): type it after setting the starting yield':'Stock price per share')+'"><span>$</span><i class="pxStep" aria-hidden="true"><b data-step="1" data-side="'+side+'">▴</b><b data-step="-1" data-side="'+side+'">▾</b></i></div>':'')+
     '<div class="pickList'+(side==='B'?' right':'')+'" id="pickList'+side+'" hidden></div></div>';
 }
@@ -1059,9 +1060,9 @@ function render(soft){
   (cxBal||[]).concat(cxInc||[]).forEach(function(c){c.text=sideLabel(c.lead)+' ahead, yr '+c.y;});
   var h='<header class="head"><div><h2>Compound Growth Calculator</h2>'+
     '<div class="sub">Yield Sigma\u2122</div><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
-    '<div class="tabs" role="tablist"><button type="button" class="tab'+(div?' on':'')+'" data-mode="div">Dividend growth</button>'+
+    '<div class="headR"><div class="tabs" role="tablist"><button type="button" class="tab'+(div?' on':'')+'" data-mode="div">Dividend growth</button>'+
     '<button type="button" class="tab'+(!div?' on':'')+'" data-mode="fixed">Fixed return</button>'+
-    '<button type="button" class="tab" data-mode="infl">Inflation</button></div></header>';
+    '<button type="button" class="tab" data-mode="infl">Inflation</button></div><button type="button" class="pctBtn" id="pctBtn" title="Percent calculator" aria-label="Percent calculator"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="4.5" y="3.5" width="7" height="2.6" rx=".5" fill="currentColor" opacity=".35"/><circle cx="5.5" cy="9" r=".9" fill="currentColor"/><circle cx="8" cy="9" r=".9" fill="currentColor"/><circle cx="10.5" cy="9" r=".9" fill="currentColor"/><circle cx="5.5" cy="11.8" r=".9" fill="currentColor"/><circle cx="8" cy="11.8" r=".9" fill="currentColor"/><circle cx="10.5" cy="11.8" r=".9" fill="currentColor"/></svg><b>%</b></button></div></header>';
   h+='<div class="body"><div class="inputs" id="inputs">'+inputsHtml()+'</div><div class="out">';
   /* share counts: the model runs on a 100 index, so real shares = index shares x 100 / today's stock price */
   function shN(side,v){var p=S[side]&&S[side].price;return div&&p>0&&isFinite(v)?v*100/p:null;}
@@ -1070,7 +1071,7 @@ function render(soft){
     return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?esc(S[side].tname)+' ('+esc(S[side].ticker)+')'+(window.YS_WATCH?YS_WATCH.star(S[side].ticker):''):'Balance after '+row.y+' years')+((side==='A'?A:B).dep?' · <b>runs out in year '+(side==='A'?A:B).dep+'</b>':'')+'</div>'+
       '<div class="vRow"><div class="v">'+money(row.value)+'</div>'+(n!==null?'<div class="shBox" title="Shares owned at the end of year '+row.y+'"><b>'+shF(n)+'</b>shares</div>':'')+'</div><div class="r">'+(S[side].ticker&&div?'after '+row.y+' years \u00b7 ':'')+money(row.real)+' in today’s dollars</div></div>';
   }
-  h+='<div class="big" style="--n:'+(S.compare?2:1)+'">'+bigCard('A',a)+(b?bigCard('B',b):'')+'<button type="button" class="pctBtn" id="pctBtn" title="Percent calculator" aria-label="Percent calculator"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="4.5" y="3.5" width="7" height="2.6" rx=".5" fill="currentColor" opacity=".35"/><circle cx="5.5" cy="9" r=".9" fill="currentColor"/><circle cx="8" cy="9" r=".9" fill="currentColor"/><circle cx="10.5" cy="9" r=".9" fill="currentColor"/><circle cx="5.5" cy="11.8" r=".9" fill="currentColor"/><circle cx="8" cy="11.8" r=".9" fill="currentColor"/><circle cx="10.5" cy="11.8" r=".9" fill="currentColor"/></svg><b>%</b></button></div>';
+  h+='<div class="big" style="--n:'+(S.compare?2:1)+'">'+bigCard('A',a)+(b?bigCard('B',b):'')+'</div>';
   /* fixed return with "None (paid out)": the yearly amounts are payouts, not growth added to the balance */
   var PO={a:!div&&S.A.comp===0,b:!div&&!!b&&S.B.comp===0};PO.any=PO.a||PO.b;PO.all=PO.a&&(!b||PO.b);PO.mix=PO.any&&!PO.all;
   PO.word=PO.all?'Paid out':PO.mix?'Earned':'Growth';
