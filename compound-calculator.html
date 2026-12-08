@@ -6,6 +6,7 @@
 <script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
+<script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
 <style>html.ws body{background:var(--paper)!important}html.ws .stage{padding:0!important}html.ws .sheet{max-width:none!important;box-shadow:none!important;border-radius:0!important;padding:22px 26px 18px!important}html.ws .sheet{max-width:1100px!important;margin-left:auto!important;margin-right:auto!important}
@@ -204,6 +205,9 @@ tfoot td{position:sticky;bottom:0;background:var(--paper);font-weight:700;box-sh
 .src b{color:var(--jade)}.src.b b{color:var(--gold)}
 .src button{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;padding:0 3px}
 .src button:hover{color:var(--rust)}
+/* watchlist star after the stock's name: the same star as the card and the directory */
+.src button.ysStar{font-size:14px;line-height:1;padding:0 3px;vertical-align:-1px}
+.src button.ysStar:hover,.src button.ysStar.on{color:var(--gold)}
 .cross{margin-top:12px;padding:10px 14px;border-left:3px solid var(--gold);background:#FBF6EC;font-size:12.5px;line-height:1.6}
 .cross b{font-weight:700}
 .cross .nmA{color:var(--jade)}.cross .nmB{color:var(--gold)}
@@ -821,7 +825,7 @@ function pickBox(side){
 }
 function srcLine(side){
   var r=S[side];if(!r.ticker)return '';
-  return '<div class="src '+side.toLowerCase()+'"><b>'+(S.compare?side+' ':'')+'</b>'+esc(r.tname)+' ('+esc(r.ticker)+') · live data'+(r.edited?', adjusted':'')+
+  return '<div class="src '+side.toLowerCase()+'"><b>'+(S.compare?side+' ':'')+'</b>'+esc(r.tname)+' ('+esc(r.ticker)+')'+(window.YS_WATCH?YS_WATCH.star(r.ticker):'')+' · live data'+(r.edited?', adjusted':'')+
     (r.note?' · '+esc(r.note):'')+'<button type="button" data-clear="'+side+'" title="Unlink this stock (keeps the numbers)">×</button></div>';
 }
 function inputsHtml(){
@@ -1387,6 +1391,9 @@ function wire(){
       if(!inp.value.trim()&&S[side].ticker){unlink(side);return;}
       inp.value=S[side].ticker||'';
     },150);});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.src [data-star]'),function(btn){
+    btn.addEventListener('click',function(e){e.preventDefault();if(window.YS_WATCH){YS_WATCH.toggle(btn.getAttribute('data-star'));render();}});
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-clear]'),function(btn){
     btn.addEventListener('click',function(){unlink(btn.getAttribute('data-clear'));});

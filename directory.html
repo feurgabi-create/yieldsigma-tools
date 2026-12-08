@@ -143,6 +143,9 @@ table.dir .mvBtn:hover{border-color:var(--jade);color:var(--jade)}
 table.dir td.cardCol{white-space:nowrap;text-align:left}
 table.dir td.cardCol>a:first-child,table.dir td.cardCol>.lock:first-child,table.dir td.cardCol>span:first-child{display:inline-block;min-width:58px;text-align:center}
 table.dir td.cardCol .ysBell,table.dir td.cardCol .bellBtn{display:inline-block;min-width:20px}
+/* watchlist view: the calculator icon opens the compound calculator on that stock */
+table.dir .calcLk{display:inline-block;color:var(--muted);padding:0 0 0 9px;vertical-align:-2px;line-height:0}
+table.dir .calcLk:hover,table.dir .calcLk:focus-visible{color:var(--jade)}
 .wlMenu{position:absolute;z-index:70;width:280px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 16px 36px -16px rgba(10,25,20,.45);padding:8px;font-size:12px}
 .wlMenu .h{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:2px 6px 6px}
 .wlRow{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px}
@@ -613,6 +616,10 @@ function bellCheck(){var a=BELL.all(),ch=false,today=new Date().toISOString().sl
   Object.keys(a).forEach(function(t){var b=a[t],m=bellMet(bellRow(t),b);if(m===null)return;
     if(m&&!b.hit){b.hit=today;b.ack=false;ch=true;}else if(!m&&b.hit){b.hit=null;b.ack=false;ch=true;}});
   if(ch)BELL.put(a);}
+/* the calculator icon (watchlist view): a small square calculator, in the line color */
+var CALC_URL='https://tools.yieldsigma.com/compound-calculator.html?a=';
+var CALC_SVG='<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="2"/><path d="M4 4.4h6"/><circle cx="4.9" cy="7.6" r=".55" fill="currentColor" stroke="none"/><circle cx="9.1" cy="7.6" r=".55" fill="currentColor" stroke="none"/><circle cx="4.9" cy="10.1" r=".55" fill="currentColor" stroke="none"/><circle cx="9.1" cy="10.1" r=".55" fill="currentColor" stroke="none"/></svg>';
+function calcLk(t){t=String(t||'').trim().toUpperCase();return '<a class="calcLk" href="'+CALC_URL+encodeURIComponent(t)+'" target="_blank" rel="noopener" data-calc="'+esc(t)+'" title="Run in calculator" aria-label="Run '+esc(t)+' in the calculator">'+CALC_SVG+'</a>';}
 function bellSet(){var a=BELL.all();return Object.keys(a).filter(function(t){return !window.YS_WATCH||YS_WATCH.has(t);}).length;}
 function bellRinging(){var a=BELL.all();return Object.keys(a).filter(function(t){return a[t].hit&&!a[t].ack&&(!window.YS_WATCH||YS_WATCH.has(t));}).length;}
 var BELL_SVG='<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 1.8a3.9 3.9 0 0 0-3.9 3.9v2.6L2.8 10.6v.9h10.4v-.9l-1.3-2.3V5.7A3.9 3.9 0 0 0 8 1.8z" style="fill:currentColor;fill-opacity:var(--bf,0)" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.4 12.8a1.6 1.6 0 0 0 3.2 0" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>';
@@ -828,7 +835,7 @@ function render(){
     h+='<tr class="'+(r.free?'free':'')+'">'+(BELLV?'<td class="bellCol">'+bellBtn(r.ticker)+'</td>':'')+'<td class="nm nmCol">'+lk(esc(r.name))+'</td><td class="tk">'+lk(esc(r.ticker))+'<span class="nmSub">'+esc(r.name)+'</span></td>'+
       (isS?'<td class="sec">'+(r.sector||r.cat?esc(SEC_SHORT[r.sector||r.cat]||r.sector||r.cat):'–')+'</td>':'')+
       cols.map(function(k){var o=C[k][1](r);if(typeof o==='string')o={v:o};return '<td class="num '+(o.cls||'')+'"'+(o.st?' style="'+o.st+'"':'')+'>'+(o.html!==undefined?o.html:esc(o.v))+'</td>';}).join('')+
-      '<td class="cardCol">'+card+(window.YS_WATCH?YS_WATCH.star(r.ticker):'')+bellBtn(r.ticker)+
+      '<td class="cardCol">'+card+(window.YS_WATCH?YS_WATCH.star(r.ticker):'')+(STATE.watch&&!isF&&!r.etf?calcLk(r.ticker):'')+bellBtn(r.ticker)+
         (STATE.watch&&window.YS_WATCH&&YS_WATCH.lists&&YS_WATCH.lists().length>1?'<button type="button" class="mvBtn" data-mv="'+esc(String(r.ticker||'').trim().toUpperCase())+'" title="Move to another list">Move to ▾</button>':'')+'</td></tr>';
   });
   h+='</tbody>';
@@ -1030,6 +1037,7 @@ setInterval(load,15*60*1000);
   var on=false;try{var q=new URLSearchParams(location.search);on=q.get('embed')==='1'||q.get('ws')==='1';}catch(e){}
   if(!on)return;
   document.addEventListener('click',function(e){
+    var c=e.target.closest&&e.target.closest('a[data-calc]');if(c){e.preventDefault();window.parent.postMessage({ysPick:c.getAttribute('data-calc')},'*');return;}
     var a=e.target.closest&&e.target.closest('a[href*="ticker="]');if(!a)return;
     var m=a.getAttribute('href').match(/[?&]ticker=([^&#]+)/);if(!m)return;
     e.preventDefault();
