@@ -211,6 +211,8 @@ tfoot td{position:sticky;bottom:0;background:var(--paper);font-weight:700;box-sh
 button.ysStar{border:0;background:none;color:var(--muted);cursor:pointer;font:16px/1 var(--mono);padding:0 2px}
 button.ysStar:hover,button.ysStar.on{color:var(--gold)}
 .bigcard .k .ysStar{vertical-align:-1px;margin-left:2px}
+.wlLink,.wlLink:visited{color:var(--jade);text-decoration:underline dotted;text-underline-offset:3px}
+.wlLink:hover{text-decoration-style:solid}
 .cross{margin-top:12px;padding:10px 14px;border-left:3px solid var(--gold);background:#FBF6EC;font-size:12.5px;line-height:1.6}
 .cross b{font-weight:700}
 .cross .nmA{color:var(--jade)}.cross .nmB{color:var(--gold)}
@@ -927,6 +929,12 @@ function growthChart(A,B,cx){
 }
 /* Now on the yearly-bars chart: a year of dividends on the starting amount at today's yield (dividend growth tab only) */
 function nowFlow(R,side){if(S.mode!=='div'||!R||!R[0])return 0;var y=S[side]&&S[side].yield;return isFinite(y)&&y>0?R[0].value*y/100:0;}
+/* the stock's name on the result card: plain while unstarred; once on the watchlist, a link that opens the directory
+   on the watchlist (inside the workspace it stays plain, so clicks stay in the workspace) */
+var WL_URL='https://tools.yieldsigma.com/directory.html?view=watch';
+function wlName(side){var nm=esc(S[side].tname)+' ('+esc(S[side].ticker)+')';
+  if(!window.YS_WATCH||!YS_WATCH.has(S[side].ticker)||document.documentElement.classList.contains('ws'))return nm;
+  return '<a class="wlLink" href="'+WL_URL+'" target="_blank" rel="noopener" title="Open your watchlist">'+nm+'</a>';}
 function flowChart(A,B,cx){
   var Y=Math.max(A.length,B?B.length:0)-1,n0A=nowFlow(A,'A'),n0B=B?nowFlow(B,'B'):0,vals=A.slice(1).map(function(r){return r.flow;}).concat(B?B.slice(1).map(function(r){return r.flow;}):[],[n0A,n0B]);
   /* One bar per year; with a comparison, A and B stand side by side in each year. */
@@ -1075,7 +1083,7 @@ function render(soft){
   function shN(side,v){var p=S[side]&&S[side].price;return div&&p>0&&isFinite(v)?v*100/p:null;}
   function shF(n){return n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});}
   function bigCard(side,row){var n=shN(side,row.sh);
-    return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?esc(S[side].tname)+' ('+esc(S[side].ticker)+')'+(window.YS_WATCH?YS_WATCH.star(S[side].ticker):''):'Balance after '+row.y+' years')+((side==='A'?A:B).dep?' · <b>runs out in year '+(side==='A'?A:B).dep+'</b>':'')+'</div>'+
+    return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?wlName(side)+(window.YS_WATCH?YS_WATCH.star(S[side].ticker):''):'Balance after '+row.y+' years')+((side==='A'?A:B).dep?' · <b>runs out in year '+(side==='A'?A:B).dep+'</b>':'')+'</div>'+
       '<div class="vRow"><div class="v">'+money(row.value)+'</div>'+(n!==null?'<div class="shBox" title="Shares owned at the end of year '+row.y+'"><b>'+shF(n)+'</b>shares</div>':'')+'</div><div class="r">'+(S[side].ticker&&div?'after '+row.y+' years \u00b7 ':'')+money(row.real)+' in today’s dollars</div></div>';
   }
   h+='<div class="big" style="--n:'+(S.compare?2:1)+'">'+bigCard('A',a)+(b?bigCard('B',b):'')+'</div>';

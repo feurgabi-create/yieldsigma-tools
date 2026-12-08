@@ -595,7 +595,7 @@ function loadEtfRows(){
     .then(function(rows){etfBusy=false;ETFROWS=rows.filter(Boolean);bellCheck();render();},function(){etfBusy=false;});
 }
 function etfUrl(t){return 'https://tools.yieldsigma.com/etf.html?e='+encodeURIComponent(t);}
-var STATE={kind:'stocks',sort:'name',dir:1,q:'',long25:false,set:'valuation',zone:'all',sector:'',watch:/[?&]w=/.test(location.search),pre:false,edit:null};
+var STATE={kind:'stocks',sort:'name',dir:1,q:'',long25:false,set:'valuation',zone:'all',sector:'',watch:/[?&](w=|view=watch)/.test(location.search),pre:false,edit:null};
 /* My presets (watchlist view): purchase stock price and purchase month per name, saved in this browser only
    (never in the shared list link). {TICKER:{p:80.5,d:'2023-05'}} */
 var PRE=(function(){var K='ysPresets',mem={};
