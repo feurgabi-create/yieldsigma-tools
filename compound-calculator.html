@@ -896,7 +896,9 @@ function axes(max,Y){
   }
   return s;
 }
-function xAt(yr,Y){return PL+(W-PL-PR)*yr/Y;}
+/* BAND: the yearly-bars chart puts Now and every year in an equal slot, the bar and its label centered in it */
+var BAND=false;
+function xAt(yr,Y){return BAND?PL+(W-PL-PR)*(yr+0.5)/(Y+1):PL+(W-PL-PR)*yr/Y;}
 function yAt(v,max){return PT+(H-PT-PB)*(1-v/max);}
 function crossMark(cs,Y){
   return (cs||[]).map(function(c,i){return crossMark1(c,Y,c.text,i);}).join('');
@@ -923,22 +925,26 @@ function growthChart(A,B,cx){
     '<line id="gCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
     '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="gHit"/></svg>';
 }
+/* Now on the yearly-bars chart: a year of dividends on the starting amount at today's yield (dividend growth tab only) */
+function nowFlow(R,side){if(S.mode!=='div'||!R||!R[0])return 0;var y=S[side]&&S[side].yield;return isFinite(y)&&y>0?R[0].value*y/100:0;}
 function flowChart(A,B,cx){
-  var Y=Math.max(A.length,B?B.length:0)-1,vals=A.slice(1).map(function(r){return r.flow;}).concat(B?B.slice(1).map(function(r){return r.flow;}):[]);
+  var Y=Math.max(A.length,B?B.length:0)-1,n0A=nowFlow(A,'A'),n0B=B?nowFlow(B,'B'):0,vals=A.slice(1).map(function(r){return r.flow;}).concat(B?B.slice(1).map(function(r){return r.flow;}):[],[n0A,n0B]);
   /* One bar per year; with a comparison, A and B stand side by side in each year. */
-  var max=niceMax(Math.max.apply(null,vals.concat([1]))),slot=(W-PL-PR)/Y,bars='',line='';
+  BAND=true;
+  var max=niceMax(Math.max.apply(null,vals.concat([1]))),slot=(W-PL-PR)/(Y+1),bars='',line='';
   var bw=Math.min(B?Math.max(1.5,slot*0.36):Math.max(2,slot*0.62),B?22:40);
   function bar(x,v,color){var y=yAt(Math.max(0,v),max);return '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(yAt(0,max)-y).toFixed(1)+'" rx="1.5" fill="'+color+'" opacity=".85"/>';}
-  for(var yy=1;yy<=Y;yy++){var ra=A[yy],rb=B?B[yy]:null,x=Math.min(xAt(yy,Y),W-PR-(B?bw+0.5:bw/2));
-    if(B){if(ra)bars+=bar(x-bw-0.5,ra.flow,'var(--jade)');if(rb)bars+=bar(x+0.5,rb.flow,'var(--gold)');}
-    else bars+=bar(x-bw/2,ra.flow,'var(--jade)');}
+  for(var yy=0;yy<=Y;yy++){var ra=A[yy],rb=B?B[yy]:null,x=xAt(yy,Y),fa=yy?(ra&&ra.flow):n0A,fb=yy?(rb&&rb.flow):n0B;
+    if(B){if(ra&&fa>0)bars+=bar(x-bw-0.5,fa,'var(--jade)');if(rb&&fb>0)bars+=bar(x+0.5,fb,'var(--gold)');}
+    else if(ra&&fa>0)bars+=bar(x-bw/2,fa,'var(--jade)');}
   /* withdrawal mode: the monthly withdrawal written above the bars at year 1 and every 5th year */
   var lab='';A.slice(1).forEach(function(r,i){if(!(r.wy>0)||!(!(A[i].wy>0)||r.y%5===0))return;   /* first withdrawal year, then every 5th */
     var top=Math.max(B&&B[r.y]?Math.max(r.flow,B[r.y].flow):r.flow,0),y=Math.max(PT+9,yAt(top,max)-5);
     lab+='<text x="'+xAt(r.y,Y).toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" font-family="var(--mono)">'+money(r.wy/12)+'/mo</text>';});
-  return '<svg viewBox="0 0 '+W+' '+H+'" id="fChart" role="img" aria-label="Per-year amounts">'+axes(max,Y)+bars+setMarks(A,Y)+lab+crossMark(cx,Y)+
+  var out='<svg viewBox="0 0 '+W+' '+H+'" id="fChart" data-band="1" role="img" aria-label="Per-year amounts">'+axes(max,Y)+bars+setMarks(A,Y)+lab+crossMark(cx,Y)+
     '<line id="fCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
     '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="fHit"/></svg>';
+  BAND=false;return out;
 }
 /* Flip side of the dividend chart: the assumptions by year, all in % on one axis.
    Bars: div growth. Solid line: the dividend yield. Dotted: the target yield. Dashed line with dots: stock-price growth. */
@@ -1021,8 +1027,9 @@ function wireHover(svgId,crossId,tipId,A,B,fmt){
   if(!svg)return;var Y=Math.max(A.length,B?B.length:0)-1,pr=+svg.getAttribute('data-pr')||PR;
   function move(ev){
     var r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)/r.width*W;
-    var yr=Math.max(0,Math.min(Y,Math.round((sx-PL)/(W-PL-pr)*Y)));
-    var x=PL+(W-PL-pr)*yr/Y;cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('opacity','.35');
+    var band=svg.getAttribute('data-band')==='1';
+    var yr=band?Math.max(0,Math.min(Y,Math.floor((sx-PL)/(W-PL-pr)*(Y+1)))):Math.max(0,Math.min(Y,Math.round((sx-PL)/(W-PL-pr)*Y)));
+    var x=band?PL+(W-PL-pr)*(yr+0.5)/(Y+1):PL+(W-PL-pr)*yr/Y;cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('opacity','.35');
     var ra=A[yr],rb=B?B[yr]:null;TIPSIDE=ra?'A':'B';
     tip.innerHTML=ra&&rb?fmt(ra,rb):'<span class="tipOnly">'+(ra?'A':'B')+' only</span><br>'+fmt(ra||rb,null);tip.style.opacity=1;
     var px=x/W*r.width,tw=tip.offsetWidth;tip.style.left=(px>r.width/2?px-tw-12:px+12)+'px';tip.style.top='4px';
@@ -1224,7 +1231,8 @@ function render(soft){
       var when=r.y?'Year '+r.y:'Now';
       if(!rb)return '<b>'+when+'</b>'+one(r,TIPSIDE);
       return '<b>'+when+'</b><div style="display:flex;gap:16px"><div style="color:'+TIP_A+'"><b>'+esc(sideLabel('A'))+'</b>'+one(r,'A')+'</div><div style="color:'+TIP_B+'"><b>'+esc(sideLabel('B'))+'</b>'+one(rb,'B')+'</div></div>';}
-    if(!r.y)return '<b>Now</b>';
+    if(!r.y){if(!div||PAY)return '<b>Now</b>';var na=nowFlow(A,'A'),nb=B?nowFlow(B,'B'):0;
+      return '<b>Now</b><br>'+(B?'<span style="color:'+TIP_A+'">'+esc(sideLabel('A'))+' '+money(na)+'</span><br><span style="color:'+TIP_B+'">'+esc(sideLabel('B'))+' '+money(nb)+'</span>':money(na))+'<br><small>a year at today\u2019s yield</small>';}
     if(PAY){var gl=div?'Dividends':'Growth';
       /* that year's growth (or dividends) as a % of the balance at the start of the year */
       var gp=function(R,row){var p=R[R.indexOf(row)-1];return p&&p.value>0?pct(row.flow/p.value*100,2):'–';};
