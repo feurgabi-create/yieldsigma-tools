@@ -205,9 +205,11 @@ tfoot td{position:sticky;bottom:0;background:var(--paper);font-weight:700;box-sh
 .src b{color:var(--jade)}.src.b b{color:var(--gold)}
 .src button{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;padding:0 3px}
 .src button:hover{color:var(--rust)}
-/* watchlist star after the stock's name: the same star as the card and the directory */
-.src button.ysStar{font-size:14px;line-height:1;padding:0 3px;vertical-align:-1px}
-.src button.ysStar:hover,.src button.ysStar.on{color:var(--gold)}
+/* watchlist star: after the stock's name on the result card, and before the ticker box (the same star as the card and the directory) */
+button.ysStar{border:0;background:none;color:var(--muted);cursor:pointer;font:16px/1 var(--mono);padding:0 2px}
+button.ysStar:hover,button.ysStar.on{color:var(--gold)}
+.bigcard .k .ysStar{vertical-align:-1px;margin-left:2px}
+.pick .ysStar{position:absolute;right:100%;top:6px;margin-right:4px}
 .cross{margin-top:12px;padding:10px 14px;border-left:3px solid var(--gold);background:#FBF6EC;font-size:12.5px;line-height:1.6}
 .cross b{font-weight:700}
 .cross .nmA{color:var(--jade)}.cross .nmB{color:var(--gold)}
@@ -819,13 +821,13 @@ function compSelect(side){
 function pickBox(side){
   var ph=dataState==='ok'?'Ticker or name':(dataState==='error'?'Unavailable':'Loading…');
   var pr=hasPrice(side),own=!S[side].ticker,show=pr||own;
-  return '<div class="pick'+(show?' withPrice':'')+'"><input type="text" id="pick'+side+'" placeholder="'+ph+'" autocomplete="off" spellcheck="false" value="'+esc(S[side].ticker||'')+'"'+(dataState==='ok'?'':' disabled')+'>'+
+  return '<div class="pick'+(show?' withPrice':'')+'">'+(S[side].ticker&&!S.compare&&window.YS_WATCH?YS_WATCH.star(S[side].ticker):'')+'<input type="text" id="pick'+side+'" placeholder="'+ph+'" autocomplete="off" spellcheck="false" value="'+esc(S[side].ticker||'')+'"'+(dataState==='ok'?'':' disabled')+'>'+
     (show?'<div class="unit pre price"><input type="text" inputmode="decimal" id="price'+side+'" value="'+(pr?esc(S[side].price):'')+'" placeholder="price" title="'+(own?'Your own price (no stock picked): type it after setting the starting yield':'Stock price per share')+'"><span>$</span><i class="pxStep" aria-hidden="true"><b data-step="1" data-side="'+side+'">▴</b><b data-step="-1" data-side="'+side+'">▾</b></i></div>':'')+
     '<div class="pickList'+(side==='B'?' right':'')+'" id="pickList'+side+'" hidden></div></div>';
 }
 function srcLine(side){
   var r=S[side];if(!r.ticker)return '';
-  return '<div class="src '+side.toLowerCase()+'"><b>'+(S.compare?side+' ':'')+'</b>'+esc(r.tname)+' ('+esc(r.ticker)+')'+(window.YS_WATCH?YS_WATCH.star(r.ticker):'')+' · live data'+(r.edited?', adjusted':'')+
+  return '<div class="src '+side.toLowerCase()+'"><b>'+(S.compare?side+' ':'')+'</b>'+esc(r.tname)+' ('+esc(r.ticker)+') · live data'+(r.edited?', adjusted':'')+
     (r.note?' · '+esc(r.note):'')+'<button type="button" data-clear="'+side+'" title="Unlink this stock (keeps the numbers)">×</button></div>';
 }
 function inputsHtml(){
@@ -1065,7 +1067,7 @@ function render(soft){
   function shN(side,v){var p=S[side]&&S[side].price;return div&&p>0&&isFinite(v)?v*100/p:null;}
   function shF(n){return n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});}
   function bigCard(side,row){var n=shN(side,row.sh);
-    return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?esc(S[side].tname)+' ('+esc(S[side].ticker)+')':'Balance after '+row.y+' years')+((side==='A'?A:B).dep?' · <b>runs out in year '+(side==='A'?A:B).dep+'</b>':'')+'</div>'+
+    return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?esc(S[side].tname)+' ('+esc(S[side].ticker)+')'+(window.YS_WATCH?YS_WATCH.star(S[side].ticker):''):'Balance after '+row.y+' years')+((side==='A'?A:B).dep?' · <b>runs out in year '+(side==='A'?A:B).dep+'</b>':'')+'</div>'+
       '<div class="vRow"><div class="v">'+money(row.value)+'</div>'+(n!==null?'<div class="shBox" title="Shares owned at the end of year '+row.y+'"><b>'+shF(n)+'</b>shares</div>':'')+'</div><div class="r">'+(S[side].ticker&&div?'after '+row.y+' years \u00b7 ':'')+money(row.real)+' in today’s dollars</div></div>';
   }
   h+='<div class="big" style="--n:'+(S.compare?2:1)+'">'+bigCard('A',a)+(b?bigCard('B',b):'')+'<button type="button" class="pctBtn" id="pctBtn" title="Percent calculator" aria-label="Percent calculator"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="4.5" y="3.5" width="7" height="2.6" rx=".5" fill="currentColor" opacity=".35"/><circle cx="5.5" cy="9" r=".9" fill="currentColor"/><circle cx="8" cy="9" r=".9" fill="currentColor"/><circle cx="10.5" cy="9" r=".9" fill="currentColor"/><circle cx="5.5" cy="11.8" r=".9" fill="currentColor"/><circle cx="8" cy="11.8" r=".9" fill="currentColor"/><circle cx="10.5" cy="11.8" r=".9" fill="currentColor"/></svg><b>%</b></button></div>';
@@ -1288,6 +1290,8 @@ function renderInfl(soft){
   }
   wireHover('gChart','gCross','gTip',rows,null,function(r){return '<b>'+(r.y?'Year '+r.y:'Now')+'</b><br>Nominal cost '+money(r.cost)+'<br>Real value '+money(r.real)+(r.y?'<br>Inflation +'+pct(r.cum,1):'');});
 }
+/* watchlist stars (result card and ticker box): one listener for the page, so stars drawn by a soft redraw work too */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#calc [data-star]');if(!b||!window.YS_WATCH)return;e.preventDefault();YS_WATCH.toggle(b.getAttribute('data-star'));render();});
 function wire(){
   var lky=document.getElementById('lockYears');if(lky)lky.addEventListener('click',function(){if(S.B.years==null)S.B.years=S.years;else delete S.B.years;render();});
   var lkb=document.getElementById('lockStart');if(lkb)lkb.addEventListener('click',function(){if(S.B.start==null)S.B.start=S.start;else delete S.B.start;render();});
@@ -1391,9 +1395,6 @@ function wire(){
       if(!inp.value.trim()&&S[side].ticker){unlink(side);return;}
       inp.value=S[side].ticker||'';
     },150);});
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.src [data-star]'),function(btn){
-    btn.addEventListener('click',function(e){e.preventDefault();if(window.YS_WATCH){YS_WATCH.toggle(btn.getAttribute('data-star'));render();}});
   });
   Array.prototype.forEach.call(document.querySelectorAll('[data-clear]'),function(btn){
     btn.addEventListener('click',function(){unlink(btn.getAttribute('data-clear'));});
