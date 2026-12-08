@@ -322,6 +322,10 @@ html.ysOvOpen,html.ysOvOpen body{overflow:hidden}
 .chip{font-size:12px;padding:5px 10px;border-radius:20px;border:1px solid var(--c-rule);color:var(--c-muted)}
 .chip.warn{border-color:var(--c-rust);color:var(--c-rust);background:var(--c-rust-soft)}
 .chip.good{border-color:var(--c-jade);color:var(--c-jade);background:var(--c-jade-soft)}
+.chip.yldChip{font-family:inherit;font-weight:800;font-size:13px;line-height:inherit;border-width:1.5px;cursor:pointer;background:var(--c-paper)}
+.chip.yldChip.good{background:var(--c-jade-soft)}
+.chip.yldChip:hover,.chip.yldChip:focus-visible{border-color:var(--c-jade);color:var(--c-jade)}
+.chip.yldChip.warn:hover,.chip.yldChip.warn:focus-visible{border-color:var(--c-rust);color:var(--c-rust)}
 .chip.calcChip{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;text-decoration:none}
 html.tiles .chip.calcChip{display:none}
 .chip.calcChip:hover,.chip.calcChip:focus-visible{border-color:var(--c-jade);color:var(--c-jade)}
@@ -1675,6 +1679,10 @@ function parseDirection(raw){
 function buildCard(rec,a){
   var T=curTheme;
   var chips=[];
+  /* dividend yield pill, first: today's yield beside its 10-year average (the basis of the card), colored by zone;
+     a click opens Dividend and sigma detail */
+  if(rec.yield!==null&&rec.avg10y!==null){var zs=a.sigma!==null?a.sigma:a.sigmaComputed,zc=zs===null||Math.abs(zs)<1?'':zs>0?' good':' warn';
+    chips.push('<button type="button" class="chip yldChip'+zc+'" id="yldChip" title="Dividend and sigma detail">Yield '+fmtPct(rec.yield)+' \u00b7 10y avg '+fmtPct(rec.avg10y)+'</button>');}
   if(rec.pe!==null)chips.push('<span class="chip pe">P/E '+fmtNum(rec.pe,1)+'</span>');
   if(rec.pAffo!==null)chips.push('<span class="chip pe">P/AFFO '+fmtNum(rec.pAffo,1)+'</span>');
   if(rec.ma200diff!==null){
@@ -1796,7 +1804,7 @@ function buildCard(rec,a){
     return '<div class="stat"><span class="l">'+esc(p[0])+'</span><span class="v">'+esc(p[1])+'</span></div>';
   }
   if(divStats.length||histStats.length){
-    h+='<details class="sec"><summary><h3>Dividend and sigma detail</h3></summary><div class="grid2">'+
+    h+='<details class="sec" id="secDiv"><summary><h3>Dividend and sigma detail</h3></summary><div class="grid2">'+
       '<div>'+csRow(rec)+divStats.map(statRow).join('')+'</div>'+
       '<div>'+histStats.map(statRow).join('')+ysNoteHtml(ysNote(rec))+'</div>'+
     '</div>'+
@@ -3304,6 +3312,10 @@ window.__card={refresh:refreshLiveData,SCHEMA_STOCKS:SCHEMA_STOCKS,SCHEMA_REITS:
 })();
 </script>
 <script>
+/* the dividend yield pill: open Dividend and sigma detail and scroll to it */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#yldChip');if(!b)return;e.preventDefault();
+  var d=document.getElementById('secDiv');if(!d)return;if(!d.open){d.open=true;if(window.ysDetSync)ysDetSync();}
+  setTimeout(function(){d.scrollIntoView({behavior:'smooth',block:'start'});},40);});
 /* "Open detailed view": opens all sections at once (or closes all when all are open); each section still opens/closes on its own */
 window.ysDetSync=function(){var b=document.querySelector('.detToggle');if(!b)return;var ds=document.querySelectorAll('details.sec');var all=ds.length>0;
   Array.prototype.forEach.call(ds,function(d){if(!d.open)all=false;});
