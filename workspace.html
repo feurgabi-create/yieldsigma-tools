@@ -176,7 +176,9 @@ if(q&&[...q.keys()].length){
   if(IDS.indexOf(S.max)<0)S.max='';
   if(HM.indexOf(S.hm)<0)S.hm='stocks';
 })();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+/* a guided link (?g=1, e.g. the card's calculator pill) shows its own layout without overwriting the visitor's saved one */
+var GUIDED=false;try{GUIDED=new URLSearchParams(location.search).get('g')==='1';}catch(e){}
+function save(){if(GUIDED)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 
 var desk=document.getElementById('desk'),picks=document.getElementById('picks'),EL={},FR={},emptyEl=null;
 function header(id){

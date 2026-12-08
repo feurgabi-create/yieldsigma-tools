@@ -1701,8 +1701,8 @@ function buildCard(rec,a){
       // in a mismatched format.
     }
   }
-  /* calculator pill (icon only): opens the full compound calculator on this stock */
-  if(rec.ticker)chips.push('<a class="chip calcChip" href="https://tools.yieldsigma.com/compound-calculator.html?a='+encodeURIComponent(String(rec.ticker).trim().toUpperCase())+'" target="_blank" rel="noopener" title="Run '+esc(rec.ticker)+' in the compound calculator" aria-label="Run '+esc(rec.ticker)+' in the compound calculator"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="2"/><path d="M4 4.4h6"/><circle cx="4.9" cy="7.6" r=".55" fill="currentColor" stroke="none"/><circle cx="9.1" cy="7.6" r=".55" fill="currentColor" stroke="none"/><circle cx="4.9" cy="10.1" r=".55" fill="currentColor" stroke="none"/><circle cx="9.1" cy="10.1" r=".55" fill="currentColor" stroke="none"/></svg></a>');
+  /* calculator pill (icon only): opens the workspace with this card on the left and the compound calculator on the right */
+  if(rec.ticker)chips.push('<a class="chip calcChip" href="https://tools.yieldsigma.com/workspace.html?g=1&t='+encodeURIComponent(String(rec.ticker).trim().toUpperCase())+'&on=card.calc&card=0_0_50_100&calc=50_0_50_100" target="_blank" rel="noopener" title="Card and calculator side by side" aria-label="Open '+esc(rec.ticker)+' with the compound calculator, side by side"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="1.6" y="1.6" width="10.8" height="10.8" rx="2.2"/><path d="M4.2 4.6h5.6" stroke-width="2" stroke-linecap="round"/><circle cx="5" cy="7.8" r=".95" fill="currentColor" stroke="none"/><circle cx="9" cy="7.8" r=".95" fill="currentColor" stroke="none"/><circle cx="5" cy="10.2" r=".95" fill="currentColor" stroke="none"/><circle cx="9" cy="10.2" r=".95" fill="currentColor" stroke="none"/></svg></a>');
 
   var tickAcc=a.rich?T.rust:T.jade;
   var tickHtml;
