@@ -326,7 +326,7 @@ html.ysOvOpen,html.ysOvOpen body{overflow:hidden}
 .chip.yldChip.good{background:var(--c-jade-soft)}
 .chip.yldChip:hover,.chip.yldChip:focus-visible{border-color:var(--c-jade);color:var(--c-jade)}
 .chip.yldChip.warn:hover,.chip.yldChip.warn:focus-visible{border-color:var(--c-rust);color:var(--c-rust)}
-.chip.calcChip{display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;text-decoration:none;color:var(--c-ink)}
+.chip.calcChip{display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;text-decoration:none;color:var(--c-muted)}
 html.tiles .chip.calcChip,html.ws .chip.calcChip{display:none}
 .chip.calcChip:hover,.chip.calcChip:focus-visible{color:var(--c-jade)}
 .chip.pe{border:1.5px solid var(--c-gold);color:var(--c-gold);background:color-mix(in srgb, var(--c-gold) 14%, var(--c-paper));font-weight:800;font-size:13px}
@@ -1694,7 +1694,7 @@ function buildCard(rec,a){
     var d=parseDirection(rec.direction);
     if(d){
       var magTxt=d.mag!==null?trimZ(Math.abs(d.mag).toFixed(3)):'';
-      chips.push('<span class="chip '+(d.up?'signal-up':'signal-down')+'"><span class="sigmaSym">\u03c3</span> Trend, 30 days '+(d.up?'\u2191':'\u2193')+' '+magTxt+'</span>');
+      chips.push('<span class="chip '+(d.up?'signal-up':'signal-down')+'" title="\u03c3 trend, 30 days"><span class="sigmaSym">\u03c3</span> Trend '+(d.up?'\u2191':'\u2193')+' '+magTxt+'</span>');
     }else{
       // No arrow glyph and no parseable number \u2014 genuinely nothing to
       // show direction-wise, so skip the chip rather than dumping raw text
