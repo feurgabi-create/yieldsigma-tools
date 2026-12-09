@@ -222,6 +222,8 @@ button.ysStar:hover,button.ysStar.on{color:var(--gold)}
 /* price sits right after the $ sign; the arrows keep the space on the right */
 .pick.withPrice .price input{width:100%;padding:7px 1px 7px 13px;border:1px solid var(--rule);border-radius:7px;background:var(--field);font:600 11px var(--mono);color:var(--ink);text-align:left}
 .pick.withPrice .price span{left:5px}
+.tgtFld{flex:1 1 auto;min-width:0;padding:7px 22px 7px 8px;border:1px solid var(--rule);border-radius:7px;background:var(--panel);font:600 13px var(--mono);color:var(--ink);text-align:right;white-space:nowrap;cursor:help}
+.tgtFld.none{color:var(--muted);cursor:default;font-weight:500}
 .tgtPx{border:1px dashed var(--rule);border-radius:7px;padding:5px 7px;white-space:nowrap;font-family:var(--mono);line-height:1.25;display:flex;flex-direction:column;align-items:flex-end;margin-right:0}
 .tgtPx b{font-size:13px;color:var(--ink)}
 .tgtPx small{font-size:10px;color:var(--muted)}
@@ -797,12 +799,13 @@ function tgtPx(side){var r=S[side];if(!S.revert||!hasPrice(side)||!(r.ty>0))retu
   var ry=Math.max(1,Math.round(isFinite(r.ry)?r.ry:4)),pg=isFinite(r.pg)?r.pg:0;
   return {now:r.div/(r.ty/100),end:r.price*Math.pow(1+pg/100,ry)*(r.yield/r.ty),ry:ry,price:r.price};}
 function tgtCell(side){var t=tgtPx(side);
-  if(!t)return '<div class="tgtPx none" title="Needs a stock picked, or your own price typed">–</div>';
-  var ch=(t.end/t.price-1)*100;
-  return '<div class="tgtPx" title="Price at the target yield when it is reached (year '+t.ry+'), and today">'+
-    '<b>$'+t.end.toFixed(2)+'</b><small>yr '+t.ry+' · '+(ch>=0?'+':'−')+Math.abs(ch).toFixed(0)+'%</small><small>now $'+t.now.toFixed(2)+'</small></div>';}
+  if(!t)return '<div class="unit post"><div class="tgtFld none" title="Needs a stock picked, or your own price typed">–</div><span></span></div>';
+  var ch=(t.end/t.price-1)*100,r=S[side];
+  var tip='Stock price when the yield reaches '+r.ty+'% in year '+t.ry+': '+(ch>=0?'+':'−')+Math.abs(ch).toFixed(0)+'% from today\u2019s $'+t.price.toFixed(2)+'. At a '+r.ty+'% yield today, the stock price would be $'+t.now.toFixed(2)+'.';
+  return '<div class="unit post"><div class="tgtFld" title="'+esc(tip)+'">$'+t.end.toFixed(2)+'</div><span>yr '+t.ry+'</span></div>';}
 function tgtRow(){if(!(hasPrice('A')||(S.compare&&hasPrice('B'))))return '';
-  var lab='<label>Price at target<small class="wm">when yield hits target</small></label>';
+  var tA=S.compare?null:tgtPx('A'),chA=tA?(tA.end/tA.price-1)*100:null;
+  var lab='<label>Price at target<small class="wm">when yield hits target'+(chA!==null?' · '+(chA>=0?'+':'−')+Math.abs(chA).toFixed(0)+'%':'')+'</small></label>';
   return S.compare?'<div class="f two sub">'+lab+tgtCell('A')+tgtCell('B')+'</div>':'<div class="f sub">'+lab+tgtCell('A')+'</div>';}
 /* "set by div reversion" is kept per side (older saves had one switch for both) */
 function lockOf(side){var v=S[side].revLock;return typeof v==='boolean'?v:S.revLock!==false;}
