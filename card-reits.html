@@ -1294,7 +1294,7 @@ function ysPollHTML(t){
     '<div class="ysQ ysQ1"'+(voted?' hidden':'')+'><span class="ysQt">Do you own '+esc(t)+'?</span><span class="ysBtns"><button type="button" data-yown="Y">Yes</button><button type="button" data-yown="N">No</button></span></div>'+
     '<div class="ysQ ysQ2" hidden><span class="ysQt">Would you buy '+esc(t)+' at these levels?</span><span class="ysBtns"><button type="button" data-yv="Buy">Buy</button><button type="button" data-yv="Hold">Hold</button><button type="button" data-yv="Sell">Sell</button></span></div>'+
     '<div class="ysRes"'+(voted?'':' hidden')+'>'+(voted?'Loading community results\u2026':'')+'</div>'+
-    '<div class="ysNote">User poll, not investment advice.</div></div>';
+    '<div class="ysNote">Member poll, not investment advice.</div></div>';
 }
 function ysPollShow(t,txt){
   var rs=document.querySelectorAll('.ysPoll[data-t="'+t+'"] .ysRes');
