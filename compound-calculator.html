@@ -801,7 +801,7 @@ function tgtCell(side){var t=tgtPx(side);
   return '<div class="tgtPx" title="Price at the target yield when it is reached (year '+t.ry+'), and today">'+
     '<b>$'+t.end.toFixed(2)+'</b><small>yr '+t.ry+' · '+(ch>=0?'+':'−')+Math.abs(ch).toFixed(0)+'%</small><small>now $'+t.now.toFixed(2)+'</small></div>';}
 function tgtRow(){if(!(hasPrice('A')||(S.compare&&hasPrice('B'))))return '';
-  var lab='<label>Price at target<small class="wm">price growth as set up</small></label>';
+  var lab='<label>Price at target<small class="wm">when yield hits target</small></label>';
   return S.compare?'<div class="f two sub">'+lab+tgtCell('A')+tgtCell('B')+'</div>':'<div class="f sub">'+lab+tgtCell('A')+'</div>';}
 /* "set by div reversion" is kept per side (older saves had one switch for both) */
 function lockOf(side){var v=S[side].revLock;return typeof v==='boolean'?v:S.revLock!==false;}
