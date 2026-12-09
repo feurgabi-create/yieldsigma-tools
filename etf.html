@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <!-- Google Analytics (same property as yieldsigma.com); only on a page opened on its own -->
 <script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
+<script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
@@ -40,6 +41,7 @@ a{color:var(--jade)}
   box-shadow:0 1px 0 rgba(0,0,0,.04),0 18px 50px -18px rgba(10,25,20,.28)}
 .ysThemeAnchor{position:relative;height:0;margin:0 auto;max-width:1100px;z-index:5}
 .ysThemeAnchor .ysThemeBtn{position:absolute;top:12px;right:12px}
+html.ws body{background:var(--paper)!important}html.ws .stage{padding:0!important}html.ws .sheet{max-width:1100px;box-shadow:none!important;padding:22px 26px 18px!important}html.ws .ysThemeBtn{display:none}
 .ysThemeBtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;border:1px solid var(--rule);border-radius:20px;background:transparent;color:var(--muted);cursor:pointer;padding:0}
 .ysThemeBtn:hover{color:var(--jade);border-color:var(--jade)}
 .ysThemeBtn .sun{display:none}.ysThemeBtn[aria-pressed="true"] .sun{display:block}.ysThemeBtn[aria-pressed="true"] .moon{display:none}

@@ -112,7 +112,7 @@ body.moving{user-select:none}
 (function(){
 var BASE='https://tools.yieldsigma.com/';
 try{if(location.hostname==='tools.yieldsigma.com')BASE='';}catch(e){}
-var IDS=['card','history','calc','heat','macro','dir'];
+var IDS=['card','history','calc','heat','macro','dir','etf'];
 var TOOLS={
   card:{title:'Sigma card',btn:'Card',src:function(t){return BASE+'card.html?ws=1'+(t?'&ticker='+encodeURIComponent(t):'');}},
   history:{title:'History',btn:'History',src:function(t){return BASE+'yield-sigma-history.html?ws=1'+(t?'&t='+encodeURIComponent(t):'');}},
@@ -122,7 +122,8 @@ var TOOLS={
     if(hm==='sector')return BASE+'heat-map-stocks.html?ws=1&embed=1&view=sector';
     return BASE+'heat-map-stocks.html?ws=1&embed=1';}},
   macro:{title:'Macro',btn:'Macro',src:function(){return BASE+'card-macro.html?ws=1&embed=1';}},
-  dir:{title:'Directory',btn:'Directory',src:function(){return BASE+'directory.html?ws=1&embed=1'+(window.DIRQ||'');}}
+  dir:{title:'Directory',btn:'Directory',src:function(){return BASE+'directory.html?ws=1&embed=1'+(window.DIRQ||'');}},
+  etf:{title:'Paper ETFs',btn:'Paper ETFs',src:function(){return BASE+'etf.html?ws=1&embed=1';}}
 };
 var HM=['stocks','reits','sector'],HM_LBL={stocks:'Stocks',reits:'REITs',sector:'By sector'};
 /* even layout for the open tools, in the order of the buttons:
@@ -138,7 +139,7 @@ function autoLayout(on){
   else if(n>=5){var w3=100/3;put(on[0],0,0,w3,50);put(on[1],w3,0,w3,50);put(on[2],2*w3,0,w3,50);put(on[3],0,50,50,50);put(on[4],50,50,50,50);}
   on.forEach(function(id){S.L[id]=R[id];});
 }
-function defTiles(){return {card:[0,0,50,50,100],history:[50,0,50,50,100],calc:[0,50,50,50,100],heat:[50,50,50,50,100],macro:[0,0,100,100,100],dir:[0,0,100,100,100]};}
+function defTiles(){return {card:[0,0,50,50,100],history:[50,0,50,50,100],calc:[0,50,50,50,100],heat:[50,50,50,50,100],macro:[0,0,100,100,100],dir:[0,0,100,100,100],etf:[0,0,100,100,100]};}
 var DEF={L:defTiles(),zo:IDS.slice(),max:'',hm:'stocks',t:'',on:['card','history','calc','heat']};
 var KEY='ysWorkspace.v2';
 var S=JSON.parse(JSON.stringify(DEF));
@@ -317,6 +318,14 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&S.max){S.ma
 var lastPass=0,lastFrom=null;
 window.addEventListener('message',function(e){
   var d=e.data;if(!d)return;
+  /* the card's All tools menu: open (or bring forward) that tool's own panel */
+  if(typeof d.ysOpen==='string'){
+    var OPEN={dir:'dir',hist:'history',calc:'calc',hmS:'heat',hmR:'heat',macro:'macro',etf:'etf'},oid=OPEN[d.ysOpen];if(!oid)return;
+    if(oid==='heat'){var hw=d.ysOpen==='hmR'?'reits':'stocks';if(hw!==S.hm){S.hm=hw;if(EL.heat)EL.heat.querySelectorAll('[data-hm]').forEach(function(b){b.classList.toggle('on',b.dataset.hm===S.hm);});if(FR.heat)FR.heat.src=TOOLS.heat.src(S.t,S.hm);}}
+    if(S.max)S.max=oid;
+    if(S.on.indexOf(oid)<0)setOn(oid,true);else front(oid);
+    return;
+  }
   var t=typeof d.ysTicker==='string'?d.ysTicker:typeof d.ysPick==='string'?d.ysPick:null;
   if(!t)return;
   var src=null;for(var id in FR)if(FR[id].contentWindow===e.source)src=id;

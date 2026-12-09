@@ -2564,6 +2564,8 @@ window.addEventListener('popstate',function(e){
   ysOvPushed=false;if(ysOvEl)ysClosePage('pop');
 });
 function ysGo(k,t,fromPop){
+  /* inside the workspace: open that tool's own panel there instead of over the card */
+  if(document.documentElement.classList.contains('ws')&&window.parent!==window){ysClosePage('switch');try{window.parent.postMessage({ysOpen:k,t:t||''},'*');}catch(e){}return;}
   if(!fromPop)ysOvAddr(k,t);
   if(k==='dir')ysPage(YS_BASE+'directory.html?embed=1','Directory');
   else if(k==='hist')ysPage(YS_BASE+'yield-sigma-history.html?embed=1&t='+encodeURIComponent(t),'Full history · '+t);
