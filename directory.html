@@ -565,6 +565,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 var LIVE_URL_STOCKS="https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/stocks.csv";
 var LIVE_URL_REITS="https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/reits.csv";
 var CARD_URL=LINKS.card;
+var WS_URL='https://tools.yieldsigma.com/workspace.html';
 var FREE_BAND=40;   // how far down each band's ranking the free links reach
 var FREE_STEP=2;    // 2 = every other name (ranks 1, 3, 5 ...)
 var LIST_HEIGHT=0;  // 0 = full length; otherwise list box height in pixels
@@ -600,7 +601,8 @@ function loadEtfRows(){
     .then(function(rows){etfBusy=false;ETFROWS=rows.filter(Boolean);bellCheck();render();},function(){etfBusy=false;});
 }
 function etfUrl(t){return 'https://tools.yieldsigma.com/etf.html?e='+encodeURIComponent(t);}
-var STATE={kind:'stocks',sort:'name',dir:1,q:'',long25:false,set:'valuation',zone:'all',sector:'',watch:/[?&](w=|view=watch)/.test(location.search),pre:false,edit:null};
+var KIND0=(location.search.match(/[?&]k=(reits|funds)\b/)||[])[1]||'stocks';
+var STATE={kind:KIND0,sort:'name',dir:1,q:'',long25:false,set:'valuation',zone:'all',sector:'',watch:/[?&](w=|view=watch)/.test(location.search),pre:false,edit:null};
 /* My presets (watchlist view): purchase stock price and purchase month per name, saved in this browser only
    (never in the shared list link). {TICKER:{p:80.5,d:'2023-05'}} */
 var PRE=(function(){var K='ysPresets',mem={};
@@ -834,10 +836,13 @@ function render(){
   if(!rows.length)h+='<tr><td colspan="'+ncol+'" class="none">'+(STATE.watch&&window.YS_WATCH&&!YS_WATCH.list().length?'Your watchlist is empty. Hover over a row and click the ☆ at its end to add that name.':'No names match.')+'</td></tr>';
   rows.forEach(function(r){
     var cu=r.etf?etfUrl(r.ticker):CARD_URL+encodeURIComponent(r.ticker);
+    /* opened on its own: a card link opens the workspace in this tab, card left, this directory (same list and view) right */
+    var tg=' target="_blank" rel="noopener"';
+    if(!r.etf&&window.parent===window){cu=WS_URL+'?g=1&t='+encodeURIComponent(r.ticker)+'&on=card.dir&card=0_0_50_100&dir=50_0_50_100'+(STATE.watch?'&dv=watch':'')+(STATE.kind!=='stocks'?'&dk='+STATE.kind:'');tg='';}
     var card=r.free
-      ?'<a class="open" href="'+esc(cu)+'" target="_blank" rel="noopener">Open ↗</a>'
+      ?'<a class="open" href="'+esc(cu)+'"'+tg+'>Open ↗</a>'
       :'<span class="lock" title="Full card for members">'+LOCK_SVG+'</span>';
-    var lk=function(txt){return r.free?'<a class="rowLk" href="'+esc(cu)+'" target="_blank" rel="noopener">'+txt+'</a>':txt;};
+    var lk=function(txt){return r.free?'<a class="rowLk" href="'+esc(cu)+'"'+tg+'>'+txt+'</a>':txt;};
     if(isF){card='';lk=function(txt){return txt;};}   /* funds have no card */
     h+='<tr class="'+(r.free?'free':'')+'">'+(BELLV?'<td class="bellCol">'+bellBtn(r.ticker)+'</td>':'')+'<td class="nm nmCol">'+lk(esc(r.name))+'</td><td class="tk">'+lk(esc(r.ticker))+'<span class="nmSub">'+esc(r.name)+'</span></td>'+
       (isS?'<td class="sec">'+(r.sector||r.cat?esc(SEC_SHORT[r.sector||r.cat]||r.sector||r.cat):'–')+'</td>':'')+

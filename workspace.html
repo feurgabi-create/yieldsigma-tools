@@ -122,7 +122,7 @@ var TOOLS={
     if(hm==='sector')return BASE+'heat-map-stocks.html?ws=1&embed=1&view=sector';
     return BASE+'heat-map-stocks.html?ws=1&embed=1';}},
   macro:{title:'Macro',btn:'Macro',src:function(){return BASE+'card-macro.html?ws=1&embed=1';}},
-  dir:{title:'Directory',btn:'Directory',src:function(){return BASE+'directory.html?ws=1&embed=1';}}
+  dir:{title:'Directory',btn:'Directory',src:function(){return BASE+'directory.html?ws=1&embed=1'+(window.DIRQ||'');}}
 };
 var HM=['stocks','reits','sector'],HM_LBL={stocks:'Stocks',reits:'REITs',sector:'By sector'};
 /* even layout for the open tools, in the order of the buttons:
@@ -161,6 +161,8 @@ if(q&&[...q.keys()].length){
   S.max=IDS.indexOf(q.get('max'))>=0?q.get('max'):'';
   var hq=q.get('hm');if(hq==='macro')hq='sector';if(HM.indexOf(hq)>=0)S.hm=hq;
   if(q.get('t'))S.t=q.get('t').trim().toUpperCase().slice(0,12);
+  /* from the directory: open its panel on the same list and view (watchlist, REITs, funds) */
+  window.DIRQ=(q.get('dv')==='watch'?'&view=watch':'')+(/^(reits|funds)$/.test(q.get('dk')||'')?'&k='+q.get('dk'):'');
   if(q.get('on'))S.on=q.get('on').split('.');
   else if(IDS.some(function(id){return q.get(id);}))S.on=IDS.filter(function(id){return q.get(id);});
 }
