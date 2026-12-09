@@ -1479,7 +1479,10 @@ function planDraw(){
     box.addEventListener('click',function(e){e.stopPropagation();});
     document.addEventListener('click',function(){if(PLAN.open){PLAN.open=false;PLAN.edit=null;PLAN.del=null;planDraw();}});}
   /* sit just left of the sign-in button, whatever its width */
-  var au=anchor.querySelector('.ysAuth');if(au&&window.innerWidth>600)box.style.right=(52+au.offsetWidth+8)+'px';else box.style.right='';
+  var au=anchor.querySelector('.ysAuth');
+  var place=function(){if(au&&window.innerWidth>600)box.style.right=(52+au.offsetWidth+8)+'px';else box.style.right='';};place();
+  /* the sign-in button shrinks to the round initial once signed in: follow its width */
+  if(au&&!box._ro&&window.ResizeObserver){box._ro=new ResizeObserver(place);box._ro.observe(au);}
   var dirty=PLAN.cur&&PLAN.snap!==planState(),signed=window.YS_AUTH&&YS_AUTH.user;
   var h='<button type="button" class="planPill'+(PLAN.open?' open':'')+'" id="planPill">Save plan'+(PLAN.cur?' · <span class="nm">'+esc(PLAN.cur.name)+'</span>':'')+(dirty?'<i class="dot" title="Changed since saved"></i>':'')+' ▾</button>';
   h+='<a class="planPill supPill" href="https://buy.stripe.com/3cIbJ22rN5Ec18e2yUaIM00" target="_blank" rel="noopener" title="The tools are free. If they help you, chip in what you like.">Support</a>';
