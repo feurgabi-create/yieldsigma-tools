@@ -620,7 +620,7 @@ function bellCheck(){var a=BELL.all(),ch=false,today=new Date().toISOString().sl
   if(ch)BELL.put(a);}
 /* the calculator icon: a small square calculator, in the line color */
 var CALC_URL='https://tools.yieldsigma.com/compound-calculator.html?a=';
-var CALC_SVG='<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="1.6" y="1.6" width="10.8" height="10.8" rx="2.2"/><path d="M4.2 4.6h5.6" stroke-width="2" stroke-linecap="round"/><circle cx="5" cy="7.8" r=".95" fill="currentColor" stroke="none"/><circle cx="9" cy="7.8" r=".95" fill="currentColor" stroke="none"/><circle cx="5" cy="10.2" r=".95" fill="currentColor" stroke="none"/><circle cx="9" cy="10.2" r=".95" fill="currentColor" stroke="none"/></svg>';
+var CALC_SVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 2h11A2.5 2.5 0 0 1 20 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2zM7 5h10v4H7zM7 11.5h4V15H7zM13 11.5h4V15h-4zM7 16.5h4V20H7zM13 16.5h4V20h-4z"/></svg>';
 function calcLk(t){t=String(t||'').trim().toUpperCase();return '<a class="calcLk" href="'+CALC_URL+encodeURIComponent(t)+'" target="_blank" rel="noopener" data-calc="'+esc(t)+'" title="Run in calculator" aria-label="Run '+esc(t)+' in the calculator">'+CALC_SVG+'</a>';}
 function bellSet(){var a=BELL.all();return Object.keys(a).filter(function(t){return !window.YS_WATCH||YS_WATCH.has(t);}).length;}
 function bellRinging(){var a=BELL.all();return Object.keys(a).filter(function(t){return a[t].hit&&!a[t].ack&&(!window.YS_WATCH||YS_WATCH.has(t));}).length;}

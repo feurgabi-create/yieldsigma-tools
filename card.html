@@ -326,7 +326,7 @@ html.ysOvOpen,html.ysOvOpen body{overflow:hidden}
 .chip.yldChip.good{background:var(--c-jade-soft)}
 .chip.yldChip:hover,.chip.yldChip:focus-visible{border-color:var(--c-jade);color:var(--c-jade)}
 .chip.yldChip.warn:hover,.chip.yldChip.warn:focus-visible{border-color:var(--c-rust);color:var(--c-rust)}
-.chip.calcChip{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;text-decoration:none}
+.chip.calcChip{display:inline-flex;align-items:center;justify-content:center;padding:3px 10px;text-decoration:none;color:var(--c-ink)}
 html.tiles .chip.calcChip,html.ws .chip.calcChip{display:none}
 .chip.calcChip:hover,.chip.calcChip:focus-visible{border-color:var(--c-jade);color:var(--c-jade)}
 .chip.pe{border:1.5px solid var(--c-gold);color:var(--c-gold);background:color-mix(in srgb, var(--c-gold) 14%, var(--c-paper));font-weight:800;font-size:13px}
@@ -1702,7 +1702,7 @@ function buildCard(rec,a){
     }
   }
   /* calculator pill (icon only): opens the workspace with this card on the left and the compound calculator on the right */
-  if(rec.ticker)chips.push('<a class="chip calcChip" href="https://tools.yieldsigma.com/workspace.html?g=1&t='+encodeURIComponent(String(rec.ticker).trim().toUpperCase())+'&on=card.calc&card=0_0_50_100&calc=50_0_50_100" target="_blank" rel="noopener" title="Card and calculator side by side" aria-label="Open '+esc(rec.ticker)+' with the compound calculator, side by side"><svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="1.6" y="1.6" width="10.8" height="10.8" rx="2.2"/><path d="M4.2 4.6h5.6" stroke-width="2" stroke-linecap="round"/><circle cx="5" cy="7.8" r=".95" fill="currentColor" stroke="none"/><circle cx="9" cy="7.8" r=".95" fill="currentColor" stroke="none"/><circle cx="5" cy="10.2" r=".95" fill="currentColor" stroke="none"/><circle cx="9" cy="10.2" r=".95" fill="currentColor" stroke="none"/></svg></a>');
+  if(rec.ticker)chips.push('<a class="chip calcChip" href="https://tools.yieldsigma.com/workspace.html?g=1&t='+encodeURIComponent(String(rec.ticker).trim().toUpperCase())+'&on=card.calc&card=0_0_50_100&calc=50_0_50_100" target="_blank" rel="noopener" title="Card and calculator side by side" aria-label="Open '+esc(rec.ticker)+' with the compound calculator, side by side"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 2h11A2.5 2.5 0 0 1 20 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2zM7 5h10v4H7zM7 11.5h4V15H7zM13 11.5h4V15h-4zM7 16.5h4V20H7zM13 16.5h4V20h-4z"/></svg></a>');
 
   var tickAcc=a.rich?T.rust:T.jade;
   var tickHtml;
