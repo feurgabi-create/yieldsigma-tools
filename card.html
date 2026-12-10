@@ -2363,7 +2363,7 @@ function abOpen(){
     }else if((F&&F.status==='Foreign filer')||(P&&P.hq&&/(Canada|Ireland|France|Switzerland|Bermuda|United Kingdom)$/.test(P.hq))){
       h+='<div class="abSec">Financial health</div><p class="abNote">Foreign filer: financial background not covered.</p>';
     }
-    h+='<div class="abFoot">'+(P?'Company facts: Financial Modeling Prep. ':'')+(secFy?'Financial health: SEC EDGAR (10-K filings), fiscal year ended '+esc(secFy)+'. ':'')+(rec.kind==='reits'?'Dividend and AFFO figures':'Dividend figures')+': this card’s data. Not investment advice.</div>';
+    h+='<div class="abFoot">'+(P?'Company facts: Financial Modeling Prep. ':'')+(secFy?'Financial health: SEC EDGAR (10-K filings), fiscal year ended '+esc(secFy)+'. ':'')+((rec.kind==='reits'||(rec.kind==null&&rec.affo!==null))?'Dividend and AFFO figures':'Dividend figures')+': this card’s data. Not investment advice.</div>';
     var p=document.createElement('div');p.className='abPanel';p.id='abPanel';p.setAttribute('role','dialog');p.setAttribute('aria-label','About '+name);p.innerHTML=h;
     document.body.appendChild(p);
     var b=document.getElementById('abPill');if(b)b.setAttribute('aria-expanded','true');
