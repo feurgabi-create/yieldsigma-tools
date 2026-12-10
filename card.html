@@ -2285,6 +2285,17 @@ function ysNegEarn(rec){var t=String(rec.ticker||'').trim().toUpperCase(),F=YS_F
 function abDivLines(rec,a){
   var L=[],p=rec.payoutRatio,n=rec.divGrowthYears,g10=rec.divGrowth10y,g3=rec.divGrowth3y,ok=function(v){return v!==null&&v!==undefined&&isFinite(v);};
   if(!ok(p)&&ysNegEarn(rec))L.push(['Earnings are negative right now, so the dividend isn’t covered by profits.','var(--rust)']);
+  var reit=rec.kind==='reits'||(rec.kind==null&&rec.affo!==null);
+  if(ok(p)&&reit){
+    /* REITs pay out of AFFO, not earnings; 70–85% is the usual range for a REIT */
+    var tr0,cr0,pr=Math.round(p);
+    if(p<=0){tr0='AFFO is negative right now, so the dividend isn’t covered by cash flow.';cr0='var(--rust)';}
+    else if(p<70){tr0='Pays out '+pr+'% of AFFO (adjusted funds from operations) — plenty of room to keep raising the dividend.';cr0='var(--jade)';}
+    else if(p<85){tr0='Pays out '+pr+'% of AFFO (adjusted funds from operations) — a normal level for a REIT.';cr0='var(--jade)';}
+    else if(p<=100){tr0='Pays out '+pr+'% of AFFO (adjusted funds from operations) — stretched; raises depend on AFFO growing.';cr0='var(--gold)';}
+    else{tr0='Pays out more than its AFFO (adjusted funds from operations): '+pr+'% — watch for slower raises or a cut.';cr0='var(--rust)';}
+    L.push([tr0,cr0]);p=null;
+  }
   if(ok(p)){
     var t,c;
     if(p<=0){t='Earnings are negative right now, so the dividend isn’t covered by profits.';c='var(--rust)';}
@@ -2339,10 +2350,19 @@ function abOpen(){
     if(F&&F.status==='OK'){
       var FL=abFundLines(F);
       if(FL.length){h+='<div class="abSec">Financial health</div><ul>'+FL.map(function(d){return '<li style="--abc:'+d[1]+'">'+esc(d[0])+'</li>';}).join('')+'</ul>';secFy=F.fy;}
+    }else if(rec.kind==='reits'||(rec.kind==null&&rec.affo!==null)){
+      /* REITs: cash flow from this card's AFFO figures instead of SEC earnings */
+      var RL=[],okv=function(v){return v!==null&&v!==undefined&&isFinite(v);};
+      if(okv(rec.affo)&&rec.affo>0){
+        var cov=okv(rec.divDollar)&&rec.divDollar>0?rec.affo/rec.divDollar:null;
+        RL.push(['AFFO (adjusted funds from operations) is $'+rec.affo.toFixed(2)+' a share'+(cov?', covering the $'+rec.divDollar.toFixed(2)+' dividend '+cov.toFixed(2)+' times.':'.'),cov===null?'var(--muted)':cov>=1.15?'var(--jade)':cov>=1?'var(--gold)':'var(--rust)']);
+      }
+      if(okv(rec.pAffo)&&rec.pAffo>0)RL.push(['Stock price is '+fmtNum(rec.pAffo,1)+' times AFFO, the REIT version of a P/E.','var(--muted)']);
+      if(RL.length)h+='<div class="abSec">Financial health</div><ul>'+RL.map(function(d){return '<li style="--abc:'+d[1]+'">'+esc(d[0])+'</li>';}).join('')+'</ul>';
     }else if((F&&F.status==='Foreign filer')||(P&&P.hq&&/(Canada|Ireland|France|Switzerland|Bermuda|United Kingdom)$/.test(P.hq))){
       h+='<div class="abSec">Financial health</div><p class="abNote">Foreign filer: financial background not covered.</p>';
     }
-    h+='<div class="abFoot">'+(P?'Company facts: Financial Modeling Prep. ':'')+(secFy?'Financial health: SEC EDGAR (10-K filings), fiscal year ended '+esc(secFy)+'. ':'')+'Dividend figures: this card’s data. Not investment advice.</div>';
+    h+='<div class="abFoot">'+(P?'Company facts: Financial Modeling Prep. ':'')+(secFy?'Financial health: SEC EDGAR (10-K filings), fiscal year ended '+esc(secFy)+'. ':'')+(rec.kind==='reits'?'Dividend and AFFO figures':'Dividend figures')+': this card’s data. Not investment advice.</div>';
     var p=document.createElement('div');p.className='abPanel';p.id='abPanel';p.setAttribute('role','dialog');p.setAttribute('aria-label','About '+name);p.innerHTML=h;
     document.body.appendChild(p);
     var b=document.getElementById('abPill');if(b)b.setAttribute('aria-expanded','true');
