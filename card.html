@@ -2334,6 +2334,7 @@ function abOpen(){
     var name=(P&&P.name)||shortCompanyName(a&&a.name||rec.nameRaw||'')||tk;
     if(P){
       if(P.founded)rows.push(['Founded',P.founded+(P.hq?' · '+P.hq:'')]);
+      else if(P.hq)rows.push(['Headquarters',P.hq]);
       if(P.listed)rows.push(['Listed',P.listed+(P.ipo?' since '+P.ipo:'')]);
       if(P.ceo)rows.push(['CEO',P.ceo]);
       if(P.employees)rows.push(['Employees',Number(P.employees).toLocaleString('en-US')]);
