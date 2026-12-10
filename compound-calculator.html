@@ -7,6 +7,8 @@
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
+<script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
+<script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
 <style>html.ws body{background:var(--paper)!important}html.ws .stage{padding:0!important}html.ws .sheet{max-width:none!important;box-shadow:none!important;border-radius:0!important;padding:22px 26px 18px!important}html.ws .sheet{max-width:1100px!important;margin-left:auto!important;margin-right:auto!important}
@@ -213,8 +215,8 @@ tfoot td{position:sticky;bottom:0;background:var(--paper);font-weight:700;box-sh
 button.ysStar{border:0;background:none;color:var(--muted);cursor:pointer;font:16px/1 var(--mono);padding:0 2px}
 button.ysStar:hover,button.ysStar.on{color:var(--gold)}
 .bigcard .k .ysStar{vertical-align:-1px;margin-left:2px}
-.wlLink,.wlLink:visited{color:var(--jade);text-decoration:underline dotted;text-underline-offset:3px}
-.wlLink:hover{text-decoration-style:solid}
+.cardLink,.cardLink:visited{color:var(--jade);text-decoration:none}
+.cardLink:hover{text-decoration:underline;text-underline-offset:3px}
 .cross{margin-top:12px;padding:10px 14px;border-left:3px solid var(--gold);background:#FBF6EC;font-size:12.5px;line-height:1.6}
 .cross b{font-weight:700}
 .cross .nmA{color:var(--jade)}.cross .nmB{color:var(--gold)}
@@ -547,6 +549,18 @@ function markOpen(){
     [under,over,normal].forEach(function(list){list.slice(0,band).forEach(function(r,i){if(i%step===0)r.open=true;});});
   });
 }
+/* names whose sigma card is open to everyone: the directory's rule (funds left out, ranks 1, 3, 5 ... down to 40 in each zone; members: all) */
+function markCardFree(){
+  var mem=window.YS_ACCESS&&YS_ACCESS.ok(),isF=function(u){return !!(window.YS_FUNDS&&YS_FUNDS.isFund(u.ticker));};
+  U.forEach(function(u){u.cardFree=!!mem&&!isF(u);});if(mem)return;
+  ['stocks','reits'].forEach(function(kind){
+    var rows=U.filter(function(u){return u.kind===kind&&!isF(u);});
+    var under=rows.filter(function(r){return zoneOf(kind,r.sigma)==='under';}).sort(function(x,y){return y.sigma-x.sigma;});
+    var over=rows.filter(function(r){return zoneOf(kind,r.sigma)==='over';}).sort(function(x,y){return x.sigma-y.sigma;});
+    var normal=rows.filter(function(r){return zoneOf(kind,r.sigma)==='normal';}).sort(function(x,y){return Math.abs(x.sigma)-Math.abs(y.sigma);});
+    [under,over,normal].forEach(function(list){list.forEach(function(r,i){if(i<40&&i%2===0)r.cardFree=true;});});
+  });
+}
 function loadUniverse(){
   var sd=window.__sd;
   var bust='?h='+Math.floor(Date.now()/300000);
@@ -569,7 +583,7 @@ function loadUniverse(){
         avg10y:(rec.avg10y!==null&&isFinite(rec.avg10y)&&rec.avg10y>0)?rec.avg10y:null,
         vol:(rec.volatility!==null&&isFinite(rec.volatility))?rec.volatility:null,open:true});
     });
-    U=list;markOpen();dataState='ok';uLoaded=Date.now();refreshPicked();render();
+    U=list;markOpen();markCardFree();dataState='ok';uLoaded=Date.now();refreshPicked();render();
   }).catch(function(){if(!U.length)dataState='error';render();});
 }
 /* The picked stocks follow the live data (same 15-minute refresh as the card): a stock picked earlier, or opened
@@ -936,10 +950,13 @@ function growthChart(A,B,cx){
 function nowFlow(R,side){if(S.mode!=='div'||!R||!R[0])return 0;var y=S[side]&&S[side].yield;return isFinite(y)&&y>0?R[0].value*y/100:0;}
 /* the stock's name on the result card: plain while unstarred; once on the watchlist, a link that opens the directory
    on the watchlist (inside the workspace it stays plain, so clicks stay in the workspace) */
-var WL_URL='https://tools.yieldsigma.com/directory.html?view=watch';
-function wlName(side){var nm=esc(S[side].tname)+' ('+esc(S[side].ticker)+')';
-  if(!window.YS_WATCH||!YS_WATCH.has(S[side].ticker)||document.documentElement.classList.contains('ws'))return nm;
-  return '<a class="wlLink" href="'+WL_URL+'" target="_blank" rel="noopener" title="Open your watchlist">'+nm+'</a>';}
+/* the company name opens the workspace: sigma card left, this calculator right (open cards only; not inside the workspace) */
+var WS_URL='https://tools.yieldsigma.com/workspace.html';
+function wlName(side){var tk=String(S[side].ticker||'').trim().toUpperCase(),nm=esc(S[side].tname)+' ('+esc(tk)+')';
+  if(!tk||document.documentElement.classList.contains('ws'))return nm;
+  var u=null;for(var i=0;i<U.length;i++)if(String(U[i].ticker||'').trim().toUpperCase()===tk){u=U[i];break;}
+  if(!u||!u.cardFree)return nm;
+  return '<a class="cardLink" href="'+WS_URL+'?g=1&t='+encodeURIComponent(tk)+'&on=card.calc&card=0_0_50_100&calc=50_0_50_100" title="Open the sigma card next to the calculator">'+nm+'</a>';}
 function flowChart(A,B,cx){
   var Y=Math.max(A.length,B?B.length:0)-1,n0A=nowFlow(A,'A'),n0B=B?nowFlow(B,'B'):0,vals=A.slice(1).map(function(r){return r.flow;}).concat(B?B.slice(1).map(function(r){return r.flow;}):[],[n0A,n0B]);
   /* One bar per year; with a comparison, A and B stand side by side in each year. */
