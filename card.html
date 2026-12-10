@@ -2729,7 +2729,10 @@ window.addEventListener('message',function(e){
 window.addEventListener('message',function(e){
   if(!ysOvEl)return;
   var fr=ysOvEl.querySelector('iframe');if(!fr||e.source!==fr.contentWindow)return;
-  var d=e.data;if(!d||typeof d.ysPick!=='string')return;
+  var d=e.data;if(!d)return;
+  /* the calculator icon in the Directory: open the calculator with that name, not the card */
+  if(typeof d.ysCalc==='string'){var ct=d.ysCalc.trim().toUpperCase();ysOvAddr('calc',ct);ysPage(YS_BASE+'compound-calculator.html?embed=1&a='+encodeURIComponent(ct),'Compound calculator');return;}
+  if(typeof d.ysPick!=='string')return;
   ysClosePage('pick');
   if(ysOpenTicker(d.ysPick,true)){var c=$('#card');if(c&&c.scrollIntoView)c.scrollIntoView({block:'start'});}
 });

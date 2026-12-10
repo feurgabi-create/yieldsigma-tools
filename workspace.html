@@ -207,7 +207,7 @@ function build(){
 /* a tool's page loads the first time it is shown, and stays loaded while hidden */
 function ensureFrame(id){
   if(FR[id])return;
-  var f=document.createElement('iframe');f.title=TOOLS[id].title;f.src=TOOLS[id].src(S.t,S.hm);
+  var f=document.createElement('iframe');f.title=TOOLS[id].title;f.src=TOOLS[id].src(id==='calc'&&CALCT?CALCT:S.t,S.hm);
   EL[id].querySelector('.vp').appendChild(f);FR[id]=f;
   /* once the page is up, tell it the current stock again (it may have changed while the tile loaded) */
   f.addEventListener('load',function(){syncTile(id);});
@@ -235,7 +235,9 @@ function place(){
   save();
 }
 function front(id){var i=S.zo.indexOf(id);if(i<S.zo.length-1){S.zo.splice(i,1);S.zo.push(id);place();}}
-function syncTile(id){if(S.t&&FR[id]&&['card','history','calc'].indexOf(id)>=0){try{FR[id].contentWindow.postMessage({ysSelect:S.t},'*');}catch(x){}}}
+/* CALCT: a name sent to the calculator alone (the directory's calculator icon); the other tiles keep theirs */
+var CALCT=null;
+function syncTile(id){var tk=id==='calc'&&CALCT?CALCT:S.t;if(tk&&FR[id]&&['card','history','calc'].indexOf(id)>=0){try{FR[id].contentWindow.postMessage({ysSelect:tk},'*');}catch(x){}}}
 function setOn(id,on){
   var i=S.on.indexOf(id);
   if(on&&i<0)S.on=IDS.filter(function(x){return x===id||S.on.indexOf(x)>=0;});
@@ -318,6 +320,16 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&S.max){S.ma
 var lastPass=0,lastFrom=null;
 window.addEventListener('message',function(e){
   var d=e.data;if(!d)return;
+  /* the directory's calculator icon: the name goes to the calculator only (the card takes no part);
+     if the card is on screen and the calculator isn't, the calculator takes the card's place */
+  if(typeof d.ysCalc==='string'){
+    var ct=d.ysCalc.trim().toUpperCase();if(!ct)return;CALCT=ct;
+    if(S.on.indexOf('calc')<0){var ci=S.on.indexOf('card');if(ci>=0)S.on.splice(ci,1);setOn('calc',true);}
+    else{front('calc');}
+    if(S.max)S.max='calc';
+    syncTile('calc');place();toast(ct+' loaded in the calculator');
+    return;
+  }
   /* the card's All tools menu: open (or bring forward) that tool's own panel */
   if(typeof d.ysOpen==='string'){
     var OPEN={dir:'dir',hist:'history',calc:'calc',hmS:'heat',hmR:'heat',macro:'macro',etf:'etf'},oid=OPEN[d.ysOpen];if(!oid)return;
@@ -336,7 +348,7 @@ window.addEventListener('message',function(e){
   /* a linked tile answering right after the desk passed a stock on is an echo, not a new pick:
      ignoring it stops two tiles from bouncing two tickers back and forth */
   if(!picker&&Date.now()-lastPass<1200&&src!==lastFrom)return;
-  S.t=t;
+  S.t=t;CALCT=null;
   var linked=['card','history','calc'];
   if(picker&&!linked.some(function(id){return S.on.indexOf(id)>=0;})){setOn('card',true);}
   place();
