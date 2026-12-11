@@ -1219,7 +1219,7 @@ function dvpBody(U){
   var f=function(v,d){return v===null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);},pc=function(v){return v===null?'–':v.toFixed(1)+'%';},p0=function(v){return v===null?'–':Math.round(v)+'%';};
   var labs=C.map(function(c){return c.lab;});
   DVPC=[{groups:labs,series:[{name:'Median dividend growth',color:'var(--gold)',vals:C.map(function(c){return c.medDiv;})},{name:'Median stock price growth',color:'var(--jade)',vals:C.map(function(c){return c.medPx;})}]},
-        {groups:labs,series:[{name:'Bought at +1σ or higher',color:'var(--jade)',vals:C.map(function(c){return c.hiPx;})},{name:'Bought at −1σ or lower',color:'var(--rust)',vals:C.map(function(c){return c.loPx;})}]}];
+        {groups:labs,series:[{name:'Bought at +1σ or higher',color:'var(--jade)',vals:C.map(function(c){return c.hiPx;})},{name:'Median dividend growth',color:'var(--gold)',vals:C.map(function(c){return c.medDiv;})},{name:'Bought at −1σ or lower',color:'var(--rust)',vals:C.map(function(c){return c.loPx;})}]}];
   var h='<div class="dvpTog"><button type="button" class="btn'+(DVPN===10?' on':'')+'" data-dvpn="10">10 years</button><button type="button" class="btn'+(DVPN===5?' on':'')+'" data-dvpn="5">5 years</button></div>';
   h+='<div class="dgFigs dvpFigs">'+C.map(function(c){var cls=c.gap>0.05?'pos':c.gap<-0.05?'neg':'';return '<div><b class="'+cls+'">'+f(c.gap)+' pts</b><span>'+esc(c.lab)+' dividend growers: stock price growth minus dividend growth, a year</span></div>';}).join('')+'</div>';
   h+='<div class="dvpChart"><h4>Median dividend growth and median stock price growth, a year, by dividend growth</h4>'+
@@ -1227,7 +1227,7 @@ function dvpBody(U){
     '<div class="dgKey"><span><i style="background:var(--gold)"></i>Median dividend growth</span><span><i style="background:var(--jade)"></i>Median stock price growth</span></div></div>';
   h+='<div class="dvpChart"><h4>Median stock price growth, a year, by σ at the start of the window</h4>'+
     '<div class="dvpSvg" data-i="1"></div>'+
-    '<div class="dgKey"><span><i style="background:var(--jade)"></i>Bought at +1σ or higher (undervalued)</span><span><i style="background:var(--rust)"></i>Bought at −1σ or lower (overvalued)</span></div></div>';
+    '<div class="dgKey"><span><i style="background:var(--jade)"></i>Bought at +1σ or higher (undervalued)</span><span><i style="background:var(--gold)"></i>Median dividend growth</span><span><i style="background:var(--rust)"></i>Bought at −1σ or lower (overvalued)</span></div></div>';
   var th=function(t,tip){return '<th><span data-tip="'+esc(tip)+'">'+t+'</span></th>';};
   h+='<div class="dgTbl"><table class="tb"><thead><tr><th>Dividend growth</th>'+
     th('Windows','Number of '+DVPN+'-year windows in the category')+th('Names','Number of different stocks behind those windows')+
