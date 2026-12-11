@@ -603,7 +603,8 @@ setInterval(function(){loadUniverse();},15*60*1000);
 function round2(v){return Math.round(v*100)/100;}
 function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
 /* Normalize div growth: long-run rate per group = the Macro page's median of all yearly raises (Stocks / REITs view) */
-var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false,PGINFO=false;
+var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false,PGINFO=false,PSINFO=false;
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.psInfo');if(!b)return;e.preventDefault();e.stopPropagation();PSINFO=!PSINFO;render();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.pgLabs');if(!b)return;e.preventDefault();e.stopPropagation();PGINFO=!PGINFO;render();},true);
 /* Labs note under Price growth: the conclusion of the Macro study, with the live numbers */
 function pgNote(){
@@ -887,9 +888,9 @@ function inputsHtml(){
   if(S.compare)h+='<div class="colhead"><span></span><b>A</b><b>B</b></div>';
   if(S.mode==='div'){
     h+=S.compare
-      ?'<div class="f two pickRow"><label>Stock</label>'+pickBox('A')+pickBox('B')+'</div>'
-      :'<div class="f pickRow"><label>Stock</label>'+pickBox('A')+'</div>';
-    h+='<p class="presetNote">Presets by Stardust Capital Labs: every starting value is set by the stock’s own history and studies of the whole list. Change any of them.</p>';
+      ?'<div class="f two pickRow"><label>Stock <button type="button" class="nInfo psInfo" aria-expanded="'+(PSINFO?'true':'false')+'" title="Where the presets come from">ⓘ</button></label>'+pickBox('A')+pickBox('B')+'</div>'
+      :'<div class="f pickRow"><label>Stock <button type="button" class="nInfo psInfo" aria-expanded="'+(PSINFO?'true':'false')+'" title="Where the presets come from">ⓘ</button></label>'+pickBox('A')+'</div>';
+    if(PSINFO)h+='<div class="nNote">Presets by Stardust Capital Labs: every starting value is set by the stock’s own history and studies of the whole list. Change any of them.</div>';
     /* once a stock is picked, faint notes under the labels say where the numbers came from */
     var live=S.A.ticker||(S.compare&&S.B.ticker);
     h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+rateField('Div growth','dgr','%/yr',0.5,live?'past '+((S.A.ticker?S.A.dgrYrs:S.B.dgrYrs)||10)+' yrs':'');
