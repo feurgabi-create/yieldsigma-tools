@@ -629,7 +629,7 @@ function load(){
     var h=parseHist(r[2]);if(Object.keys(h).length)D.hist=h;
     if(r[2]&&window.YS_DVP){var dp=YS_DVP.parse(r[2]);if(dp.length)D.dvp=dp;}
     /* every ticker on today's lists (also the rows the page leaves out for missing data), so the study counts the same names as the calculator */
-    var tks=function(t){var o={};String(t||'').split(/\r?\n/).forEach(function(l){var m=l.match(/\((?:X\w+):([^)]+)\)/);if(m)o[key(m[1])]=1;});return o;};
+    var tks=function(t){var o={};String(t||'').split(/\r?\n/).forEach(function(l){var m=l.match(/\((?:[A-Z]+):([^)]+)\)/);if(m)o[key(m[1])]=1;});return o;};
     D.dvpKeys={stocks:tks(r[0]),reits:tks(r[1])};
     var f=parseFund(r[3]);if(Object.keys(f).length)D.fund=f;
     PV_CACHE={};
