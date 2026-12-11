@@ -627,6 +627,7 @@ function load(){
     var s=rowsFrom(r[0],'stocks'),re=rowsFrom(r[1],'reits');
     if(s.length)D.stocks=s;if(re.length)D.reits=re;
     var h=parseHist(r[2]);if(Object.keys(h).length)D.hist=h;
+    if(r[2]&&window.YS_DVP){var dp=YS_DVP.parse(r[2]);if(dp.length)D.dvp=dp;}
     var f=parseFund(r[3]);if(Object.keys(f).length)D.fund=f;
     PV_CACHE={};
     LIVE_AT=new Date();
@@ -1177,7 +1178,8 @@ document.addEventListener('mousemove',function(e){
 /* Dividend growth vs stock price growth (Labs). From history.csv, recalculated on every load (dvp.js):
    windows of 10 or 5 years starting each December, grouped by the name's dividend growth over the window. */
 var DVPN=10;
-function dvpNames(U){return withHist(U).map(function(x){var h=D.hist[x.k];return {t:x.k,type:h.type,st:h.st,p:h.p,z:h.z,dy:h.dy};});}
+/* the same reader and the same names as the calculator's default (dvp.js): the names on today's list */
+function dvpNames(U){var on={};U.forEach(function(x){on[x.k]=1;});return (D.dvp||[]).filter(function(s){return on[key(s.t)];});}
 function dvpBars(groups,series,unit){
   /* groups: category labels; series: [{name,color,vals:[...]}] */
   var W=640,H=250,mL=40,mR=10,mT=16,mB=34,iw=W-mL-mR,ih=H-mT-mB;
