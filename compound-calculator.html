@@ -8,7 +8,7 @@
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
-<script src="https://tools.yieldsigma.com/dvp.js?v=1"></script>
+<script src="https://tools.yieldsigma.com/dvp.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -584,7 +584,7 @@ function loadUniverse(){
         avg10y:(rec.avg10y!==null&&isFinite(rec.avg10y)&&rec.avg10y>0)?rec.avg10y:null,
         vol:(rec.volatility!==null&&isFinite(rec.volatility))?rec.volatility:null,open:true});
     });
-    U=list;markOpen();markCardFree();dataState='ok';uLoaded=Date.now();refreshPicked();render();
+    U=list;markOpen();markCardFree();dvpLive();dataState='ok';uLoaded=Date.now();refreshPicked();render();
   }).catch(function(){if(!U.length)dataState='error';render();});
 }
 /* The picked stocks follow the live data (same 15-minute refresh as the card): a stock picked earlier, or opened
@@ -604,7 +604,7 @@ var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nInfo');if(!b)return;e.preventDefault();NINFO=!NINFO;render();});
 function pgFrom(dg,kind){return round2(window.YS_DVP?YS_DVP.price(dg,kind):dg);}
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
-if(window.YS_DVP)YS_DVP.loadLive().then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(ch&&typeof render==='function')render();});
+function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){for(var i=0;i<U.length;i++)if(String(U[i].ticker||'').trim().toUpperCase()===t)return true;return false;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(ch&&typeof render==='function')render();});}
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
