@@ -80,6 +80,9 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .f .unit.post span{flex:0 0 30px;font-size:11px;color:var(--muted);white-space:nowrap}
 .f .unit.pre span{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none}
 .f .unit.pre input{padding-left:22px;padding-right:4px}
+.f .unit.pre.shTog input{padding-left:30px}
+.f .unit.pre .uSw{pointer-events:auto;cursor:pointer;color:var(--jade);font-weight:600;text-decoration:underline dotted;text-underline-offset:3px;left:7px;padding:2px}
+.f .unit.pre .uSw:hover{color:var(--ink)}
 .rateBox .f{margin:11px 0}
 .f.sub{align-items:start}
 .f.sub label{padding-top:7px}
@@ -603,6 +606,9 @@ setInterval(function(){loadUniverse();},15*60*1000);
 function round2(v){return Math.round(v*100)/100;}
 function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
 /* Normalize div growth: long-run rate per group = the Macro page's median of all yearly raises (Stocks / REITs view) */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.uSw');if(!b)return;e.preventDefault();
+  if(S.unit==='sh'){S.unit='';}else{S.unit='sh';if(!(S.shN>=0))S.shN=100;}render();var i=document.getElementById('i_start');if(i)i.focus();});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('uSw')){e.preventDefault();e.target.click();}});
 var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false,PGINFO=false,PSINFO=false;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.psInfo');if(!b)return;e.preventDefault();e.stopPropagation();PSINFO=!PSINFO;render();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.pgLabs');if(!b)return;e.preventDefault();e.stopPropagation();PGINFO=!PGINFO;render();},true);
@@ -657,6 +663,17 @@ function unlink(side){var r=S[side];r.ticker=null;r.tname=null;r.edited=false;r.
 /* No stock picked: the price box is still there. The first price typed fixes a dividend amount from the starting yield
    (price x yield); after that price and yield are tied the same way as for a stock. Clearing the box unties them. */
 function hasPrice(side){var r=S[side];return !!((r.ticker||r.custom)&&r.div>0&&r.price>0);}
+/* Starting amount in shares (Dec 2026): dividend tab, with a price in column A. The $ in the box switches to sh;
+   the number typed is shares, and the starting amount is shares x A's price (the rest runs on that amount;
+   with Compare, B starts with the same amount unless set on its own) */
+function shAvail(){return S.mode==='div'&&!setsOn()&&hasPrice('A');}
+function shOn(){return S.unit==='sh'&&shAvail();}
+function shSync(){if(!shOn())return;if(!(S.shN>=0))S.shN=100;S.start=Math.round(S.shN*S.A.price*100)/100;}
+function startBox(){
+  if(!shAvail())return '<div class="unit pre"><input type="number" id="i_start" value="'+esc(S.start)+'" step="100"'+minAttr('start')+'><span>$</span></div>';
+  var on=shOn();
+  return '<div class="unit pre shTog"><input type="number" id="i_start" value="'+esc(on?S.shN:S.start)+'" step="'+(on?1:100)+'" min="0"><span class="uSw" role="button" tabindex="0" title="'+(on?'In shares. Click for dollars':'In dollars. Click for shares')+'">'+(on?'sh':'$')+'</span></div>';
+}
 function sideLabel(side){return (S.mode==='div'&&S[side].ticker)||side;}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function num(v,d){var x=parseFloat(v);return isFinite(x)?x:d;}
@@ -808,7 +825,7 @@ var LOCK_SVG={on:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" st
 function startAB(){
   var lk=S.B.start==null;
   return '<div class="f two"><label for="i_start">Starting amount <button type="button" class="lockAB'+(lk?' on':'')+'" id="lockStart" title="'+(lk?'A and B start with the same amount. Click to set B on its own':'B has its own starting amount. Click to make it the same as A')+'">'+(lk?LOCK_SVG.on:LOCK_SVG.off)+'</button></label>'+
-    '<div class="unit pre"><input type="number" id="i_start" value="'+esc(S.start)+'" step="100"'+minAttr('start')+'><span>$</span></div>'+
+    startBox()+
     '<div class="unit pre"><input type="number" '+(lk?'readonly tabindex="-1" class="locked" value="'+esc(S.start)+'"':'data-side="B" data-key="start" value="'+esc(S.B.start)+'"')+' step="100"'+minAttr('start')+'><span>$</span></div></div>';
 }
 /* Years with Compare on (dividend growth tab): a lock keeps B's years the same as A's; open it to give B its own */
@@ -874,7 +891,7 @@ function inputsHtml(){
     (S.compare?'<div class="colhead"><span></span><b>A</b><b>B</b></div>':'')+
     (SO?'<div class="f'+(S.compare?' two':'')+'"><label for="i_start">Starting amount <small class="wm">P'+np+', locked</small></label><div class="unit pre"><input type="text" id="i_start" readonly tabindex="-1" class="locked" value="'+Math.round(LOCKVAL||0).toLocaleString('en-US')+'"><span>$</span></div>'+
         (S.compare?'<div class="unit pre"><input type="text" readonly tabindex="-1" class="locked" value="'+Math.round(LOCKVALB||0).toLocaleString('en-US')+'"><span>$</span></div>':'')+'</div>'
-      :S.compare?startAB():field('Starting amount','i_start',S.start,'$',false,100))+
+      :S.compare?startAB():'<div class="f"><label for="i_start">Starting amount</label>'+startBox()+'</div>')+
     '<div class="flowTog" role="group" aria-label="Money in or out"><button type="button" data-flow="in" class="'+(S.wd?'':'on')+'">Contribution</button><button type="button" data-flow="out" class="'+(S.wd?'on':'')+'">Withdrawal</button></div>'+
     fieldAB(S.wd?'Monthly withdrawal':'Monthly contribution','i_monthly','monthly','$',false,50)+
     fieldAB(S.wd?'Raise withdrawals by':'Raise contributions by','i_raise','raise','%/yr',true,0.5)+
@@ -1100,6 +1117,7 @@ function render(soft){
   clearTimeout(softTimer);   /* a full redraw makes any pending typing redraw unnecessary */
   W=640;
   if(S.mode==='infl'){renderInfl(soft);return;}
+  shSync();
   if(S.mode==='fixed'&&window.innerWidth>=900)W=1040;   /* fixed return: charts run the full page width */
   var sh={wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};
   var A,B;
@@ -1368,6 +1386,12 @@ function wire(){
   var sa=document.getElementById('setAll');if(sa)sa.addEventListener('click',function(){var x=S.sets[0];S.sets=[];restore(x);S.start=x.sh.start;render();});
   [['i_start','start'],['i_monthly','monthly'],['i_raise','raise'],['i_years','years'],['i_infl','infl']].forEach(function(p){
     var el=document.getElementById(p[0]);
+    if(p[0]==='i_start'&&shOn()){
+      var shv=function(){var v=parseFloat(el.value);if(isFinite(v)&&v>=0){S.shN=v;shSync();return true;}return false;};
+      el.addEventListener('change',function(){shv();renderSoon();});
+      el.addEventListener('input',function(){if(shv())softRender();});
+      return;
+    }
     el.addEventListener('change',function(){S[p[1]]=floorOf(p[1],num(el.value,S[p[1]]));if(p[1]==='years')S.years=Math.max(1,Math.min(60,Math.round(S.years)));renderSoon();});
     el.addEventListener('input',function(){var v=parseFloat(el.value);if(isFinite(v)){v=floorOf(p[1],v);S[p[1]]=p[1]==='years'?Math.max(1,Math.min(60,Math.round(v))):v;softRender();}});
   });
