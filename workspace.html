@@ -330,6 +330,24 @@ window.addEventListener('message',function(e){
     syncTile('calc');place();toast(ct+' loaded in the calculator');
     return;
   }
+  /* the company name in the calculator: that name's card. With the directory on screen, the card takes the
+     calculator's place (left) and the calculator moves to the directory's place (right); the directory closes */
+  if(typeof d.ysCard==='string'){
+    var kt=d.ysCard.trim().toUpperCase();if(!kt)return;
+    S.t=kt;
+    if(S.on.indexOf('card')<0){
+      if(S.on.indexOf('dir')>=0&&S.on.indexOf('calc')>=0){
+        var cr=S.L.calc.slice(),dr=S.L.dir.slice();
+        S.on.splice(S.on.indexOf('dir'),1);S.on=IDS.filter(function(x){return x==='card'||S.on.indexOf(x)>=0;});
+        S.L.card=[cr[0],cr[1],cr[2],cr[3],S.L.card[4]];S.L.calc=[dr[0],dr[1],dr[2],dr[3],cr[4]];
+        if(S.max)S.max='card';
+        var zi=S.zo.indexOf('card');S.zo.splice(zi,1);S.zo.push('card');
+        place();
+      }else{setOn('card',true);if(S.max)S.max='card';}
+    }else{if(S.max)S.max='card';front('card');}
+    ['card','history'].forEach(syncTile);place();toast(kt+' loaded in the card');
+    return;
+  }
   /* the card's All tools menu: open (or bring forward) that tool's own panel */
   if(typeof d.ysOpen==='string'){
     var OPEN={dir:'dir',hist:'history',calc:'calc',hmS:'heat',hmR:'heat',macro:'macro',etf:'etf'},oid=OPEN[d.ysOpen];if(!oid)return;

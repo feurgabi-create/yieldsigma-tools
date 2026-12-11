@@ -955,13 +955,21 @@ function growthChart(A,B,cx){
 function nowFlow(R,side){if(S.mode!=='div'||!R||!R[0])return 0;var y=S[side]&&S[side].yield;return isFinite(y)&&y>0?R[0].value*y/100:0;}
 /* the stock's name on the result card: plain while unstarred; once on the watchlist, a link that opens the directory
    on the watchlist (inside the workspace it stays plain, so clicks stay in the workspace) */
-/* the company name opens the workspace: sigma card left, this calculator right (open cards only; not inside the workspace) */
+/* the company name opens the sigma card (open cards only): on its own page, the workspace with the card left and this
+   calculator right; inside the workspace, the card panel takes the directory's place; over a card, that card */
 var WS_URL='https://tools.yieldsigma.com/workspace.html';
 function wlName(side){var tk=String(S[side].ticker||'').trim().toUpperCase(),nm=esc(S[side].tname)+' ('+esc(tk)+')';
-  if(!tk||document.documentElement.classList.contains('ws'))return nm;
+  if(!tk)return nm;
   var u=null;for(var i=0;i<U.length;i++)if(String(U[i].ticker||'').trim().toUpperCase()===tk){u=U[i];break;}
   if(!u||!u.cardFree)return nm;
-  return '<a class="cardLink" href="'+WS_URL+'?g=1&t='+encodeURIComponent(tk)+'&on=card.calc&card=0_0_50_100&calc=50_0_50_100" title="Open the sigma card next to the calculator">'+nm+'</a>';}
+  return '<a class="cardLink" data-card="'+esc(tk)+'" href="'+WS_URL+'?g=1&t='+encodeURIComponent(tk)+'&on=card.calc&card=0_0_50_100&calc=50_0_50_100" title="Open the sigma card next to the calculator">'+nm+'</a>';}
+/* inside the workspace or over a card: the click goes to the page around the calculator */
+document.addEventListener('click',function(e){
+  if(window.parent===window)return;
+  var a=e.target.closest&&e.target.closest('a.cardLink[data-card]');if(!a)return;
+  e.preventDefault();var tk=a.getAttribute('data-card');
+  window.parent.postMessage(document.documentElement.classList.contains('ws')?{ysCard:tk}:{ysPick:tk},'*');
+},true);
 function flowChart(A,B,cx){
   var Y=Math.max(A.length,B?B.length:0)-1,n0A=nowFlow(A,'A'),n0B=B?nowFlow(B,'B'):0,vals=A.slice(1).map(function(r){return r.flow;}).concat(B?B.slice(1).map(function(r){return r.flow;}):[],[n0A,n0B]);
   /* One bar per year; with a comparison, A and B stand side by side in each year. */
