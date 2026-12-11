@@ -14,7 +14,7 @@
 (function(){
   var CATS=[{k:'u3',lab:'Under 3%',lo:-Infinity,hi:3},{k:'3to6',lab:'3–6%',lo:3,hi:6},{k:'6to10',lab:'6–10%',lo:6,hi:10},{k:'10up',lab:'10% and up',lo:10,hi:Infinity}];
   var FALLBACK={stocks:[1.8,0.8,0.4,-2.5],reits:[2.0,1.8,0.4,-2.2]};
-  var LIVE={};
+  var LIVE={},LSTAT={};
   var HIST_URL='https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/history.csv';
   function q(a,p){a=a.slice().sort(function(x,y){return x-y;});if(!a.length)return null;var i=(a.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo);}
   function catOf(dg){for(var i=0;i<CATS.length;i++)if(dg>=CATS[i].lo&&dg<CATS[i].hi)return i;return CATS.length-1;}
@@ -63,7 +63,7 @@
     if(keep)names=names.filter(function(s){return keep(String(s.t).trim().toUpperCase());});
     ['stocks','reits'].forEach(function(k){
       var S=stats(names.filter(function(s){return k==='reits'?s.type==='REIT':s.type==='Stock';}),10);
-      if(S.cats.every(function(c){return c.n>=20&&c.gap!==null;}))LIVE[k]=S.cats.map(function(c){return Math.round(c.gap*10)/10;});
+      if(S.cats.every(function(c){return c.n>=20&&c.gap!==null;})){LIVE[k]=S.cats.map(function(c){return Math.round(c.gap*10)/10;});LSTAT[k]=S;}
     });
   }
   /* minimal history.csv reader for pages that don't parse it themselves */
@@ -86,5 +86,5 @@
     loading=fetch(HIST_URL+'?h='+Math.floor(Date.now()/3600000)).then(function(r){return r.ok?r.text():'';}).then(function(t){setLive(parse(t),keep);return LIVE;}).catch(function(){return LIVE;});
     return loading;
   }
-  window.YS_DVP={CATS:CATS,FALLBACK:FALLBACK,stats:stats,windows:windows,catOf:catOf,gaps:gaps,gapFor:gapFor,price:price,setLive:setLive,parse:parse,loadLive:loadLive,isLive:function(k){return !!LIVE[k==='reits'?'reits':'stocks'];}};
+  window.YS_DVP={CATS:CATS,FALLBACK:FALLBACK,stats:stats,windows:windows,catOf:catOf,gaps:gaps,gapFor:gapFor,price:price,setLive:setLive,parse:parse,loadLive:loadLive,isLive:function(k){return !!LIVE[k==='reits'?'reits':'stocks'];},live:function(k){return LSTAT[k==='reits'?'reits':'stocks']||null;}};
 })();

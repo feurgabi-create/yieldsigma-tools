@@ -8,7 +8,7 @@
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
-<script src="https://tools.yieldsigma.com/dvp.js?v=2"></script>
+<script src="https://tools.yieldsigma.com/dvp.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -94,6 +94,8 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .nInfo:hover,.nInfo[aria-expanded=true]{color:var(--jade)}
 .nNote{font-size:12px;line-height:1.5;color:var(--muted);background:color-mix(in srgb,var(--jade) 6%,transparent);border-radius:8px;padding:9px 11px;margin:2px 0 10px}
 .nNote a{color:var(--jade)}
+.pgLabs{cursor:pointer;background:transparent;display:inline-block;font:600 9px/1 var(--mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--jade);border:1px solid var(--jade);border-radius:999px;padding:2px 6px;margin-left:7px;vertical-align:1px}
+.pgLabs:hover,.pgLabs[aria-expanded=true]{background:var(--jade-soft)}
 .rateBox{border-top:1px dashed var(--rule);padding-top:4px}
 /* the yield, the dividend amount and the stock price each get their own zone */
 .zoneSep{border-top:1.5px dotted #B9C6BC;margin:14px 0 12px}
@@ -600,7 +602,23 @@ setInterval(function(){loadUniverse();},15*60*1000);
 function round2(v){return Math.round(v*100)/100;}
 function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
 /* Normalize div growth: long-run rate per group = the Macro page's median of all yearly raises (Stocks / REITs view) */
-var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false;
+var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false,PGINFO=false;
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.pgLabs');if(!b)return;e.preventDefault();e.stopPropagation();PGINFO=!PGINFO;render();},true);
+/* Labs note under Price growth: the conclusion of the Macro study, with the live numbers */
+function pgNote(){
+  var side=S.A.ticker?'A':'B',kind=S[side].kind==='reits'?'reits':'stocks',D=window.YS_DVP;if(!D)return '';
+  var g=D.gaps(kind),L=D.live(kind),lab=D.CATS.map(function(c){return c.lab;}),who=kind==='reits'?'REITs':'stocks';
+  var sg=function(v){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);};
+  var t='';
+  if(L)t+='From the list’s history: '+L.windows.toLocaleString('en-US')+' ten-year stretches, '+L.names+' '+who+'. ';
+  if(g[0]>0&&g[g.length-1]<0)t+='Companies that raised their dividend slowly saw the stock price grow faster than the dividend; fast raisers saw it grow slower. ';
+  t+='Stock price growth minus dividend growth, a year: '+lab.map(function(l,i){return l+' '+sg(g[i])+(i===0?' pts':'');}).join(', ')+'. ';
+  if(L){var miss=L.cats.filter(function(c){return !(c.hiPx!==null&&c.medDiv!==null&&c.hiPx>c.medDiv);}).map(function(c){return c.lab;});
+    t+='Bought undervalued (+1σ or higher), the stock price outgrew the dividend in '+(miss.length===0?'every group':miss.length===lab.length?'no group':'every group but '+miss.join(' and '))+'. ';}
+  var dg=+S[side].dgr;
+  if(isFinite(dg))t+='Price growth starts at the stock’s dividend growth plus its group’s gap: '+trimNum(dg)+'% '+(D.gapFor(dg,kind)<0?'−':'+')+' '+Math.abs(D.gapFor(dg,kind)).toFixed(1)+' = '+trimNum(Math.round(D.price(dg,kind)*100)/100)+'%. You can change it. ';
+  return '<div class="nNote">'+t+'<a href="https://tools.yieldsigma.com/card-macro.html#dvp'+(kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener">See the study</a></div>';
+}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nInfo');if(!b)return;e.preventDefault();NINFO=!NINFO;render();});
 function pgFrom(dg,kind){return round2(window.YS_DVP?YS_DVP.price(dg,kind):dg);}
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
@@ -887,7 +905,8 @@ function inputsHtml(){
     if(NINFO)h+='<div class="nNote">Dividend growth moves in a straight line from the stock’s rate to the long-run rate over the years you set, then holds; down if it starts above, up if below. Across the list, the median raise since 2004 was 8.0% for dividend-growth stocks and 5.6% for REITs. It ran 9–10% in good years, 4–5% in recessions, and 5.4% for stocks in 2025. Fast growers have tended to cool toward the middle and slow growers to partly recover. Pick the rate and the period that fit your view. <a href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener">See the chart</a></div>';
     if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25,'list median')+rateField('Normalize over','fy','yrs',1);
     h+='<div class="zoneSep"></div>';
-    h+=rateField('Price growth','pg','%/yr',0.5,live?'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#dvp'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="Dividend growth vs stock price growth, from the list’s history">list history</a>':'');
+    h+=rateField('Price growth','pg','%/yr',0.5,live?'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#dvp'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="Dividend growth vs stock price growth, from the list’s history">list history</a><button type="button" class="pgLabs" aria-expanded="'+(PGINFO?'true':'false')+'">Labs</button>':'');
+    if(live&&PGINFO)h+=pgNote();
     h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
     if(S.revert)h+=rateField('Yield','ty','%',0.1,live?'normal σ':'')+rateField('Target over','ry','yrs',1,live?'by volatility':'')+tgtRow();
     h+='<div class="zoneSep"></div>';
