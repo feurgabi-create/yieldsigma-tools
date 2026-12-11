@@ -151,7 +151,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 .dgKey{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:11.5px;color:var(--muted);margin:0 0 14px}
 .dgKey i{display:inline-block;width:16px;height:9px;margin-right:6px;vertical-align:-1px;border-radius:2px}
 .dvpTog{display:flex;gap:6px;margin:0 0 12px}
-.dvpChart svg{display:block;width:100%;height:auto}
+.dvpChart svg{display:block}.dvpSvg{min-height:230px}
 .dvpChart h4{font:600 12px var(--mono);color:var(--ink);margin:4px 0 6px}
 .dvpFigs b.pos{color:var(--jade)}.dvpFigs b.neg{color:var(--rust)}
 .dvpNote{font-size:11.5px;color:var(--muted);line-height:1.5;margin:6px 0 10px}
@@ -1183,13 +1183,26 @@ document.addEventListener('mousemove',function(e){
 var DVPN=10;
 /* the same reader and the same names as the calculator's default (dvp.js): the names on today's list */
 function dvpNames(U){var on=(D.dvpKeys||{})[UNI]||{},ty=UNI==='reits'?'REIT':'Stock';return (D.dvp||[]).filter(function(s){return s.type===ty&&on[key(s.t)];});}
-function dvpBars(groups,series,unit){
+/* the two bar charts are drawn at their box's real pixel width (like the dividend growth chart), so text stays 11px */
+var DVPC=[];
+function dvpDraw(){
+  document.querySelectorAll('.dvpSvg').forEach(function(el){
+    var c=DVPC[+el.getAttribute('data-i')],w=el.clientWidth;if(!c||!(w>0)||el._w===w)return;
+    el._w=w;el.innerHTML=dvpBars(c.groups,c.series,w);});
+}
+function dvpWatch(){
+  if(!window.ResizeObserver){setTimeout(dvpDraw,0);return;}
+  if(!window.__dvpRO)window.__dvpRO=new ResizeObserver(dvpDraw);
+  document.querySelectorAll('.dvpSvg').forEach(function(el){if(!el._ro){el._ro=1;window.__dvpRO.observe(el);}});
+  dvpDraw();
+}
+function dvpBars(groups,series,W){
   /* groups: category labels; series: [{name,color,vals:[...]}] */
-  var W=640,H=250,mL=40,mR=10,mT=16,mB=34,iw=W-mL-mR,ih=H-mT-mB;
+  W=Math.max(280,W||640);var H=230,mL=40,mR=10,mT=16,mB=34,iw=W-mL-mR,ih=H-mT-mB;
   var all=[];series.forEach(function(sr){sr.vals.forEach(function(v){if(v!==null&&isFinite(v))all.push(v);});});
   var hi=Math.max(4,Math.ceil(Math.max.apply(null,all.concat([0]))/2)*2),lo=Math.min(0,Math.floor(Math.min.apply(null,all.concat([0]))/2)*2);
   var Y=function(v){return mT+(hi-v)/(hi-lo)*ih;},gw=iw/groups.length,bw=Math.min(54,gw/(series.length+1.2)),T='font-size="11" fill="var(--muted)" font-family="var(--mono)"';
-  var g='<svg viewBox="0 0 '+W+' '+H+'" role="img">';
+  var g='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img">';
   for(var v=lo;v<=hi;v+=2)g+='<line x1="'+mL+'" x2="'+(W-mR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--rule)"'+(v===0?' stroke-width="1.4"':'')+'/><text x="'+(mL-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" '+T+'>'+v+'%</text>';
   groups.forEach(function(lab,i){
     var cx=mL+gw*i+gw/2,x0=cx-bw*series.length/2;
@@ -1205,13 +1218,15 @@ function dvpBody(U){
   var S=YS_DVP.stats(dvpNames(U),DVPN),C=S.cats;if(!S.windows)return '<p class="dvpNote">Not enough history yet.</p>';
   var f=function(v,d){return v===null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);},pc=function(v){return v===null?'–':v.toFixed(1)+'%';},p0=function(v){return v===null?'–':Math.round(v)+'%';};
   var labs=C.map(function(c){return c.lab;});
+  DVPC=[{groups:labs,series:[{name:'Median dividend growth',color:'var(--gold)',vals:C.map(function(c){return c.medDiv;})},{name:'Median stock price growth',color:'var(--jade)',vals:C.map(function(c){return c.medPx;})}]},
+        {groups:labs,series:[{name:'Bought at +1σ or higher',color:'var(--jade)',vals:C.map(function(c){return c.hiPx;})},{name:'Bought at −1σ or lower',color:'var(--rust)',vals:C.map(function(c){return c.loPx;})}]}];
   var h='<div class="dvpTog"><button type="button" class="btn'+(DVPN===10?' on':'')+'" data-dvpn="10">10 years</button><button type="button" class="btn'+(DVPN===5?' on':'')+'" data-dvpn="5">5 years</button></div>';
   h+='<div class="dgFigs dvpFigs">'+C.map(function(c){var cls=c.gap>0.05?'pos':c.gap<-0.05?'neg':'';return '<div><b class="'+cls+'">'+f(c.gap)+' pts</b><span>'+esc(c.lab)+' dividend growers: stock price growth minus dividend growth, a year</span></div>';}).join('')+'</div>';
   h+='<div class="dvpChart"><h4>Median dividend growth and median stock price growth, a year, by dividend growth</h4>'+
-    dvpBars(labs,[{name:'Median dividend growth',color:'var(--gold)',vals:C.map(function(c){return c.medDiv;})},{name:'Median stock price growth',color:'var(--jade)',vals:C.map(function(c){return c.medPx;})}])+
+    '<div class="dvpSvg" data-i="0"></div>'+
     '<div class="dgKey"><span><i style="background:var(--gold)"></i>Median dividend growth</span><span><i style="background:var(--jade)"></i>Median stock price growth</span></div></div>';
   h+='<div class="dvpChart"><h4>Median stock price growth, a year, by σ at the start of the window</h4>'+
-    dvpBars(labs,[{name:'Bought at +1σ or higher',color:'var(--jade)',vals:C.map(function(c){return c.hiPx;})},{name:'Bought at −1σ or lower',color:'var(--rust)',vals:C.map(function(c){return c.loPx;})}])+
+    '<div class="dvpSvg" data-i="1"></div>'+
     '<div class="dgKey"><span><i style="background:var(--jade)"></i>Bought at +1σ or higher (undervalued)</span><span><i style="background:var(--rust)"></i>Bought at −1σ or lower (overvalued)</span></div></div>';
   var th=function(t,tip){return '<th><span data-tip="'+esc(tip)+'">'+t+'</span></th>';};
   h+='<div class="dgTbl"><table class="tb"><thead><tr><th>Dividend growth</th>'+
@@ -1233,7 +1248,7 @@ function dvpHtml(U){
 }
 document.addEventListener('click',function(e){
   var b=e.target.closest&&e.target.closest('[data-dvpn]');if(!b)return;
-  DVPN=+b.getAttribute('data-dvpn');var box=document.getElementById('dvpBody');if(box)box.innerHTML=dvpBody(universe());
+  DVPN=+b.getAttribute('data-dvpn');var box=document.getElementById('dvpBody');if(box)box.innerHTML=dvpBody(universe());dvpWatch();
 });
 function matrixHtml(U){
   var over=U.filter(function(x){return x.a.sigma<=-1;}),normal=U.filter(function(x){return x.a.sigma>-1&&x.a.sigma<1;}),under=U.filter(function(x){return x.a.sigma>=1;});
@@ -1310,7 +1325,7 @@ function render(){
     sec.insertAdjacentHTML('afterbegin','<button type="button" class="xpand" title="Open large" aria-label="Open this section large"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>');
   });
   detSync();
-  dgDraw();
+  dgDraw();dvpWatch();
   /* a link to #divgrowth (e.g. from the calculator) lands on the chart once it is drawn */
   if(/^#divgrowth/.test(location.hash)&&!window.__dgJump){var dg=document.getElementById('divgrowth');if(dg){window.__dgJump=1;if(dg.classList.contains('folded')){var fb=dg.querySelector('.fold');if(fb)fb.click();}setTimeout(function(){dg.scrollIntoView({block:'start'});},50);}}
   if(/^#dvp/.test(location.hash)&&!window.__dvpJump){var dv=document.getElementById('dvp');if(dv){window.__dvpJump=1;if(dv.classList.contains('folded')){var fb2=dv.querySelector('.fold');if(fb2)fb2.click();}setTimeout(function(){dv.scrollIntoView({block:'start'});},50);}}
