@@ -607,7 +607,7 @@ function round2(v){return Math.round(v*100)/100;}
 function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
 /* Normalize div growth: long-run rate per group = the Macro page's median of all yearly raises (Stocks / REITs view) */
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.uSw');if(!b)return;e.preventDefault();
-  if(S.unit==='sh'){S.unit='';}else{S.unit='sh';if(!(S.shN>=0))S.shN=100;}render();var i=document.getElementById('i_start');if(i)i.focus();});
+  if(S.unit==='sh'){S.unit='';S.start=Math.round(S.start);}else{S.unit='sh';if(!(S.shN>=0))S.shN=100;}render();var i=document.getElementById('i_start');if(i)i.focus();});
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('uSw')){e.preventDefault();e.target.click();}});
 var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false,PGINFO=false,PSINFO=false;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.psInfo');if(!b)return;e.preventDefault();e.stopPropagation();PSINFO=!PSINFO;render();},true);
