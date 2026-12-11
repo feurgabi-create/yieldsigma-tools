@@ -7,6 +7,7 @@
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
+<script src="https://tools.yieldsigma.com/dvp.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/sectors.js?v=4"></script>
 <script src="https://tools.yieldsigma.com/tips.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
@@ -149,6 +150,11 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 .dgFigs span{font-size:11.5px;color:var(--muted);line-height:1.35}
 .dgKey{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:11.5px;color:var(--muted);margin:0 0 14px}
 .dgKey i{display:inline-block;width:16px;height:9px;margin-right:6px;vertical-align:-1px;border-radius:2px}
+.dvpTog{display:flex;gap:6px;margin:0 0 12px}
+.dvpChart svg{display:block;width:100%;height:auto}
+.dvpChart h4{font:600 12px var(--mono);color:var(--ink);margin:4px 0 6px}
+.dvpFigs b.pos{color:var(--jade)}.dvpFigs b.neg{color:var(--rust)}
+.dvpNote{font-size:11.5px;color:var(--muted);line-height:1.5;margin:6px 0 10px}
 .dgTbl{max-height:300px;overflow:auto;border:1px solid var(--rule);border-radius:6px;margin-bottom:10px}
 .dgTbl thead th{position:sticky;top:0;background:var(--paper)}
 .dgTbl tbody tr:hover{background:color-mix(in srgb,var(--jade) 8%,transparent)}
@@ -1168,6 +1174,62 @@ document.addEventListener('mousemove',function(e){
   tip.innerHTML='<b>'+y+'</b> · '+d.n+' companies<br>Median '+f(d.med,2)+'<br>Middle half '+f(d.p25)+' to '+f(d.p75)+'<br>Raised 10% or more: '+f(d.big,0)+'<br>Held or raised under 3%: '+f(d.small,0);
   tip.style.opacity=1;var lx=x/DG.W*r.width,tw=tip.offsetWidth;tip.style.left=(lx>r.width/2?lx-tw-12:lx+12)+'px';tip.style.top='8px';
 });
+/* Dividend growth vs stock price growth (Labs). From history.csv, recalculated on every load (dvp.js):
+   windows of 10 or 5 years starting each December, grouped by the name's dividend growth over the window. */
+var DVPN=10;
+function dvpNames(U){return withHist(U).map(function(x){var h=D.hist[x.k];return {t:x.k,type:h.type,st:h.st,p:h.p,z:h.z,dy:h.dy};});}
+function dvpBars(groups,series,unit){
+  /* groups: category labels; series: [{name,color,vals:[...]}] */
+  var W=640,H=250,mL=40,mR=10,mT=16,mB=34,iw=W-mL-mR,ih=H-mT-mB;
+  var all=[];series.forEach(function(sr){sr.vals.forEach(function(v){if(v!==null&&isFinite(v))all.push(v);});});
+  var hi=Math.max(4,Math.ceil(Math.max.apply(null,all.concat([0]))/2)*2),lo=Math.min(0,Math.floor(Math.min.apply(null,all.concat([0]))/2)*2);
+  var Y=function(v){return mT+(hi-v)/(hi-lo)*ih;},gw=iw/groups.length,bw=Math.min(54,gw/(series.length+1.2)),T='font-size="11" fill="var(--muted)" font-family="var(--mono)"';
+  var g='<svg viewBox="0 0 '+W+' '+H+'" role="img">';
+  for(var v=lo;v<=hi;v+=2)g+='<line x1="'+mL+'" x2="'+(W-mR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--rule)"'+(v===0?' stroke-width="1.4"':'')+'/><text x="'+(mL-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" '+T+'>'+v+'%</text>';
+  groups.forEach(function(lab,i){
+    var cx=mL+gw*i+gw/2,x0=cx-bw*series.length/2;
+    series.forEach(function(sr,j){var val=sr.vals[i];if(val===null||!isFinite(val))return;var x=x0+j*bw,y1=Y(Math.max(0,val)),y2=Y(Math.min(0,val));
+      g+='<rect x="'+(x+2)+'" y="'+y1+'" width="'+(bw-4)+'" height="'+Math.max(1,y2-y1)+'" rx="2" fill="'+sr.color+'"><title>'+esc(sr.name)+': '+val.toFixed(1)+'%</title></rect>';
+      g+='<text x="'+(x+bw/2)+'" y="'+(val>=0?y1-5:y2+13)+'" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)" font-family="var(--mono)">'+val.toFixed(1)+'</text>';});
+    g+='<text x="'+cx+'" y="'+(H-12)+'" text-anchor="middle" '+T+'>'+esc(lab)+'</text>';
+  });
+  return g+'</svg>';
+}
+function dvpBody(U){
+  if(!window.YS_DVP)return '';
+  var S=YS_DVP.stats(dvpNames(U),DVPN),C=S.cats;if(!S.windows)return '<p class="dvpNote">Not enough history yet.</p>';
+  var f=function(v,d){return v===null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d===undefined?1:d);},pc=function(v){return v===null?'–':v.toFixed(1)+'%';},p0=function(v){return v===null?'–':Math.round(v)+'%';};
+  var labs=C.map(function(c){return c.lab;});
+  var h='<div class="dvpTog"><button type="button" class="btn'+(DVPN===10?' on':'')+'" data-dvpn="10">10 years</button><button type="button" class="btn'+(DVPN===5?' on':'')+'" data-dvpn="5">5 years</button></div>';
+  h+='<div class="dgFigs dvpFigs">'+C.map(function(c){var cls=c.gap>0.05?'pos':c.gap<-0.05?'neg':'';return '<div><b class="'+cls+'">'+f(c.gap)+' pts</b><span>'+esc(c.lab)+' dividend growers: stock price growth minus dividend growth, a year</span></div>';}).join('')+'</div>';
+  h+='<div class="dvpChart"><h4>Median dividend growth and median stock price growth, a year, by dividend growth</h4>'+
+    dvpBars(labs,[{name:'Median dividend growth',color:'var(--gold)',vals:C.map(function(c){return c.medDiv;})},{name:'Median stock price growth',color:'var(--jade)',vals:C.map(function(c){return c.medPx;})}])+
+    '<div class="dgKey"><span><i style="background:var(--gold)"></i>Median dividend growth</span><span><i style="background:var(--jade)"></i>Median stock price growth</span></div></div>';
+  h+='<div class="dvpChart"><h4>Median stock price growth, a year, by σ at the start of the window</h4>'+
+    dvpBars(labs,[{name:'Bought at +1σ or higher',color:'var(--jade)',vals:C.map(function(c){return c.hiPx;})},{name:'Bought at −1σ or lower',color:'var(--rust)',vals:C.map(function(c){return c.loPx;})}])+
+    '<div class="dgKey"><span><i style="background:var(--jade)"></i>Bought at +1σ or higher (undervalued)</span><span><i style="background:var(--rust)"></i>Bought at −1σ or lower (overvalued)</span></div></div>';
+  var th=function(t,tip){return '<th><span data-tip="'+esc(tip)+'">'+t+'</span></th>';};
+  h+='<div class="dgTbl"><table class="tb"><thead><tr><th>Dividend growth</th>'+
+    th('Windows','Number of '+DVPN+'-year windows in the category')+th('Names','Number of different stocks behind those windows')+
+    th('Div growth','Median yearly dividend growth over the window')+th('Price growth','Median yearly stock price growth over the window (price only, dividends not included)')+
+    th('Gap','Median stock price growth minus median dividend growth, in percentage points a year')+th('Middle half','Stock price growth of the middle half of windows (25th to 75th percentile)')+
+    th('Price beat div','Share of windows where stock price growth was higher than dividend growth')+th('Price fell','Share of windows where the stock price ended lower')+
+    th('At +1σ','Median stock price growth for windows that started at +1σ or higher (window count in brackets)')+th('At −1σ','Median stock price growth for windows that started at −1σ or lower (window count in brackets)')+
+    '</tr></thead><tbody>'+C.map(function(c){return '<tr><td>'+esc(c.lab)+'</td><td>'+c.n+'</td><td>'+c.names+'</td><td>'+pc(c.medDiv)+'</td><td>'+pc(c.medPx)+'</td><td>'+f(c.gap)+'</td><td>'+pc(c.p25)+' to '+pc(c.p75)+'</td><td>'+p0(c.beat)+'</td><td>'+p0(c.fell)+'</td><td>'+pc(c.hiPx)+' ('+c.hiN+')</td><td>'+pc(c.loPx)+' ('+c.loN+')</td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<p class="dvpNote">'+S.windows.toLocaleString()+' windows of '+DVPN+' years from '+S.names+' '+(UNI==='reits'?'REITs':'stocks')+', starting each December from '+S.first+'. The pattern holds when the windows are split by start period and with one window per name; the size of the gaps moves with the period, most at the fast-growth end.</p>';
+  return h;
+}
+function dvpHtml(U){
+  if(!window.YS_DVP)return '';
+  return '<section class="sec" id="dvp"><h3>Dividend growth vs stock price growth '+labsBtn('dvp')+'</h3>'+
+    labsPop('dvp','A Stardust Capital Labs study of the list’s own history. Every window of '+'10 or 5 years that starts in a December, for every name: dividend growth is the yearly rate of the dividend amount, stock price growth the yearly rate of the December closing price (price only, dividends not included). Windows are grouped by dividend growth. Funds are left out; windows with dividend growth over 40% or below −30% a year are left out as data breaks. The compound calculator starts Price growth at Div growth plus the 10-year gap for its category.')+
+    '<p class="desc">How much of a stock’s dividend growth showed up in its stock price, by how fast the dividend grew. Slow growers’ stock prices grew faster than their dividends, the 6–10% group about matched, and fast growers’ stock prices grew slower than their dividends. Starting σ moved stock price growth in every group.</p>'+
+    '<div id="dvpBody">'+dvpBody(U)+'</div></section>';
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-dvpn]');if(!b)return;
+  DVPN=+b.getAttribute('data-dvpn');var box=document.getElementById('dvpBody');if(box)box.innerHTML=dvpBody(universe());
+});
 function matrixHtml(U){
   var over=U.filter(function(x){return x.a.sigma<=-1;}),normal=U.filter(function(x){return x.a.sigma>-1&&x.a.sigma<1;}),under=U.filter(function(x){return x.a.sigma>=1;});
   var cols=[{key:'all',label:'All',range:'',items:U},{key:'over',label:'Overvalued',range:'−1σ or lower',cls:'over',items:over},{key:'normal',label:'Normal',range:'−1σ to +1σ',items:normal},{key:'under',label:'Undervalued',range:'+1σ or higher',cls:'under',items:under}];
@@ -1217,10 +1279,10 @@ function render(){
     /* Tile view: the month-by-month chart full width, then two columns, then the averages table full width */
     sheet.innerHTML=headHtml(U)+breadthHtml()+
       '<div class="tcols"><div class="tc"><section class="sec" id="today"><h3>Today</h3>'+todayHtml(U,LT)+'</section>'+pvHtml(U)+btHtml(U)+healthHtml(U)+'</div>'+
-      '<div class="tc">'+normHtml(U,LT)+spreadHtml(U)+sectorHtml(U)+dgHtml(U)+'</div></div>'+matrixHtml(U)+footHtml();
+      '<div class="tc">'+normHtml(U,LT)+spreadHtml(U)+sectorHtml(U)+dgHtml(U)+dvpHtml(U)+'</div></div>'+matrixHtml(U)+footHtml();
   }else{
     sheet.innerHTML=headHtml(U)+todayHtml(U,LT)+'<button type="button" class="detToggle" data-foldall="x" aria-expanded="true">Close detailed view \u25b4</button>'+
-      breadthHtml()+spreadHtml(U)+normHtml(U,LT)+pvHtml(U)+btHtml(U)+sectorHtml(U)+healthHtml(U)+dgHtml(U)+matrixHtml(U)+footHtml();
+      breadthHtml()+spreadHtml(U)+normHtml(U,LT)+pvHtml(U)+btHtml(U)+sectorHtml(U)+healthHtml(U)+dgHtml(U)+dvpHtml(U)+matrixHtml(U)+footHtml();
   }
   /* folding: every section heading gets an arrow; folded sections are remembered */
   sheet.querySelectorAll('section.sec').forEach(function(sec){
@@ -1246,6 +1308,7 @@ function render(){
   dgDraw();
   /* a link to #divgrowth (e.g. from the calculator) lands on the chart once it is drawn */
   if(/^#divgrowth/.test(location.hash)&&!window.__dgJump){var dg=document.getElementById('divgrowth');if(dg){window.__dgJump=1;if(dg.classList.contains('folded')){var fb=dg.querySelector('.fold');if(fb)fb.click();}setTimeout(function(){dg.scrollIntoView({block:'start'});},50);}}
+  if(/^#dvp/.test(location.hash)&&!window.__dvpJump){var dv=document.getElementById('dvp');if(dv){window.__dvpJump=1;if(dv.classList.contains('folded')){var fb2=dv.querySelector('.fold');if(fb2)fb2.click();}setTimeout(function(){dv.scrollIntoView({block:'start'});},50);}}
   var sh0=document.querySelector('.macroShade');if(sh0)sh0.parentNode.removeChild(sh0);document.documentElement.style.overflow='';
   if(tiles&&bigK){var nb=sheet.querySelector('section.sec[data-k="'+bigK+'"]');if(nb)toggleBig(nb);}
   /* uppercase headers would turn sigma into a capital sigma (the sum sign): keep it lowercase */

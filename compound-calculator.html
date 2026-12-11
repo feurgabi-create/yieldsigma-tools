@@ -8,6 +8,7 @@
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
+<script src="https://tools.yieldsigma.com/dvp.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -601,6 +602,9 @@ function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
 /* Normalize div growth: long-run rate per group = the Macro page's median of all yearly raises (Stocks / REITs view) */
 var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nInfo');if(!b)return;e.preventDefault();NINFO=!NINFO;render();});
+function pgFrom(dg,kind){return round2(window.YS_DVP?YS_DVP.price(dg,kind):dg);}
+/* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
+if(window.YS_DVP)YS_DVP.loadLive().then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(ch&&typeof render==='function')render();});
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
@@ -611,9 +615,10 @@ function applyPick(side,u,byUser){
   r.kind=u.kind;r.lr=LR_GROUP[u.kind]||LR_GROUP.stocks;
   r.yield=round2(u.yield);
   var cap=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;
-  /* picking a stock pre-fills Price growth with its div growth: a starting value the visitor can change */
-  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=round2(cap);r.note='growth capped at '+trimNum(cap)+'% (its '+(u.dgrYrs||10)+'-year rate is '+trimNum(round2(u.dgr))+'%)';}
-  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=round2(u.dgr);r.note='';}
+  /* picking a stock pre-fills Price growth from its div growth plus the list-history gap for its group
+     (dvp.js, Labs: dividend growth vs stock price growth); a starting value the visitor can change */
+  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=pgFrom(r.dgr,u.kind);r.note='growth capped at '+trimNum(cap)+'% (its '+(u.dgrYrs||10)+'-year rate is '+trimNum(round2(u.dgr))+'%)';}
+  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=pgFrom(r.dgr,u.kind);r.note='';}
   else r.note='no dividend growth on file; growth rates left as they were';
   r.dgrYrs=u.dgrYrs||10;
   /* Reversion defaults: target = the stock's 10-yr average yield; years from its
@@ -882,7 +887,7 @@ function inputsHtml(){
     if(NINFO)h+='<div class="nNote">Dividend growth moves in a straight line from the stock’s rate to the long-run rate over the years you set, then holds; down if it starts above, up if below. Across the list, the median raise since 2004 was 8.0% for dividend-growth stocks and 5.6% for REITs. It ran 9–10% in good years, 4–5% in recessions, and 5.4% for stocks in 2025. Fast growers have tended to cool toward the middle and slow growers to partly recover. Pick the rate and the period that fit your view. <a href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener">See the chart</a></div>';
     if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25,'list median')+rateField('Normalize over','fy','yrs',1);
     h+='<div class="zoneSep"></div>';
-    h+=rateField('Price growth','pg','%/yr',0.5);
+    h+=rateField('Price growth','pg','%/yr',0.5,live?'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#dvp'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="Dividend growth vs stock price growth, from the list’s history">list history</a>':'');
     h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
     if(S.revert)h+=rateField('Yield','ty','%',0.1,live?'normal σ':'')+rateField('Target over','ry','yrs',1,live?'by volatility':'')+tgtRow();
     h+='<div class="zoneSep"></div>';

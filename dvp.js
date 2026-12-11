@@ -1,0 +1,88 @@
+/* Yield Sigma: dividend growth vs stock price growth (Stardust Capital Labs, Dec 2026)
+ *
+ * From the list's own history (history.csv): every window of N years that starts in a December,
+ * per name: dividend growth = yearly rate of the yearly dividend amount (year Y to year Y+N),
+ * stock price growth = yearly rate of the December closing price (Dec Y to Dec Y+N, price only).
+ * Windows are grouped by dividend growth into 4 categories; each category's "gap" is the median
+ * stock price growth minus the median dividend growth. Funds are left out. Windows with dividend
+ * growth above 40% or below -30% a year are left out as data breaks.
+ *
+ * The compound calculator and the card's mini calculator default Price growth to
+ * Div growth + the gap for its category. FALLBACK holds the gaps measured Dec 11, 2026 (10-year
+ * windows), used until the live numbers are worked out (or where history.csv isn't loaded).
+ */
+(function(){
+  var CATS=[{k:'u3',lab:'Under 3%',lo:-Infinity,hi:3},{k:'3to6',lab:'3–6%',lo:3,hi:6},{k:'6to10',lab:'6–10%',lo:6,hi:10},{k:'10up',lab:'10% and up',lo:10,hi:Infinity}];
+  var FALLBACK={stocks:[1.7,1.3,0.2,-2.4],reits:[2.0,1.8,0.4,-2.2]};
+  var LIVE={};
+  var HIST_URL='https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/history.csv';
+  function q(a,p){a=a.slice().sort(function(x,y){return x-y;});if(!a.length)return null;var i=(a.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo);}
+  function catOf(dg){for(var i=0;i<CATS.length;i++)if(dg>=CATS[i].lo&&dg<CATS[i].hi)return i;return CATS.length-1;}
+  function isFund(t){return !!(window.YS_FUNDS&&YS_FUNDS.isFund&&YS_FUNDS.isFund(t));}
+  /* names: [{t, st (year*12 + month0 of the first price), p (monthly prices), dy ({year: dividend amount}), z (optional σ series, same months)}] */
+  function windows(names,N){
+    var out=[],lastYear=new Date().getFullYear()-1;
+    names.forEach(function(s){
+      if(!s||!s.p||!s.dy||isFund(s.t))return;
+      var fy=Math.floor(s.st/12);
+      for(var Y=fy;Y+N<=lastYear;Y++){
+        var i0=Y*12+11-s.st,i1=i0+N*12;if(i0<0||i1>=s.p.length)continue;
+        var p0=s.p[i0],p1=s.p[i1],d0=s.dy[Y],d1=s.dy[Y+N];
+        if(!(p0>0&&p1>0&&d0>0&&d1>0))continue;
+        var dg=(Math.pow(d1/d0,1/N)-1)*100,pg=(Math.pow(p1/p0,1/N)-1)*100;
+        if(dg>40||dg<-30)continue;
+        out.push({t:s.t,Y:Y,dg:dg,pg:pg,z:s.z&&isFinite(s.z[i0])?s.z[i0]:null});
+      }
+    });
+    return out;
+  }
+  function stats(names,N){
+    var W=windows(names,N);
+    var cats=CATS.map(function(c){
+      var g=W.filter(function(w){return w.dg>=c.lo&&w.dg<c.hi;});
+      var dgs=g.map(function(w){return w.dg;}),pgs=g.map(function(w){return w.pg;});
+      var hi=g.filter(function(w){return w.z!==null&&w.z>=1;}),lo=g.filter(function(w){return w.z!==null&&w.z<=-1;});
+      var names={};g.forEach(function(w){names[w.t]=1;});
+      var md=q(dgs,.5),mp=q(pgs,.5);
+      return {k:c.k,lab:c.lab,n:g.length,names:Object.keys(names).length,medDiv:md,medPx:mp,gap:(md!==null&&mp!==null)?mp-md:null,
+        p25:q(pgs,.25),p75:q(pgs,.75),
+        beat:g.length?g.filter(function(w){return w.pg>w.dg;}).length/g.length*100:null,
+        fell:g.length?g.filter(function(w){return w.pg<0;}).length/g.length*100:null,
+        hiPx:hi.length?q(hi.map(function(w){return w.pg;}),.5):null,hiN:hi.length,
+        loPx:lo.length?q(lo.map(function(w){return w.pg;}),.5):null,loN:lo.length};
+    });
+    var names={};W.forEach(function(w){names[w.t]=1;});
+    var first=W.length?Math.min.apply(null,W.map(function(w){return w.Y;})):null;
+    return {N:N,windows:W.length,names:Object.keys(names).length,first:first,cats:cats};
+  }
+  function gaps(kind){var k=kind==='reits'?'reits':'stocks';return LIVE[k]||FALLBACK[k];}
+  function gapFor(dg,kind){return gaps(kind)[catOf(dg)];}
+  function price(dg,kind){return dg+gapFor(dg,kind);}
+  /* the 10-year gaps from a parsed history, per group (type column: Stock / REIT) */
+  function setLive(names){
+    ['stocks','reits'].forEach(function(k){
+      var S=stats(names.filter(function(s){return k==='reits'?s.type==='REIT':s.type==='Stock';}),10);
+      if(S.cats.every(function(c){return c.n>=20&&c.gap!==null;}))LIVE[k]=S.cats.map(function(c){return Math.round(c.gap*10)/10;});
+    });
+  }
+  /* minimal history.csv reader for pages that don't parse it themselves */
+  function parse(txt){
+    var L=String(txt||'').split(/\r?\n/),out=[];if(!/^ticker\t/.test(L[0]||''))return out;
+    var H=L[0].split('\t'),ix=function(n){return H.indexOf(n);};
+    var iT=ix('ticker'),iTy=ix('type'),iF=ix('first'),iZ=ix('z'),iP=ix('p'),iD=ix('d');
+    for(var li=1;li<L.length;li++){
+      var f=L[li].split('\t');if(!f[iT]||iP<0||!f[iP])continue;
+      var st=+f[iF].slice(0,4)*12+(+f[iF].slice(5,7)-1);if(!isFinite(st))continue;
+      var dy={};if(iD>=0&&f[iD])f[iD].split(',').forEach(function(x){var k=x.split(':');if(k.length===2&&k[1]!=='')dy[+k[0]]=+k[1];});
+      out.push({t:f[iT].trim(),type:(f[iTy]||'').trim(),st:st,p:f[iP].split(',').map(Number),z:iZ>=0&&f[iZ]?f[iZ].split(',').map(Number):null,dy:dy});
+    }
+    return out;
+  }
+  var loading=null;
+  function loadLive(){
+    if(loading)return loading;
+    loading=fetch(HIST_URL+'?h='+Math.floor(Date.now()/3600000)).then(function(r){return r.ok?r.text():'';}).then(function(t){setLive(parse(t));return LIVE;}).catch(function(){return LIVE;});
+    return loading;
+  }
+  window.YS_DVP={CATS:CATS,FALLBACK:FALLBACK,stats:stats,windows:windows,catOf:catOf,gaps:gaps,gapFor:gapFor,price:price,setLive:setLive,parse:parse,loadLive:loadLive,isLive:function(k){return !!LIVE[k==='reits'?'reits':'stocks'];}};
+})();
