@@ -659,7 +659,7 @@ function outcAvail(){return S.mode==='div'&&!!(scnSeg('A')||(S.compare&&scnSeg('
 function scnRow(){if(!S.outc)return '';var a=scnSeg('A'),b=S.compare?scnSeg('B'):'';if(!a&&!b)return '';
   var lab='<label><button type="button" class="labsPill scInfo" aria-expanded="'+(SCINFO?'true':'false')+'">Labs</button></label>';
   var h=S.compare?'<div class="f two scnRow">'+lab+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow">'+lab+a+'</div>';
-  if(SCINFO)h+='<div class="nNote">Outcomes from Stardust Capital Labs: <b>▼ Lowest</b>, <b>● Mid</b> and <b>▲ Highest</b>. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, based on the data. A Stardust Capital Labs proprietary take.</div>';
+  if(SCINFO)h+='<div class="nNote">Three possible outcomes: <b>▼ Lowest</b>, <b>● Mid</b> and <b>▲ Highest</b>. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, based on the data. A Stardust Capital Labs proprietary take.</div>';
   return h;}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.outcLk');if(!b)return;e.preventDefault();e.stopPropagation();
   S.outc=!S.outc;
