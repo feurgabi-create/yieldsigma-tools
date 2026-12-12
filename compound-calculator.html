@@ -8,7 +8,7 @@
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
-<script src="https://tools.yieldsigma.com/dvp.js?v=6"></script>
+<script src="https://tools.yieldsigma.com/dvp.js?v=7"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -665,7 +665,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   var r=S[b.getAttribute('data-sd')],v=b.getAttribute('data-scn');if(!r||!r.ticker)return;
   if(v==='mid')delete r.scn;else r.scn=v;var o=scnCalc(r,v);if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}render();});
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
-function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.base){var nl=lrMid(r.kind);if(isFinite(nl)&&nl!==r.base.lr){if(!r.scn&&r.lr===r.base.lr)r.lr=nl;r.base.lr=nl;}}if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
+function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;},function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return (window.YS_FUNDS&&YS_FUNDS.isFund(U[i].ticker))?null:(U[i].kind==='reits'?'reits':'stocks');return null;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.base){var nl=lrMid(r.kind);if(isFinite(nl)&&nl!==r.base.lr){if(!r.scn&&r.lr===r.base.lr)r.lr=nl;r.base.lr=nl;}}if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too

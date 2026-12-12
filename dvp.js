@@ -59,11 +59,12 @@
   function gapFor(dg,kind){return gaps(kind)[catOf(dg)];}
   function price(dg,kind){return dg+gapFor(dg,kind);}
   /* the 10-year gaps from a parsed history, per group (type column: Stock / REIT) */
-  function setLive(names,keep){
+  function setLive(names,keep,kindOf){
+    var allNames=names;
     if(keep)names=names.filter(function(s){return keep(String(s.t).trim().toUpperCase());});
     ['stocks','reits'].forEach(function(k){
       var S=stats(names.filter(function(s){return k==='reits'?s.type==='REIT':s.type==='Stock';}),10);
-      if(S.cats.every(function(c){return c.n>=20&&c.gap!==null;})){LIVE[k]=S.cats.map(function(c){return Math.round(c.gap*10)/10;});LSTAT[k]=S;var grp=names.filter(function(s){return k==='reits'?s.type==='REIT':s.type==='Stock';});RANGE[k]=ranges(grp,10);var l=lrStats(grp);if(l)LR[k]=l;}
+      if(S.cats.every(function(c){return c.n>=20&&c.gap!==null;})){LIVE[k]=S.cats.map(function(c){return Math.round(c.gap*10)/10;});LSTAT[k]=S;var grp=names.filter(function(s){return k==='reits'?s.type==='REIT':s.type==='Stock';});RANGE[k]=ranges(grp,10);var lg=kindOf?allNames.filter(function(s){return kindOf(String(s.t).trim().toUpperCase())===k;}):grp;var l=lrStats(lg);if(l)LR[k]=l;}
     });
   }
   /* Scenario ranges (Dec 2026): from the same 10-year stretches, each stretch's gap = stock price growth minus
@@ -131,9 +132,10 @@
   }
   var loading=null;
   /* keep(ticker): optional filter, so a page counts the same names it shows (the list's current names) */
-  function loadLive(keep){
+  /* kindOf(ticker): 'stocks' / 'reits' by the page's list (as the Macro card groups names), for the long-run growth */
+  function loadLive(keep,kindOf){
     if(loading)return loading;
-    loading=fetch(HIST_URL+'?h='+Math.floor(Date.now()/3600000)).then(function(r){return r.ok?r.text():'';}).then(function(t){setLive(parse(t),keep);return LIVE;}).catch(function(){return LIVE;});
+    loading=fetch(HIST_URL+'?h='+Math.floor(Date.now()/3600000)).then(function(r){return r.ok?r.text():'';}).then(function(t){setLive(parse(t),keep,kindOf);return LIVE;}).catch(function(){return LIVE;});
     return loading;
   }
   window.YS_DVP={CATS:CATS,FALLBACK:FALLBACK,stats:stats,windows:windows,catOf:catOf,gaps:gaps,gapFor:gapFor,price:price,setLive:setLive,parse:parse,loadLive:loadLive,range:range,divRange:divRange,lr:function(k){return LR[k==='reits'?'reits':'stocks']||null;},
