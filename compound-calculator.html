@@ -642,8 +642,9 @@ function pgFrom(dg,kind){return round2(window.YS_DVP?YS_DVP.price(dg,kind):dg);}
      kept within the stock's own worst / best stretch (dvp.js range)
    - Target yield, on the side where the yield coming back to its average hurts the result (Low for a yield above its
      average, High for one below it): Textbook = 2 years later, Defined = halfway, Loose / Not normalizing = no comeback */
-function scnCalc(r,v){var b=r.base;if(!b||!window.YS_DVP||!YS_DVP.range)return null;
-  var o={dgr:b.dgr,ty:b.ty,ry:b.ry,pg:pgFrom(b.dgr,r.kind),lr:b.lr,fy:b.fy};if(v==='mid'||!v||scnInconclusive(r))return o;
+function scnCalc(r,v){if(v&&v!=='mid'&&r.base&&window.YS_DVP&&YS_DVP.range&&scnInconclusive(r))v='mid';return scnRaw(r,v);}
+function scnRaw(r,v){var b=r.base;if(!b||!window.YS_DVP||!YS_DVP.range)return null;
+  var o={dgr:b.dgr,ty:b.ty,ry:b.ry,pg:pgFrom(b.dgr,r.kind),lr:b.lr,fy:b.fy};if(v==='mid'||!v)return o;
   /* Normalize div growth: Long-run growth = the 25th / 75th percentile of the list's yearly median raise
      (2004–2025: stocks 6.2 / 9.4, REITs 3.6 / 6.1); Normalize over: the weaker side moves toward the
      long-run rate on the bad side faster (falling) or slower (rising), half or one and a half times the years */
@@ -658,10 +659,11 @@ function scnCalc(r,v){var b=r.base;if(!b||!window.YS_DVP||!YS_DVP.range)return n
   if(isFinite(o.lr)&&isFinite(b.fy)){var falling=o.dgr>o.lr,fast=(v==='lo')===falling;o.fy=Math.max(1,Math.round(b.fy*(fast?0.5:1.5)));}
   return o;}
 function applyScn(r){var o=scnCalc(r,r.scn);if(!o)return false;r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;return true;}
-/* Inconclusive: no Lowest / Highest, Mid only. Today's dividend growth below 0% (a cut, or specials in the rate),
-   no clean 10-year dividend record of its own, or fewer than 5 of its own 10-year stretches */
+/* Inconclusive (extremes only): Mid only when today's dividend growth is below 0% (a cut, or specials in the rate),
+   or when Lowest / Highest would land outside 0–25% dividend growth or −5% to 25% stock price growth a year */
 function scnInconclusive(r){var b=r.base;if(!b||!(b.dgr>=0))return true;
-  if(!YS_DVP.divRange(r.ticker,b.dgr,r.kind))return true;var R=YS_DVP.range(r.ticker,b.dgr,r.kind);return !R||!R.guard;}
+  var ok=function(c){return c&&c.dgr>=0&&c.dgr<=25&&c.pg>=-5&&c.pg<=25;};
+  return !(ok(scnRaw(r,'lo'))&&ok(scnRaw(r,'hi')));}
 function scnSeg(side){var r=S[side];if(!r||!r.ticker||r.custom||!r.base)return '';if(!scnCalc(r,'lo'))return '';var v=r.scn||'mid';
   return '<div class="scnSeg">'+[['lo','Lowest','▼'],['mid','Mid','●'],['hi','Highest','▲']].map(function(o){var c=scnCalc(r,o[0])||{};
     if(o[0]!=='mid'&&scnInconclusive(r))return '<button type="button" disabled class="off" title="Inconclusive for this stock: Mid only" aria-label="'+o[1]+', inconclusive">'+o[2]+'</button>';
