@@ -82,7 +82,18 @@
       var o=own[key(w.t)]=own[key(w.t)]||{lo:Infinity,hi:-Infinity,n:0,sh:sh};o.lo=Math.min(o.lo,g);o.hi=Math.max(o.hi,g);o.n++;});
     var C={};Object.keys(cell).forEach(function(k){var x=cell[k];if(Object.keys(x.n).length>=15)C[k]={p25:q(x.v,.25),p75:q(x.v,.75)};});
     var A={};Object.keys(cat).forEach(function(k){A[k]={p25:q(cat[k],.25),p75:q(cat[k],.75)};});
-    return {N:N,cell:C,cat:A,own:own};
+    /* each stock's own slowest and fastest 10-year dividend growth rate (calendar-year dividend amounts) */
+    var DV={},ly=new Date().getFullYear()-1;
+    names.forEach(function(s){var lo=Infinity,hi=-Infinity;Object.keys(s.dy||{}).forEach(function(y){y=+y;var a=s.dy[y],b=s.dy[y+N];
+      if(y+N<=ly&&a>0&&b>0){var g=(Math.pow(b/a,1/N)-1)*100;if(g<=40&&g>=-30){lo=Math.min(lo,g);hi=Math.max(hi,g);}}});
+      if(isFinite(lo))DV[key(s.t)]={lo:lo,hi:hi};});
+    return {N:N,cell:C,cat:A,own:own,div:DV};
+  }
+  /* Div growth scenarios: Low = the slower of today's rate and the stock's slowest 10-year rate;
+     High = the faster of today's rate and its fastest 10-year rate, at most 5 points above today's */
+  function divRange(t,dg,kind){
+    var R=RANGE[kind==='reits'?'reits':'stocks'];if(!R||!isFinite(dg))return null;var d=R.div[key(t)];if(!d)return null;
+    return {lo:Math.round(Math.min(dg,d.lo)*100)/100,hi:Math.round(Math.max(dg,Math.min(d.hi,dg+5))*100)/100};
   }
   function range(t,dg,kind){
     var R=RANGE[kind==='reits'?'reits':'stocks'];if(!R||!isFinite(dg))return null;
@@ -112,5 +123,5 @@
     loading=fetch(HIST_URL+'?h='+Math.floor(Date.now()/3600000)).then(function(r){return r.ok?r.text():'';}).then(function(t){setLive(parse(t),keep);return LIVE;}).catch(function(){return LIVE;});
     return loading;
   }
-  window.YS_DVP={CATS:CATS,FALLBACK:FALLBACK,stats:stats,windows:windows,catOf:catOf,gaps:gaps,gapFor:gapFor,price:price,setLive:setLive,parse:parse,loadLive:loadLive,range:range,isLive:function(k){return !!LIVE[k==='reits'?'reits':'stocks'];},live:function(k){return LSTAT[k==='reits'?'reits':'stocks']||null;}};
+  window.YS_DVP={CATS:CATS,FALLBACK:FALLBACK,stats:stats,windows:windows,catOf:catOf,gaps:gaps,gapFor:gapFor,price:price,setLive:setLive,parse:parse,loadLive:loadLive,range:range,divRange:divRange,isLive:function(k){return !!LIVE[k==='reits'?'reits':'stocks'];},live:function(k){return LSTAT[k==='reits'?'reits':'stocks']||null;}};
 })();

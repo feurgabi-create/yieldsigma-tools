@@ -8,7 +8,7 @@
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
-<script src="https://tools.yieldsigma.com/dvp.js?v=4"></script>
+<script src="https://tools.yieldsigma.com/dvp.js?v=5"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -628,24 +628,36 @@ function pgNote(){
 
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nInfo');if(!b)return;e.preventDefault();NINFO=!NINFO;render();});
 function pgFrom(dg,kind){return round2(window.YS_DVP?YS_DVP.price(dg,kind):dg);}
-/* Scenario (Low · Mid · High) per side: Mid = the preset above; Low / High from dvp.js range() */
-function scnRange(r,t){return (window.YS_DVP&&YS_DVP.range&&t&&isFinite(r.dgr))?YS_DVP.range(t,r.dgr,r.kind):null;}
-function pgScn(r,t,kind){var b=pgFrom(r.dgr,kind);if(!r.scn||!window.YS_DVP||!YS_DVP.range)return b;var R=YS_DVP.range(t,r.dgr,kind);if(!R)return b;return round2(r.dgr+(r.scn==='lo'?R.lo:R.hi));}
-function scnSeg(side){var r=S[side];if(!r||!r.ticker||r.custom)return '';var R=scnRange(r,r.ticker);if(!R)return '';var v=r.scn||'mid';
-  return '<div class="scnSeg">'+[['lo','Low',R.lo],['mid','Mid',R.mid],['hi','High',R.hi]].map(function(o){
-    return '<button type="button" data-scn="'+o[0]+'" data-sd="'+side+'" class="'+(v===o[0]?'on':'')+'" title="'+o[1]+': price growth '+trimNum(round2(r.dgr+o[2]))+'%">'+o[1]+'</button>';}).join('')+'</div>';}
+/* Scenario (Low · Mid · High) per side. Mid = the presets of the picked stock (r.base). Low / High:
+   - Div growth: dvp.js divRange (its own slowest / fastest 10-year rate, High at most +5 points)
+   - Price growth: that div growth + the 25th / 75th percentile gap of its category and bell curve shape cell,
+     kept within the stock's own worst / best stretch (dvp.js range)
+   - Target yield, on the side where the yield coming back to its average hurts the result (Low for a yield above its
+     average, High for one below it): Textbook = 2 years later, Defined = halfway, Loose / Not normalizing = no comeback */
+function scnCalc(r,v){var b=r.base;if(!b||!window.YS_DVP||!YS_DVP.range)return null;
+  var o={dgr:b.dgr,ty:b.ty,ry:b.ry,pg:pgFrom(b.dgr,r.kind)};if(v==='mid'||!v)return o;
+  var D=YS_DVP.divRange(r.ticker,b.dgr,r.kind);if(D)o.dgr=v==='lo'?D.lo:D.hi;
+  var R=YS_DVP.range(r.ticker,o.dgr,r.kind);if(!R)return null;
+  o.pg=round2(o.dgr+(v==='lo'?R.lo:R.hi));
+  var under=isFinite(b.ty)&&r.yield>b.ty, weak=(v==='lo')===under;
+  if(weak&&isFinite(b.ty)){if(R.shape==='T')o.ry=(b.ry||4)+2;else if(R.shape==='D')o.ty=round2((r.yield+b.ty)/2);else o.ty=round2(r.yield);}
+  o.dgr=round2(o.dgr);return o;}
+function applyScn(r){var o=scnCalc(r,r.scn);if(!o)return false;r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;return true;}
+function scnSeg(side){var r=S[side];if(!r||!r.ticker||r.custom||!r.base)return '';if(!scnCalc(r,'lo'))return '';var v=r.scn||'mid';
+  return '<div class="scnSeg">'+[['lo','Low'],['mid','Mid'],['hi','High']].map(function(o){var c=scnCalc(r,o[0])||{};
+    return '<button type="button" data-scn="'+o[0]+'" data-sd="'+side+'" class="'+(v===o[0]?'on':'')+'" title="'+o[1]+': div growth '+trimNum(c.dgr)+'%, price growth '+trimNum(c.pg)+'%'+(isFinite(c.ty)?', target yield '+trimNum(c.ty)+'% over '+c.ry+' yrs':'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
 function scnRow(){var a=scnSeg('A'),b=S.compare?scnSeg('B'):'';if(!a&&!b)return '';
   var lab='<label>Scenario <button type="button" class="nInfo scInfo" aria-expanded="'+(SCINFO?'true':'false')+'" title="How the scenarios are set">ⓘ</button></label>';
   var h=S.compare?'<div class="f two scnRow">'+lab+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow">'+lab+a+'</div>';
-  if(SCINFO)h+='<div class="nNote">Price growth from the list’s 10-year stretches. Mid is the preset. Low and High are the 25th and 75th percentile of stocks in the same dividend-growth category with the same bell curve shape, kept within this stock’s own worst and best stretch. Starting points; change any field.</div>';
+  if(SCINFO)h+='<div class="nNote">Mid is the preset. Low and High set three fields from this stock’s record and the list’s 10-year stretches. Div growth: its slowest or fastest 10-year rate (High at most 5 points above Mid). Price growth: that div growth plus the 25th or 75th percentile gap of stocks in the same dividend-growth category with the same bell curve shape, kept within this stock’s own worst and best stretch. Target yield: on the weaker side, a Textbook yield comes back to its average 2 years later, a Defined yield only halfway, a Loose one not at all. Starting points; change any field.</div>';
   return h;}
 var SCINFO=false;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.scInfo');if(!b)return;e.preventDefault();e.stopPropagation();SCINFO=!SCINFO;render();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-scn]');if(!b)return;e.preventDefault();
   var r=S[b.getAttribute('data-sd')],v=b.getAttribute('data-scn');if(!r||!r.ticker)return;
-  if(v==='mid')delete r.scn;else r.scn=v;r.pg=pgScn(r,r.ticker,r.kind);render();});
+  if(v==='mid')delete r.scn;else r.scn=v;var o=scnCalc(r,v);if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;}render();});
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
-function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgScn(r,r.ticker,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
+function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
@@ -658,8 +670,8 @@ function applyPick(side,u,byUser){
   var cap=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;
   /* picking a stock pre-fills Price growth from its div growth plus the list-history gap for its group
      (dvp.js, Labs: dividend growth vs stock price growth); a starting value the visitor can change */
-  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=pgScn(r,u.ticker,u.kind);r.note='growth capped at '+trimNum(cap)+'% (its '+(u.dgrYrs||10)+'-year rate is '+trimNum(round2(u.dgr))+'%)';}
-  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=pgScn(r,u.ticker,u.kind);r.note='';}
+  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=pgFrom(r.dgr,u.kind);r.note='growth capped at '+trimNum(cap)+'% (its '+(u.dgrYrs||10)+'-year rate is '+trimNum(round2(u.dgr))+'%)';}
+  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=pgFrom(r.dgr,u.kind);r.note='';}
   else r.note='no dividend growth on file; growth rates left as they were';
   r.dgrYrs=u.dgrYrs||10;
   /* Reversion defaults: target = the stock's 10-yr average yield; years from its
@@ -667,6 +679,7 @@ function applyPick(side,u,byUser){
   if(u.avg10y!==null)r.ty=round2(u.avg10y);
   if(u.vol!==null)r.ry=u.vol<21?2:(u.vol<40?4:6);
   r.ticker=u.ticker;r.tname=u.name;r.edited=false;r.custom=false;
+  r.base={dgr:r.dgr,ty:r.ty,ry:r.ry};if(r.scn)applyScn(r);
   r.div=(u.div&&u.price)?u.div:null;r.price=r.div?round2(u.price):null;
   render();
 }
