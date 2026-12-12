@@ -617,7 +617,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
     render();var j=document.querySelector('[data-side="B"][data-key="start"],[data-side="B"][data-key="shN"]');if(j)j.focus();return;}
   if(S.unit==='sh'){S.unit='';S.start=Math.round(S.start);}else{S.unit='sh';if(!(S.shN>=0))S.shN=100;}render();var i=document.getElementById('i_start');if(i)i.focus();});
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('uSw')){e.preventDefault();e.target.click();}});
-var LR_GROUP={stocks:8.0,reits:5.6},NINFO=false,PGINFO=false,PSINFO=false;
+var LR_SCN={stocks:[6.2,9.4],reits:[3.6,6.1]},LR_GROUP={stocks:8.0,reits:5.6},NINFO=false,PGINFO=false,PSINFO=false;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.psInfo');if(!b)return;e.preventDefault();e.stopPropagation();PSINFO=!PSINFO;render();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.pgLabs');if(!b)return;e.preventDefault();e.stopPropagation();PGINFO=!PGINFO;render();},true);
 /* Labs note under Price growth: the conclusion of the Macro study, with the live numbers */
@@ -635,27 +635,33 @@ function pgFrom(dg,kind){return round2(window.YS_DVP?YS_DVP.price(dg,kind):dg);}
    - Target yield, on the side where the yield coming back to its average hurts the result (Low for a yield above its
      average, High for one below it): Textbook = 2 years later, Defined = halfway, Loose / Not normalizing = no comeback */
 function scnCalc(r,v){var b=r.base;if(!b||!window.YS_DVP||!YS_DVP.range)return null;
-  var o={dgr:b.dgr,ty:b.ty,ry:b.ry,pg:pgFrom(b.dgr,r.kind)};if(v==='mid'||!v)return o;
+  var o={dgr:b.dgr,ty:b.ty,ry:b.ry,pg:pgFrom(b.dgr,r.kind),lr:b.lr,fy:b.fy};if(v==='mid'||!v)return o;
+  /* Normalize div growth: Long-run growth = the 25th / 75th percentile of the list's yearly median raise
+     (2004–2025: stocks 6.2 / 9.4, REITs 3.6 / 6.1); Normalize over: the weaker side moves toward the
+     long-run rate on the bad side faster (falling) or slower (rising), half or one and a half times the years */
+  var LS=LR_SCN[r.kind==='reits'?'reits':'stocks'];if(LS)o.lr=v==='lo'?LS[0]:LS[1];
   var D=YS_DVP.divRange(r.ticker,b.dgr,r.kind);if(D)o.dgr=v==='lo'?D.lo:D.hi;
   var R=YS_DVP.range(r.ticker,o.dgr,r.kind);if(!R)return null;
   o.pg=round2(o.dgr+(v==='lo'?R.lo:R.hi));
   var under=isFinite(b.ty)&&r.yield>b.ty, weak=(v==='lo')===under;
   if(weak&&isFinite(b.ty)){if(R.shape==='T')o.ry=(b.ry||4)+2;else if(R.shape==='D')o.ty=round2((r.yield+b.ty)/2);else o.ty=round2(r.yield);}
-  o.dgr=round2(o.dgr);return o;}
-function applyScn(r){var o=scnCalc(r,r.scn);if(!o)return false;r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;return true;}
+  o.dgr=round2(o.dgr);
+  if(isFinite(o.lr)&&isFinite(b.fy)){var falling=o.dgr>o.lr,fast=(v==='lo')===falling;o.fy=Math.max(1,Math.round(b.fy*(fast?0.5:1.5)));}
+  return o;}
+function applyScn(r){var o=scnCalc(r,r.scn);if(!o)return false;r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;return true;}
 function scnSeg(side){var r=S[side];if(!r||!r.ticker||r.custom||!r.base)return '';if(!scnCalc(r,'lo'))return '';var v=r.scn||'mid';
   return '<div class="scnSeg">'+[['lo','Low'],['mid','Mid'],['hi','High']].map(function(o){var c=scnCalc(r,o[0])||{};
-    return '<button type="button" data-scn="'+o[0]+'" data-sd="'+side+'" class="'+(v===o[0]?'on':'')+'" title="'+o[1]+': div growth '+trimNum(c.dgr)+'%, price growth '+trimNum(c.pg)+'%'+(isFinite(c.ty)?', target yield '+trimNum(c.ty)+'% over '+c.ry+' yrs':'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
+    return '<button type="button" data-scn="'+o[0]+'" data-sd="'+side+'" class="'+(v===o[0]?'on':'')+'" title="'+o[1]+': div growth '+trimNum(c.dgr)+'%, price growth '+trimNum(c.pg)+'%'+(isFinite(c.ty)?', target yield '+trimNum(c.ty)+'% over '+c.ry+' yrs':'')+(S.fade&&isFinite(c.lr)?', long-run growth '+trimNum(c.lr)+'% over '+c.fy+' yrs':'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
 function scnRow(){var a=scnSeg('A'),b=S.compare?scnSeg('B'):'';if(!a&&!b)return '';
   var lab='<label>Scenario <button type="button" class="nInfo scInfo" aria-expanded="'+(SCINFO?'true':'false')+'" title="How the scenarios are set">ⓘ</button></label>';
   var h=S.compare?'<div class="f two scnRow">'+lab+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow">'+lab+a+'</div>';
-  if(SCINFO)h+='<div class="nNote">Mid is the preset. Low and High set three fields from this stock’s record and the list’s 10-year stretches. Div growth: its slowest or fastest 10-year rate (High at most 5 points above Mid). Price growth: that div growth plus the 25th or 75th percentile gap of stocks in the same dividend-growth category with the same bell curve shape, kept within this stock’s own worst and best stretch. Target yield: on the weaker side, a Textbook yield comes back to its average 2 years later, a Defined yield only halfway, a Loose one not at all. Starting points; change any field.</div>';
+  if(SCINFO)h+='<div class="nNote">Mid is the preset. Low and High set three fields from this stock’s record and the list’s 10-year stretches. Div growth: its slowest or fastest 10-year rate (High at most 5 points above Mid). Price growth: that div growth plus the 25th or 75th percentile gap of stocks in the same dividend-growth category with the same bell curve shape, kept within this stock’s own worst and best stretch. Target yield: on the weaker side, a Textbook yield comes back to its average 2 years later, a Defined yield only halfway, a Loose one not at all. Normalize div growth: long-run growth at the 25th or 75th percentile of the list’s yearly median raise since 2004, reached in half or one and a half times the years. Starting points; change any field.</div>';
   return h;}
 var SCINFO=false;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.scInfo');if(!b)return;e.preventDefault();e.stopPropagation();SCINFO=!SCINFO;render();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-scn]');if(!b)return;e.preventDefault();
   var r=S[b.getAttribute('data-sd')],v=b.getAttribute('data-scn');if(!r||!r.ticker)return;
-  if(v==='mid')delete r.scn;else r.scn=v;var o=scnCalc(r,v);if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;}render();});
+  if(v==='mid')delete r.scn;else r.scn=v;var o=scnCalc(r,v);if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}render();});
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
 function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
 function applyPick(side,u,byUser){
@@ -679,7 +685,7 @@ function applyPick(side,u,byUser){
   if(u.avg10y!==null)r.ty=round2(u.avg10y);
   if(u.vol!==null)r.ry=u.vol<21?2:(u.vol<40?4:6);
   r.ticker=u.ticker;r.tname=u.name;r.edited=false;r.custom=false;
-  r.base={dgr:r.dgr,ty:r.ty,ry:r.ry};if(r.scn)applyScn(r);
+  r.base={dgr:r.dgr,ty:r.ty,ry:r.ry,lr:r.lr,fy:isFinite(r.fy)?r.fy:10};if(r.scn)applyScn(r);
   r.div=(u.div&&u.price)?u.div:null;r.price=r.div?round2(u.price):null;
   render();
 }
