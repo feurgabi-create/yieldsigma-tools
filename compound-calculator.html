@@ -648,6 +648,7 @@ function scnCalc(r,v){var b=r.base;if(!b||!window.YS_DVP||!YS_DVP.range)return n
      long-run rate on the bad side faster (falling) or slower (rising), half or one and a half times the years */
   var L=window.YS_DVP&&YS_DVP.lr?YS_DVP.lr(r.kind):null,LS=L?[L.lo,L.hi]:LR_SCN[r.kind==='reits'?'reits':'stocks'];if(LS)o.lr=v==='lo'?LS[0]:LS[1];
   var D=YS_DVP.divRange(r.ticker,b.dgr,r.kind);if(D)o.dgr=v==='lo'?D.lo:D.hi;
+  var capS=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;if(o.dgr>capS)o.dgr=Math.max(capS,b.dgr);   /* the calculator's growth cap holds on Highest too */
   var R=YS_DVP.range(r.ticker,o.dgr,r.kind);if(!R)return null;
   o.pg=round2(o.dgr+(v==='lo'?R.lo:R.hi));
   var under=isFinite(b.ty)&&r.yield>b.ty, weak=(v==='lo')===under;
