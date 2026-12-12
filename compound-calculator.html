@@ -674,7 +674,7 @@ function scnRow(){if(!outcAvail())return '';
   var lab='<label class="outcLab"><a href="#" class="dotLink outcLk" aria-expanded="'+(S.outc?'true':'false')+'">outcomes</a>'+(S.outc?'<button type="button" class="labsPill scInfo" aria-expanded="'+(SCINFO?'true':'false')+'">Labs</button>':'')+'</label>';
   var a=S.outc?scnSeg('A'):'',b=S.outc&&S.compare?scnSeg('B'):'';
   var h=S.compare?'<div class="f two scnRow">'+lab+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow">'+lab+(a||'<span></span>')+'</div>';
-  if(S.outc&&SCINFO)h+='<div class="nNote">Three possible outcomes: <b>▼ Lowest</b>, <b>● Mid</b> and <b>▲ Highest</b>. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, based on the data. A Stardust Capital Labs proprietary take.</div>';
+  if(S.outc&&SCINFO)h+='<div class="nNote">Three possible outcomes: <b>▼ Lowest</b>, <b>● Mid</b> and <b>▲ Highest</b>. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, based on the data. A Stardust Capital Labs proprietary take. <a href="https://www.yieldsigma.com/methodology/outcomes" target="_blank" rel="noopener">Methodology</a></div>';
   return h;}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.outcLk');if(!b)return;e.preventDefault();e.stopPropagation();
   S.outc=!S.outc;
