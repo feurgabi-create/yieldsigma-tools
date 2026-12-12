@@ -86,7 +86,11 @@
     /* each stock's own slowest and fastest 10-year dividend growth rate (calendar-year dividend amounts) */
     var DV={},ly=new Date().getFullYear()-1;
     names.forEach(function(s){var lo=Infinity,hi=-Infinity;Object.keys(s.dy||{}).forEach(function(y){y=+y;var a=s.dy[y],b=s.dy[y+N];
-      if(y+N<=ly&&a>0&&b>0){var g=(Math.pow(b/a,1/N)-1)*100;if(g<=40&&g>=-30){lo=Math.min(lo,g);hi=Math.max(hi,g);}}});
+      if(y+N<=ly&&a>0&&b>0){
+        /* a stretch with a one-year dividend drop of 30% or more (a cut, a spin-off, a rebasing) is left out */
+        var brk=false;for(var k=y;k<y+N;k++){var d0=s.dy[k],d1=s.dy[k+1];if(!(d0>0&&d1>0)||d1/d0<0.7){brk=true;break;}}
+        if(brk)return;
+        var g=(Math.pow(b/a,1/N)-1)*100;if(g<=40&&g>=-30){lo=Math.min(lo,g);hi=Math.max(hi,g);}}});
       if(isFinite(lo))DV[key(s.t)]={lo:lo,hi:hi};});
     return {N:N,cell:C,cat:A,own:own,div:DV};
   }
@@ -94,7 +98,9 @@
      High = the faster of today's rate and its fastest 10-year rate, at most 5 points above today's */
   function divRange(t,dg,kind){
     var R=RANGE[kind==='reits'?'reits':'stocks'];if(!R||!isFinite(dg))return null;var d=R.div[key(t)];if(!d)return null;
-    return {lo:Math.round(Math.min(dg,d.lo)*100)/100,hi:Math.round(Math.max(dg,Math.min(d.hi,dg+5))*100)/100};
+    /* Lowest never below 0% (unless today's own rate already is) */
+    var lo=Math.min(dg,Math.max(d.lo,0));
+    return {lo:Math.round(lo*100)/100,hi:Math.round(Math.max(dg,Math.min(d.hi,dg+5))*100)/100};
   }
   /* Long-run dividend growth, same rules as the Macro card's "Median dividend growth" section: yearly raises
      2004 to last year, cuts (below -0.5%) and jumps of 50%+ left out, years with fewer than 20 names skipped.
