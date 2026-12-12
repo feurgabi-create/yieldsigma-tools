@@ -97,9 +97,10 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .nInfo:hover,.nInfo[aria-expanded=true]{color:var(--jade)}
 .nNote{font-size:12px;line-height:1.5;color:var(--muted);background:color-mix(in srgb,var(--jade) 6%,transparent);border-radius:8px;padding:9px 11px;margin:2px 0 10px}
 .nNote a{color:var(--jade)}
-.scnSeg{display:flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden;background:var(--field)}
-.scnSeg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font:11px/1 system-ui,sans-serif;padding:8px 2px;cursor:pointer}
-.scnRow{margin-top:-2px}
+.scnSeg{display:flex;width:78px;justify-self:end;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--field)}
+.scnSeg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font:9px/1 system-ui,sans-serif;padding:4px 0;cursor:pointer}
+.scnRow{margin-top:-9px!important;margin-bottom:4px!important}
+.scnRow label{padding-top:0}
 .scnSeg button+button{border-left:1px solid var(--rule)}
 .scnSeg button:hover{color:var(--ink)}
 .scnSeg button.on{background:color-mix(in srgb,var(--jade) 12%,transparent);color:var(--jade)}
