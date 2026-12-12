@@ -98,7 +98,8 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .nNote{font-size:12px;line-height:1.5;color:var(--muted);background:color-mix(in srgb,var(--jade) 6%,transparent);border-radius:8px;padding:9px 11px;margin:2px 0 10px}
 .nNote a{color:var(--jade)}
 .scnSeg{display:flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden;background:var(--field)}
-.scnSeg button{flex:1 1 auto;min-width:0;border:0;background:transparent;color:var(--muted);font:600 10px/1 var(--mono);letter-spacing:-.02em;padding:8px 2px;cursor:pointer}
+.scnSeg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font:11px/1 system-ui,sans-serif;padding:8px 2px;cursor:pointer}
+.scnRow{margin-top:-2px}
 .scnSeg button+button{border-left:1px solid var(--rule)}
 .scnSeg button:hover{color:var(--ink)}
 .scnSeg button.on{background:var(--jade);color:#fff}
@@ -652,10 +653,18 @@ function scnCalc(r,v){var b=r.base;if(!b||!window.YS_DVP||!YS_DVP.range)return n
   return o;}
 function applyScn(r){var o=scnCalc(r,r.scn);if(!o)return false;r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;return true;}
 function scnSeg(side){var r=S[side];if(!r||!r.ticker||r.custom||!r.base)return '';if(!scnCalc(r,'lo'))return '';var v=r.scn||'mid';
-  return '<div class="scnSeg">'+[['lo','Lowest'],['mid','Mid'],['hi','Highest']].map(function(o){var c=scnCalc(r,o[0])||{};
-    return '<button type="button" data-scn="'+o[0]+'" data-sd="'+side+'" class="'+(v===o[0]?'on':'')+'" title="'+o[1]+': div growth '+trimNum(c.dgr)+'%, price growth '+trimNum(c.pg)+'%'+(isFinite(c.ty)?', target yield '+trimNum(c.ty)+'% over '+c.ry+' yrs':'')+(S.fade&&isFinite(c.lr)?', long-run growth '+trimNum(c.lr)+'% over '+c.fy+' yrs':'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
+  return '<div class="scnSeg">'+[['lo','Lowest','▼'],['mid','Mid','●'],['hi','Highest','▲']].map(function(o){var c=scnCalc(r,o[0])||{};
+    return '<button type="button" data-scn="'+o[0]+'" data-sd="'+side+'" class="'+(v===o[0]?'on':'')+'" title="'+o[1]+': div growth '+trimNum(c.dgr)+'%, price growth '+trimNum(c.pg)+'%'+(isFinite(c.ty)?', target yield '+trimNum(c.ty)+'% over '+c.ry+' yrs':'')+(S.fade&&isFinite(c.lr)?', long-run growth '+trimNum(c.lr)+'% over '+c.fy+' yrs':'')+'" aria-label="'+o[1]+'">'+o[2]+'</button>';}).join('')+'</div>';}
+function outcAvail(){return S.mode==='div'&&!!(scnSeg('A')||(S.compare&&scnSeg('B')));}
 function scnRow(){if(!S.outc)return '';var a=scnSeg('A'),b=S.compare?scnSeg('B'):'';if(!a&&!b)return '';
-  return S.compare?'<div class="f two scnRow"><label>Outcome</label>'+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow"><label>Outcome</label>'+a+'</div>';}
+  var lab='<label><button type="button" class="labsPill scInfo" aria-expanded="'+(SCINFO?'true':'false')+'">Labs</button></label>';
+  var h=S.compare?'<div class="f two scnRow">'+lab+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow">'+lab+a+'</div>';
+  if(SCINFO)h+='<div class="nNote">Outcomes from Stardust Capital Labs: <b>▼ Lowest</b>, <b>● Mid</b> and <b>▲ Highest</b>. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, based on the data. A Stardust Capital Labs proprietary take.</div>';
+  return h;}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.outcLk');if(!b)return;e.preventDefault();e.stopPropagation();
+  S.outc=!S.outc;
+  if(!S.outc)['A','B'].forEach(function(k){var r=S[k];if(r&&r.scn){delete r.scn;var o=scnCalc(r,'mid');if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}}});
+  render();},true);
 var SCINFO=false;
 document.addEventListener('change',function(e){if(!e.target||e.target.id!=='i_outc')return;S.outc=e.target.checked;
   if(!S.outc)['A','B'].forEach(function(k){var r=S[k];if(r&&r.scn){delete r.scn;var o=scnCalc(r,'mid');if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}}});
@@ -963,15 +972,14 @@ function inputsHtml(){
   h+='<h3>'+(S.mode==='div'?'Dividend assumptions <button type="button" class="nInfo psInfo" aria-expanded="'+(PSINFO?'true':'false')+'" title="Where the presets come from">ⓘ</button>':'Return assumptions')+'</h3>';
   if(S.mode==='div'&&PSINFO)h+='<div class="nNote">Presets by Stardust Capital Labs: every starting value is set by the stock’s own history and studies of the whole list. Change any of them.</div>';
   h+='<label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+'> Compare a second scenario</label>';
-  if(S.mode==='div'){h+='<label class="chk"><input type="checkbox" id="i_outc"'+(S.outc?' checked':'')+'> Outcomes <button type="button" class="labsPill scInfo" aria-expanded="'+(SCINFO?'true':'false')+'">Labs</button></label>';
-    if(SCINFO)h+='<div class="nNote">A set of outcomes from Stardust Capital Labs. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, from lowest to highest, based on the data. A Stardust Capital Labs proprietary take.</div>';}
   h+='<div class="rateBox">';
   if(S.compare)h+='<div class="colhead"><span></span><b>A</b><b>B</b></div>';
   if(S.mode==='div'){
-    h+=scnRow();
+    var stLab='<label>Stock'+(outcAvail()?'<small class="wm"><a href="#" class="dotLink outcLk" aria-expanded="'+(S.outc?'true':'false')+'">outcomes</a></small>':'')+'</label>';
     h+=S.compare
-      ?'<div class="f two pickRow"><label>Stock</label>'+pickBox('A')+pickBox('B')+'</div>'
-      :'<div class="f pickRow"><label>Stock</label>'+pickBox('A')+'</div>';
+      ?'<div class="f two pickRow">'+stLab+pickBox('A')+pickBox('B')+'</div>'
+      :'<div class="f pickRow">'+stLab+pickBox('A')+'</div>';
+    h+=scnRow();
     /* once a stock is picked, faint notes under the labels say where the numbers came from */
     var live=S.A.ticker||(S.compare&&S.B.ticker);
     h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+rateField('Div growth','dgr','%/yr',0.5,live?'past '+((S.A.ticker?S.A.dgrYrs:S.B.dgrYrs)||10)+' yrs':'');
