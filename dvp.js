@@ -14,7 +14,7 @@
 (function(){
   var CATS=[{k:'u3',lab:'Under 3%',lo:-Infinity,hi:3},{k:'3to6',lab:'3–6%',lo:3,hi:6},{k:'6to10',lab:'6–10%',lo:6,hi:10},{k:'10up',lab:'10% and up',lo:10,hi:Infinity}];
   var FALLBACK={stocks:[1.8,0.8,0.4,-2.5],reits:[2.0,1.8,0.4,-2.2]};
-  var LIVE={},LSTAT={};
+  var LIVE={},LSTAT={},RANGE={};
   var HIST_URL='https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/history.csv';
   function q(a,p){a=a.slice().sort(function(x,y){return x-y;});if(!a.length)return null;var i=(a.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo);}
   function catOf(dg){for(var i=0;i<CATS.length;i++)if(dg>=CATS[i].lo&&dg<CATS[i].hi)return i;return CATS.length-1;}
@@ -63,19 +63,45 @@
     if(keep)names=names.filter(function(s){return keep(String(s.t).trim().toUpperCase());});
     ['stocks','reits'].forEach(function(k){
       var S=stats(names.filter(function(s){return k==='reits'?s.type==='REIT':s.type==='Stock';}),10);
-      if(S.cats.every(function(c){return c.n>=20&&c.gap!==null;})){LIVE[k]=S.cats.map(function(c){return Math.round(c.gap*10)/10;});LSTAT[k]=S;}
+      if(S.cats.every(function(c){return c.n>=20&&c.gap!==null;})){LIVE[k]=S.cats.map(function(c){return Math.round(c.gap*10)/10;});LSTAT[k]=S;RANGE[k]=ranges(names.filter(function(s){return k==='reits'?s.type==='REIT':s.type==='Stock';}),10);}
     });
+  }
+  /* Scenario ranges (Dec 2026): from the same 10-year stretches, each stretch's gap = stock price growth minus
+     dividend growth, a year. Low / High = the 25th / 75th percentile of the gaps of stretches in the same
+     dividend-growth category AND the same bell curve shape group (Textbook · Defined · Loose with Not normalizing);
+     a cell with fewer than 15 names uses the whole category. The stock's own record is the guardrail: Low no lower
+     than its worst stretch, High no higher than its best (5+ stretches needed). Median = the preset (gapFor). */
+  function shapeGrp(g){g=String(g||'');return g==='Textbook'?'T':g==='Defined'?'D':'L';}
+  function key(t){return String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+  function ranges(names,N){
+    var W=windows(names,N),grade={},own={},cell={},cat={};
+    names.forEach(function(s){grade[s.t]=shapeGrp(s.grade);});
+    W.forEach(function(w){var g=w.pg-w.dg,c=catOf(w.dg),sh=grade[w.t]||'L',ck=c+sh;
+      (cell[ck]=cell[ck]||{v:[],n:{}}).v.push(g);cell[ck].n[w.t]=1;
+      (cat[c]=cat[c]||[]).push(g);
+      var o=own[key(w.t)]=own[key(w.t)]||{lo:Infinity,hi:-Infinity,n:0,sh:sh};o.lo=Math.min(o.lo,g);o.hi=Math.max(o.hi,g);o.n++;});
+    var C={};Object.keys(cell).forEach(function(k){var x=cell[k];if(Object.keys(x.n).length>=15)C[k]={p25:q(x.v,.25),p75:q(x.v,.75)};});
+    var A={};Object.keys(cat).forEach(function(k){A[k]={p25:q(cat[k],.25),p75:q(cat[k],.75)};});
+    return {N:N,cell:C,cat:A,own:own};
+  }
+  function range(t,dg,kind){
+    var R=RANGE[kind==='reits'?'reits':'stocks'];if(!R||!isFinite(dg))return null;
+    var c=catOf(dg),o=R.own[key(t)],sh=o?o.sh:'L',b=R.cell[c+sh]||R.cat[c];if(!b)return null;
+    var mid=gapFor(dg,kind),lo=b.p25,hi=b.p75,guard=!!(o&&o.n>=5);
+    if(guard){lo=Math.max(lo,o.lo);hi=Math.min(hi,o.hi);}
+    lo=Math.min(lo,mid);hi=Math.max(hi,mid);
+    return {lo:Math.round(lo*10)/10,mid:mid,hi:Math.round(hi*10)/10,shape:sh,guard:guard,fromCell:!!R.cell[c+sh]};
   }
   /* minimal history.csv reader for pages that don't parse it themselves */
   function parse(txt){
     var L=String(txt||'').split(/\r?\n/),out=[];if(!/^ticker\t/.test(L[0]||''))return out;
     var H=L[0].split('\t'),ix=function(n){return H.indexOf(n);};
-    var iT=ix('ticker'),iTy=ix('type'),iF=ix('first'),iZ=ix('z'),iP=ix('p'),iD=ix('d');
+    var iT=ix('ticker'),iTy=ix('type'),iF=ix('first'),iZ=ix('z'),iP=ix('p'),iD=ix('d'),iG=ix('grade');
     for(var li=1;li<L.length;li++){
       var f=L[li].split('\t');if(!f[iT]||iP<0||!f[iP])continue;
       var st=+f[iF].slice(0,4)*12+(+f[iF].slice(5,7)-1);if(!isFinite(st))continue;
       var dy={};if(iD>=0&&f[iD])f[iD].split(',').forEach(function(x){var k=x.split(':');if(k.length===2&&k[1]!=='')dy[+k[0]]=+k[1];});
-      out.push({t:f[iT].trim(),type:(f[iTy]||'').trim(),st:st,p:f[iP].split(',').map(Number),z:iZ>=0&&f[iZ]?f[iZ].split(',').map(Number):null,dy:dy});
+      out.push({t:f[iT].trim(),type:(f[iTy]||'').trim(),grade:iG>=0?(f[iG]||'').trim():'',st:st,p:f[iP].split(',').map(Number),z:iZ>=0&&f[iZ]?f[iZ].split(',').map(Number):null,dy:dy});
     }
     return out;
   }
@@ -86,5 +112,5 @@
     loading=fetch(HIST_URL+'?h='+Math.floor(Date.now()/3600000)).then(function(r){return r.ok?r.text():'';}).then(function(t){setLive(parse(t),keep);return LIVE;}).catch(function(){return LIVE;});
     return loading;
   }
-  window.YS_DVP={CATS:CATS,FALLBACK:FALLBACK,stats:stats,windows:windows,catOf:catOf,gaps:gaps,gapFor:gapFor,price:price,setLive:setLive,parse:parse,loadLive:loadLive,isLive:function(k){return !!LIVE[k==='reits'?'reits':'stocks'];},live:function(k){return LSTAT[k==='reits'?'reits':'stocks']||null;}};
+  window.YS_DVP={CATS:CATS,FALLBACK:FALLBACK,stats:stats,windows:windows,catOf:catOf,gaps:gaps,gapFor:gapFor,price:price,setLive:setLive,parse:parse,loadLive:loadLive,range:range,isLive:function(k){return !!LIVE[k==='reits'?'reits':'stocks'];},live:function(k){return LSTAT[k==='reits'?'reits':'stocks']||null;}};
 })();

@@ -8,7 +8,7 @@
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
-<script src="https://tools.yieldsigma.com/dvp.js?v=3"></script>
+<script src="https://tools.yieldsigma.com/dvp.js?v=4"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -97,6 +97,11 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .nInfo:hover,.nInfo[aria-expanded=true]{color:var(--jade)}
 .nNote{font-size:12px;line-height:1.5;color:var(--muted);background:color-mix(in srgb,var(--jade) 6%,transparent);border-radius:8px;padding:9px 11px;margin:2px 0 10px}
 .nNote a{color:var(--jade)}
+.scnSeg{display:flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden;background:var(--field)}
+.scnSeg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font:600 11px/1 var(--mono);padding:8px 2px;cursor:pointer}
+.scnSeg button+button{border-left:1px solid var(--rule)}
+.scnSeg button:hover{color:var(--ink)}
+.scnSeg button.on{background:var(--jade);color:#fff}
 .pgLabs{cursor:pointer;background:transparent;display:inline-block;font:600 9px/1 var(--mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--jade);border:1px solid var(--jade);border-radius:999px;padding:2px 6px;margin-left:7px;vertical-align:1px}
 .presetNote{font-size:11.5px;line-height:1.45;color:var(--muted);margin:-2px 0 12px}
 .pgLabs:hover,.pgLabs[aria-expanded=true]{background:var(--jade-soft)}
@@ -623,8 +628,24 @@ function pgNote(){
 
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nInfo');if(!b)return;e.preventDefault();NINFO=!NINFO;render();});
 function pgFrom(dg,kind){return round2(window.YS_DVP?YS_DVP.price(dg,kind):dg);}
+/* Scenario (Low · Mid · High) per side: Mid = the preset above; Low / High from dvp.js range() */
+function scnRange(r,t){return (window.YS_DVP&&YS_DVP.range&&t&&isFinite(r.dgr))?YS_DVP.range(t,r.dgr,r.kind):null;}
+function pgScn(r,t,kind){var b=pgFrom(r.dgr,kind);if(!r.scn||!window.YS_DVP||!YS_DVP.range)return b;var R=YS_DVP.range(t,r.dgr,kind);if(!R)return b;return round2(r.dgr+(r.scn==='lo'?R.lo:R.hi));}
+function scnSeg(side){var r=S[side];if(!r||!r.ticker||r.custom)return '';var R=scnRange(r,r.ticker);if(!R)return '';var v=r.scn||'mid';
+  return '<div class="scnSeg">'+[['lo','Low',R.lo],['mid','Mid',R.mid],['hi','High',R.hi]].map(function(o){
+    return '<button type="button" data-scn="'+o[0]+'" data-sd="'+side+'" class="'+(v===o[0]?'on':'')+'" title="'+o[1]+': price growth '+trimNum(round2(r.dgr+o[2]))+'%">'+o[1]+'</button>';}).join('')+'</div>';}
+function scnRow(){var a=scnSeg('A'),b=S.compare?scnSeg('B'):'';if(!a&&!b)return '';
+  var lab='<label>Scenario <button type="button" class="nInfo scInfo" aria-expanded="'+(SCINFO?'true':'false')+'" title="How the scenarios are set">ⓘ</button></label>';
+  var h=S.compare?'<div class="f two scnRow">'+lab+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow">'+lab+a+'</div>';
+  if(SCINFO)h+='<div class="nNote">Price growth from the list’s 10-year stretches. Mid is the preset. Low and High are the 25th and 75th percentile of stocks in the same dividend-growth category with the same bell curve shape, kept within this stock’s own worst and best stretch. Starting points; change any field.</div>';
+  return h;}
+var SCINFO=false;
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.scInfo');if(!b)return;e.preventDefault();e.stopPropagation();SCINFO=!SCINFO;render();},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-scn]');if(!b)return;e.preventDefault();
+  var r=S[b.getAttribute('data-sd')],v=b.getAttribute('data-scn');if(!r||!r.ticker)return;
+  if(v==='mid')delete r.scn;else r.scn=v;r.pg=pgScn(r,r.ticker,r.kind);render();});
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
-function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(ch&&typeof render==='function')render();});}
+function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgScn(r,r.ticker,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
@@ -637,8 +658,8 @@ function applyPick(side,u,byUser){
   var cap=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;
   /* picking a stock pre-fills Price growth from its div growth plus the list-history gap for its group
      (dvp.js, Labs: dividend growth vs stock price growth); a starting value the visitor can change */
-  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=pgFrom(r.dgr,u.kind);r.note='growth capped at '+trimNum(cap)+'% (its '+(u.dgrYrs||10)+'-year rate is '+trimNum(round2(u.dgr))+'%)';}
-  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=pgFrom(r.dgr,u.kind);r.note='';}
+  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=pgScn(r,u.ticker,u.kind);r.note='growth capped at '+trimNum(cap)+'% (its '+(u.dgrYrs||10)+'-year rate is '+trimNum(round2(u.dgr))+'%)';}
+  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=pgScn(r,u.ticker,u.kind);r.note='';}
   else r.note='no dividend growth on file; growth rates left as they were';
   r.dgrYrs=u.dgrYrs||10;
   /* Reversion defaults: target = the stock's 10-yr average yield; years from its
@@ -924,6 +945,7 @@ function inputsHtml(){
   h+='<div class="rateBox">';
   if(S.compare)h+='<div class="colhead"><span></span><b>A</b><b>B</b></div>';
   if(S.mode==='div'){
+    h+=scnRow();
     h+=S.compare
       ?'<div class="f two pickRow"><label>Stock</label>'+pickBox('A')+pickBox('B')+'</div>'
       :'<div class="f pickRow"><label>Stock</label>'+pickBox('A')+'</div>';
