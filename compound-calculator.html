@@ -705,6 +705,8 @@ function applyPick(side,u,byUser){
   r.ticker=u.ticker;r.tname=u.name;r.edited=false;r.custom=false;
   r.base={dgr:r.dgr,ty:r.ty,ry:r.ry,lr:r.lr,fy:(r.scn&&r.base&&isFinite(r.base.fy))?r.base.fy:(isFinite(r.fy)?r.fy:10)};if(r.scn)applyScn(r);
   r.div=(u.div&&u.price)?u.div:null;r.price=r.div?round2(u.price):null;
+  /* Stock lock (Compare): B follows A's stock; B's price stays its own to edit */
+  if(side==='A'&&S.compare&&S.lockStock){applyPick('B',u,false);return;}
   render();
 }
 function matches(q){
@@ -953,7 +955,7 @@ function compSelect(side){
 function pickBox(side){
   var ph=dataState==='ok'?'Ticker or name':(dataState==='error'?'Unavailable':'Loading…');
   var pr=hasPrice(side),own=!S[side].ticker,show=pr||own;
-  return '<div class="pick'+(show?' withPrice':'')+'"><input type="text" id="pick'+side+'" placeholder="'+ph+'" autocomplete="off" spellcheck="false" value="'+esc(S[side].ticker||'')+'"'+(dataState==='ok'?'':' disabled')+'>'+
+  return '<div class="pick'+(show?' withPrice':'')+'"><input type="text" id="pick'+side+'" placeholder="'+ph+'" autocomplete="off" spellcheck="false" value="'+esc(S[side].ticker||'')+'"'+(dataState==='ok'?'':' disabled')+(side==='B'&&S.compare&&S.lockStock?' readonly tabindex="-1" class="locked" title="Same stock as A. Click the lock next to Stock to pick B on its own"':'')+'>'+
     (show?'<div class="unit pre price"><input type="text" inputmode="decimal" id="price'+side+'" value="'+(pr?esc(S[side].price):'')+'" placeholder="price" title="'+(own?'Your own price (no stock picked): type it after setting the starting yield':'Stock price per share')+'"><span>$</span><i class="pxStep" aria-hidden="true"><b data-step="1" data-side="'+side+'">▴</b><b data-step="-1" data-side="'+side+'">▾</b></i></div>':'')+
     '<div class="pickList'+(side==='B'?' right':'')+'" id="pickList'+side+'" hidden></div></div>';
 }
@@ -982,7 +984,7 @@ function inputsHtml(){
   h+='<div class="rateBox">';
   if(S.compare)h+='<div class="colhead"><span></span><b>A</b><b>B</b></div>';
   if(S.mode==='div'){
-    var stLab='<label>Stock</label>';
+    var lks=!!S.lockStock,stLab=S.compare?'<label>Stock <button type="button" class="lockAB'+(lks?' on':'')+'" id="lockStock" title="'+(lks?'B uses the same stock as A. Click to pick B on its own':'Click to use the same stock as A for B')+'">'+(lks?LOCK_SVG.on:LOCK_SVG.off)+'</button></label>':'<label>Stock</label>';
     h+=S.compare
       ?'<div class="f two pickRow">'+stLab+pickBox('A')+pickBox('B')+'</div>'
       :'<div class="f pickRow">'+stLab+pickBox('A')+'</div>';
@@ -1454,6 +1456,8 @@ function renderInfl(soft){
 /* watchlist stars (result card and ticker box): one listener for the page, so stars drawn by a soft redraw work too */
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#calc [data-star]');if(!b||!window.YS_WATCH)return;e.preventDefault();YS_WATCH.toggle(b.getAttribute('data-star'));render();});
 function wire(){
+  var lks=document.getElementById('lockStock');if(lks)lks.addEventListener('click',function(){S.lockStock=!S.lockStock;
+    if(S.lockStock&&S.A.ticker){var u=null;U.forEach(function(x){if(x.ticker===S.A.ticker)u=x;});if(u){applyPick('B',u,false);return;}}render();});
   var lky=document.getElementById('lockYears');if(lky)lky.addEventListener('click',function(){if(S.B.years==null)S.B.years=S.years;else delete S.B.years;render();});
   var lkb=document.getElementById('lockStart');if(lkb)lkb.addEventListener('click',function(){
     if(S.B.start==null){var was=shBLocked();S.B.start=S.start;if(was){S.B.unit='sh';S.B.shN=S.shN;}else S.B.unit='';}
@@ -1517,7 +1521,7 @@ function wire(){
   var lockEl=document.getElementById('i_revlock');if(lockEl)lockEl.addEventListener('change',function(e){S.revLock=e.target.checked;render();});
   ['A','B'].forEach(function(side){
     var inp=document.getElementById('pick'+side),list=document.getElementById('pickList'+side);
-    if(!inp)return;
+    if(!inp||inp.readOnly)return;
     var hits=[],cur=-1,pressed=null;
     function draw(){
       if(!inp.value.trim()){list.hidden=true;return;}
