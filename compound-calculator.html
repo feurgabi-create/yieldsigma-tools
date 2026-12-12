@@ -673,6 +673,7 @@ document.addEventListener('change',function(e){if(!e.target||e.target.id!=='i_ou
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.scInfo');if(!b)return;e.preventDefault();e.stopPropagation();SCINFO=!SCINFO;render();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-scn]');if(!b)return;e.preventDefault();
   var r=S[b.getAttribute('data-sd')],v=b.getAttribute('data-scn');if(!r||!r.ticker)return;
+  if(!r.scn&&r.base&&isFinite(r.fy))r.base.fy=r.fy;   /* leaving Mid: keep the visitor's own Normalize years as Mid's */
   if(v==='mid')delete r.scn;else r.scn=v;var o=scnCalc(r,v);if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}render();});
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
 function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;},function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return (window.YS_FUNDS&&YS_FUNDS.isFund(U[i].ticker))?null:(U[i].kind==='reits'?'reits':'stocks');return null;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.base){var nl=lrMid(r.kind);if(isFinite(nl)&&nl!==r.base.lr){if(!r.scn&&r.lr===r.base.lr)r.lr=nl;r.base.lr=nl;}}if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
@@ -697,7 +698,7 @@ function applyPick(side,u,byUser){
   if(u.avg10y!==null)r.ty=round2(u.avg10y);
   if(u.vol!==null)r.ry=u.vol<21?2:(u.vol<40?4:6);
   r.ticker=u.ticker;r.tname=u.name;r.edited=false;r.custom=false;
-  r.base={dgr:r.dgr,ty:r.ty,ry:r.ry,lr:r.lr,fy:isFinite(r.fy)?r.fy:10};if(r.scn)applyScn(r);
+  r.base={dgr:r.dgr,ty:r.ty,ry:r.ry,lr:r.lr,fy:(r.scn&&r.base&&isFinite(r.base.fy))?r.base.fy:(isFinite(r.fy)?r.fy:10)};if(r.scn)applyScn(r);
   r.div=(u.div&&u.price)?u.div:null;r.price=r.div?round2(u.price):null;
   render();
 }
