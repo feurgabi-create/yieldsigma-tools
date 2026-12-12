@@ -8,7 +8,7 @@
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
-<script src="https://tools.yieldsigma.com/dvp.js?v=5"></script>
+<script src="https://tools.yieldsigma.com/dvp.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/access.js?v=2"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
@@ -102,9 +102,9 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .scnSeg button+button{border-left:1px solid var(--rule)}
 .scnSeg button:hover{color:var(--ink)}
 .scnSeg button.on{background:var(--jade);color:#fff}
-.pgLabs{cursor:pointer;background:transparent;display:inline-block;font:600 9px/1 var(--mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--jade);border:1px solid var(--jade);border-radius:999px;padding:2px 6px;margin-left:7px;vertical-align:1px}
+.pgLabs,.labsPill{cursor:pointer;background:transparent;display:inline-block;font:600 9px/1 var(--mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--jade);border:1px solid var(--jade);border-radius:999px;padding:2px 6px;margin-left:7px;vertical-align:1px}
 .presetNote{font-size:11.5px;line-height:1.45;color:var(--muted);margin:-2px 0 12px}
-.pgLabs:hover,.pgLabs[aria-expanded=true]{background:var(--jade-soft)}
+.pgLabs:hover,.pgLabs[aria-expanded=true],.labsPill:hover,.labsPill[aria-expanded=true]{background:var(--jade-soft)}
 .rateBox{border-top:1px dashed var(--rule);padding-top:4px}
 /* the yield, the dividend amount and the stock price each get their own zone */
 .zoneSep{border-top:1.5px dotted #B9C6BC;margin:14px 0 12px}
@@ -617,6 +617,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
     render();var j=document.querySelector('[data-side="B"][data-key="start"],[data-side="B"][data-key="shN"]');if(j)j.focus();return;}
   if(S.unit==='sh'){S.unit='';S.start=Math.round(S.start);}else{S.unit='sh';if(!(S.shN>=0))S.shN=100;}render();var i=document.getElementById('i_start');if(i)i.focus();});
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('uSw')){e.preventDefault();e.target.click();}});
+/* Long-run growth: live from dvp.js (the Macro card's rules); these constants are only the fallback if history.csv can't load */
 var LR_SCN={stocks:[6.2,9.4],reits:[3.6,6.1]},LR_GROUP={stocks:8.0,reits:5.6},NINFO=false,PGINFO=false,PSINFO=false;
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.psInfo');if(!b)return;e.preventDefault();e.stopPropagation();PSINFO=!PSINFO;render();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.pgLabs');if(!b)return;e.preventDefault();e.stopPropagation();PGINFO=!PGINFO;render();},true);
@@ -627,6 +628,7 @@ function pgNote(){
 }
 
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nInfo');if(!b)return;e.preventDefault();NINFO=!NINFO;render();});
+function lrMid(kind){var L=window.YS_DVP&&YS_DVP.lr?YS_DVP.lr(kind):null;return L?L.mid:(LR_GROUP[kind==='reits'?'reits':'stocks']);}
 function pgFrom(dg,kind){return round2(window.YS_DVP?YS_DVP.price(dg,kind):dg);}
 /* Scenario (Low · Mid · High) per side. Mid = the presets of the picked stock (r.base). Low / High:
    - Div growth: dvp.js divRange (its own slowest / fastest 10-year rate, High at most +5 points)
@@ -639,7 +641,7 @@ function scnCalc(r,v){var b=r.base;if(!b||!window.YS_DVP||!YS_DVP.range)return n
   /* Normalize div growth: Long-run growth = the 25th / 75th percentile of the list's yearly median raise
      (2004–2025: stocks 6.2 / 9.4, REITs 3.6 / 6.1); Normalize over: the weaker side moves toward the
      long-run rate on the bad side faster (falling) or slower (rising), half or one and a half times the years */
-  var LS=LR_SCN[r.kind==='reits'?'reits':'stocks'];if(LS)o.lr=v==='lo'?LS[0]:LS[1];
+  var L=window.YS_DVP&&YS_DVP.lr?YS_DVP.lr(r.kind):null,LS=L?[L.lo,L.hi]:LR_SCN[r.kind==='reits'?'reits':'stocks'];if(LS)o.lr=v==='lo'?LS[0]:LS[1];
   var D=YS_DVP.divRange(r.ticker,b.dgr,r.kind);if(D)o.dgr=v==='lo'?D.lo:D.hi;
   var R=YS_DVP.range(r.ticker,o.dgr,r.kind);if(!R)return null;
   o.pg=round2(o.dgr+(v==='lo'?R.lo:R.hi));
@@ -663,7 +665,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   var r=S[b.getAttribute('data-sd')],v=b.getAttribute('data-scn');if(!r||!r.ticker)return;
   if(v==='mid')delete r.scn;else r.scn=v;var o=scnCalc(r,v);if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}render();});
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
-function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
+function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.base){var nl=lrMid(r.kind);if(isFinite(nl)&&nl!==r.base.lr){if(!r.scn&&r.lr===r.base.lr)r.lr=nl;r.base.lr=nl;}}if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
@@ -671,7 +673,7 @@ function applyPick(side,u,byUser){
   if(byUser&&side==='A'&&u.ticker&&window.parent!==window){try{window.parent.postMessage({ysTicker:String(u.ticker).trim().toUpperCase()},'*');}catch(e){}}
   if(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))document.activeElement.blur();
   var r=S[side];
-  r.kind=u.kind;r.lr=LR_GROUP[u.kind]||LR_GROUP.stocks;
+  r.kind=u.kind;r.lr=lrMid(u.kind);
   r.yield=round2(u.yield);
   var cap=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;
   /* picking a stock pre-fills Price growth from its div growth plus the list-history gap for its group
@@ -961,7 +963,7 @@ function inputsHtml(){
   h+='<h3>'+(S.mode==='div'?'Dividend assumptions <button type="button" class="nInfo psInfo" aria-expanded="'+(PSINFO?'true':'false')+'" title="Where the presets come from">ⓘ</button>':'Return assumptions')+'</h3>';
   if(S.mode==='div'&&PSINFO)h+='<div class="nNote">Presets by Stardust Capital Labs: every starting value is set by the stock’s own history and studies of the whole list. Change any of them.</div>';
   h+='<label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+'> Compare a second scenario</label>';
-  if(S.mode==='div'){h+='<label class="chk"><input type="checkbox" id="i_outc"'+(S.outc?' checked':'')+'> Outcomes <button type="button" class="nInfo scInfo" aria-expanded="'+(SCINFO?'true':'false')+'" title="What the outcomes do">ⓘ</button></label>';
+  if(S.mode==='div'){h+='<label class="chk"><input type="checkbox" id="i_outc"'+(S.outc?' checked':'')+'> Outcomes <button type="button" class="labsPill scInfo" aria-expanded="'+(SCINFO?'true':'false')+'">Labs</button></label>';
     if(SCINFO)h+='<div class="nNote">A set of outcomes from Stardust Capital Labs. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, from lowest to highest, based on the data. A Stardust Capital Labs proprietary take.</div>';}
   h+='<div class="rateBox">';
   if(S.compare)h+='<div class="colhead"><span></span><b>A</b><b>B</b></div>';
