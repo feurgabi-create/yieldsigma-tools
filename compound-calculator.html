@@ -962,7 +962,7 @@ function inputsHtml(){
   if(S.mode==='div'&&PSINFO)h+='<div class="nNote">Presets by Stardust Capital Labs: every starting value is set by the stock’s own history and studies of the whole list. Change any of them.</div>';
   h+='<label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+'> Compare a second scenario</label>';
   if(S.mode==='div'){h+='<label class="chk"><input type="checkbox" id="i_outc"'+(S.outc?' checked':'')+'> Outcomes <button type="button" class="nInfo scInfo" aria-expanded="'+(SCINFO?'true':'false')+'" title="What the outcomes do">ⓘ</button></label>';
-    if(SCINFO)h+='<div class="nNote">See a range, not just one number. Lowest and Highest move the dividend growth, the stock price growth and the yield’s return to its average toward the weaker or the stronger end of what this stock, and stocks like it, have done before. Mid is the starting preset. You can still change any field.</div>';}
+    if(SCINFO)h+='<div class="nNote">A set of outcomes from Stardust Capital Labs. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, from lowest to highest, based on the data. A Stardust Capital Labs proprietary take.</div>';}
   h+='<div class="rateBox">';
   if(S.compare)h+='<div class="colhead"><span></span><b>A</b><b>B</b></div>';
   if(S.mode==='div'){
