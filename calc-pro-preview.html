@@ -117,6 +117,10 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 /* PRO preview: research drops under each field */
 .proTag{font:700 9px/1 var(--mono);letter-spacing:.08em;color:#fff;background:var(--jade);border-radius:999px;padding:3px 7px}
 .proLk{cursor:pointer}
+.proTag.sm{font-size:8px;padding:2px 5px;vertical-align:1px;margin-left:4px}
+.planPill.proPill{font-weight:700;letter-spacing:.08em}
+.planPill.proPill.on{background:var(--jade);color:#fff}
+.chk input:disabled{opacity:.45;cursor:not-allowed}
 .proDrop{position:relative;margin:2px 0 10px;border:1px solid color-mix(in srgb,var(--jade) 35%,var(--rule));border-radius:10px;background:color-mix(in srgb,var(--jade) 5%,transparent);padding:10px 12px 8px;font-size:12px;line-height:1.5}
 .proDrop .proTag{position:absolute;top:8px;right:10px}
 .proDrop p{margin:0 0 6px;padding-right:34px}
@@ -690,10 +694,13 @@ function scnSeg(side){var r=S[side];if(!r||!r.ticker||r.custom||!r.base)return '
 function outcAvail(){return S.mode==='div'&&!!(scnSeg('A')||(S.compare&&scnSeg('B')));}
 /* Outcomes row: sits on the line between Starting yield and Div growth, the fields it changes start there */
 function scnRow(){if(!outcAvail())return '';
-  var lab='<label class="outcLab"><a href="#" class="dotLink outcLk" aria-expanded="'+(S.outc?'true':'false')+'">outcomes</a>'+(S.outc?'<button type="button" class="labsPill scInfo" aria-expanded="'+(SCINFO?'true':'false')+'">Labs</button>':'')+'</label>';
-  var a=S.outc?scnSeg('A'):'',b=S.outc&&S.compare?scnSeg('B'):'';
-  var h=S.compare?'<div class="f two scnRow">'+lab+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow">'+lab+(a||'<span></span>')+'</div>';
+  var lab='<label class="chk"><input type="checkbox" id="i_outc"'+(S.outc?' checked':'')+(PRO?'':' disabled')+'> '+pl('Outcomes','outc')+(PRO?'':' <span class="proTag sm">PRO</span>')+' <button type="button" class="labsPill scInfo" aria-expanded="'+(SCINFO?'true':'false')+'">Labs</button></label>';
+  var h=lab;
   if(S.outc&&SCINFO)h+='<div class="nNote">Three possible outcomes: <b>▼ Lowest</b>, <b>● Mid</b> and <b>▲ Highest</b>. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, based on the data. A Stardust Capital Labs proprietary take. <a href="https://www.yieldsigma.com/methodology/outcomes" target="_blank" rel="noopener">Methodology</a></div>';
+  else if(!S.outc&&SCINFO)h+='<div class="nNote">Three possible outcomes: <b>▼ Lowest</b>, <b>● Mid</b> and <b>▲ Highest</b>. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, based on the data. A Stardust Capital Labs proprietary take. <a href="https://www.yieldsigma.com/methodology/outcomes" target="_blank" rel="noopener">Methodology</a></div>';
+  h+=proDrop('outc');
+  if(S.outc){var a=scnSeg('A'),b=S.compare?scnSeg('B'):'';
+    h+=S.compare?'<div class="f two scnRow"><label></label>'+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow"><label></label>'+(a||'<span></span>')+'</div>';}
   return h;}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.outcLk');if(!b)return;e.preventDefault();e.stopPropagation();
   S.outc=!S.outc;
@@ -711,8 +718,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
 function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;},function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return (window.YS_FUNDS&&YS_FUNDS.isFund(U[i].ticker))?null:(U[i].kind==='reits'?'reits':'stocks');return null;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.base){var nl=lrMid(r.kind);if(isFinite(nl)&&nl!==r.base.lr){if(!r.scn&&r.lr===r.base.lr)r.lr=nl;r.base.lr=nl;}}if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
 /* ===== PRO preview (mock, Dec 14 2026): each field's label drops its own research box (stock A) ===== */
-var PK={};
-function proOK(){return S.mode==='div'&&!!(S.A&&S.A.ticker&&S.A.base&&window.YS_DVP);}
+var PK={},PRO=false;
+function proOK(){return PRO&&S.mode==='div'&&!!(S.A&&S.A.ticker&&S.A.base&&window.YS_DVP);}
 function pl(text,k){return proOK()?'<span class="dotLink proLk" data-pk="'+k+'" aria-expanded="'+(PK[k]?'true':'false')+'">'+text+'</span>':text;}
 function proDrop(k){if(!proOK()||!PK[k])return '';var c=proBody(k);return c?'<div class="proDrop"><span class="proTag">PRO</span>'+c+'</div>':'';}
 function proBody(k){
@@ -723,6 +730,14 @@ function proBody(k){
   var sg=function(v){return (v<0?'−':'+')+Math.abs(v).toFixed(2);};
   var macro='https://tools.yieldsigma.com/card-macro.html',L=YS_DVP.lr?YS_DVP.lr(kind):null;
   var math=function(x){return '<div class="pm">'+x+'</div>';};
+  if(k==='outc'){var R0=YS_DVP.range(r.ticker,(r.base||{}).dgr,kind),lo=scnRaw(r,'lo'),hi=scnRaw(r,'hi'),inc=scnInconclusive(r),ci=YS_DVP.catOf((r.base||{}).dgr),SH={T:'Textbook',D:'Defined',L:'Loose or Not normalizing'};
+    if(inc)return '<p>'+t+' is <b>Mid only</b>: its dividend growth today is below 0%, or a Lowest or Highest would land outside 0–25% dividend growth or −5% to 25% stock price growth a year.'+lk('https://www.yieldsigma.com/methodology/outcomes','Methodology')+'</p>';
+    if(!lo||!hi)return '';
+    return '<p><b>Dividend growth</b> comes from '+t+'’s own slowest and fastest 10-year rates (stretches with a 30%+ dividend drop left out; Lowest never below 0%, Highest at most 5 points above today).</p>'+
+      math('▼ '+f2(lo.dgr)+'% · ● '+f2(r.base.dgr)+'% · ▲ '+f2(hi.dgr)+'%')+
+      '<p><b>Stock price growth</b> adds the middle half of the gaps of '+(R0&&R0.fromCell?'its '+YS_DVP.CATS[ci].lab+' × '+SH[R0.shape]+' peers':'its '+YS_DVP.CATS[ci].lab+' category')+(R0&&R0.guard?', kept inside '+t+'’s own best and worst stretches':'')+'.</p>'+
+      math('▼ '+f2(lo.pg)+'% · ● '+f2(pgFrom(r.base.dgr,kind))+'% · ▲ '+f2(hi.pg)+'%')+
+      '<p>Lowest and Highest also move the target yield and the long-run rate on the side that hurts or helps.'+lk('https://www.yieldsigma.com/methodology/outcomes','Methodology')+'</p>';}
   if(k==='fade'){if(!L)return '';
     return '<p>The long-run rate is <b>'+f1(L.mid)+'%</b>: the median of every yearly dividend raise on the '+KL+' list, '+L.from+' to '+L.to+' (cuts below −0.5% and jumps of 50%+ left out). Fast growers tend to slow toward it, slow growers to pick up.</p>'+
       math(f2(r.dgr)+'% → '+f1(L.mid)+'% over '+(r.fy||10)+' years, then holds')+
@@ -747,6 +762,10 @@ function proBody(k){
       '<p>At a '+f2(r.ty)+'% yield today, the stock price would be <b>$'+x.now.toFixed(2)+'</b>.</p>';}
   return '';
 }
+document.addEventListener('click',function(e){var p=e.target.closest&&e.target.closest('#proPill');if(!p)return;e.preventDefault();e.stopPropagation();
+  PRO=!PRO;PK={};S.fade=PRO;S.revert=PRO;S.outc=PRO;
+  if(!PRO)['A','B'].forEach(function(k){var r=S[k];if(r&&r.scn){delete r.scn;var o=scnCalc(r,'mid');if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}}});
+  render();if(typeof planDraw==='function')planDraw();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.proLk');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.getAttribute('data-pk');PK[k]=!PK[k];render();},true);
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
@@ -1058,14 +1077,14 @@ function inputsHtml(){
     var live=S.A.ticker||(S.compare&&S.B.ticker);
     h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+scnRow()+rateField('Div growth','dgr','%/yr',0.5,live?'past '+((S.A.ticker?S.A.dgrYrs:S.B.dgrYrs)||10)+' yrs':'');
     /* div growth and its fade sit together; price growth and the target yield sit together below them */
-    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> '+(proOK()?pl('Normalize div growth','fade'):'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a>')+' <button type="button" class="nInfo" aria-expanded="'+(NINFO?'true':'false')+'" title="How it works">ⓘ</button></label>'+proDrop('fade');
+    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+(PRO?'':' disabled')+'> '+(proOK()?pl('Normalize div growth','fade'):'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a>')+' <button type="button" class="nInfo" aria-expanded="'+(NINFO?'true':'false')+'" title="How it works">ⓘ</button>'+(PRO?'':' <span class="proTag sm">PRO</span>')+'</label>'+proDrop('fade');
     if(NINFO)h+='<div class="nNote">Dividend growth slides from the stock’s rate to the long-run rate over the years you set, then holds. Fast growers tend to slow down, slow growers to pick up. <a href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener">See the chart</a></div>';
     if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25,'list median')+rateField('Normalize over','fy','yrs',1);
     h+='<div class="zoneSep"></div>';
     h+=rateField(pl('Price growth','pg'),'pg','%/yr',0.5,live?'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#dvp'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="Dividend growth vs stock price growth, from the list’s history">list history</a><button type="button" class="pgLabs" aria-expanded="'+(PGINFO?'true':'false')+'">Labs</button>':'');
     h+=proDrop('pg');
     if(live&&PGINFO)h+=pgNote();
-    h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> '+pl('Target yield','revert')+'</label>'+proDrop('revert');
+    h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+(PRO?'':' disabled')+'> '+pl('Target yield','revert')+(PRO?'':' <span class="proTag sm">PRO</span>')+'</label>'+proDrop('revert');
     if(S.revert)h+=rateField(pl('Yield','ty'),'ty','%',0.1,live?'normal σ':'')+proDrop('ty')+rateField(pl('Target over','ry'),'ry','yrs',1,live?'by volatility':'')+proDrop('ry')+tgtRow()+proDrop('tgt');
     h+='<div class="zoneSep"></div>';
     h+='<label class="chk"><input type="checkbox" data-side="A" data-key="reinvest"'+(S.A.reinvest?' checked':'')+'> Reinvest dividends'+(S.compare?' (A)':'')+'</label>';
@@ -1707,7 +1726,7 @@ function planDraw(){
   /* the sign-in button shrinks to the round initial once signed in: follow its width */
   if(au&&!box._ro&&window.ResizeObserver){box._ro=new ResizeObserver(place);box._ro.observe(au);}
   var dirty=PLAN.cur&&PLAN.snap!==planState(),signed=window.YS_AUTH&&YS_AUTH.user;
-  var h='<button type="button" class="planPill'+(PLAN.open?' open':'')+'" id="planPill">Save plan'+(PLAN.cur?' · <span class="nm">'+esc(PLAN.cur.name)+'</span>':'')+(dirty?'<i class="dot" title="Changed since saved"></i>':'')+' ▾</button>';
+  var h='<button type="button" class="planPill proPill'+(PRO?' on':'')+'" id="proPill" aria-pressed="'+(PRO?'true':'false')+'" title="Pro view (preview)">PRO</button><button type="button" class="planPill'+(PLAN.open?' open':'')+'" id="planPill">Save plan'+(PLAN.cur?' · <span class="nm">'+esc(PLAN.cur.name)+'</span>':'')+(dirty?'<i class="dot" title="Changed since saved"></i>':'')+' ▾</button>';
   h+='<a class="planPill supPill" href="https://buy.stripe.com/3cIbJ22rN5Ec18e2yUaIM00" target="_blank" rel="noopener" title="The tools are free. If they help you, chip in what you like.">Support</a>';
   h+='<div class="planPanel'+(PLAN.open?' on':'')+'" id="planPanel">';
   if(!signed){h+='<div style="font-size:12.5px;line-height:1.5">Sign in to save plans to your account and open them on any device.</div><div class="row" style="margin-top:10px"><button type="button" class="go" id="planSignIn">Sign in</button></div>';}
