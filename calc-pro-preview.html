@@ -737,7 +737,7 @@ function proCard(){
   if(u){var shp=R?R.shape:null;
     h+=row('Target yield',f2(b.ty)+'%<small>in '+b.ry+' yrs</small>','10-yr average vs '+f2(r.yield)+'% today'+(isFinite(u.sigma)?' ('+sg(u.sigma)+'σ)':'')+(isFinite(u.vol)?' · Volatility '+Math.round(u.vol)+'%':'')+(shp?' · '+SH[shp]+': back to average within 48 months '+BACK[shp]+'% of the time':''),'https://tools.yieldsigma.com/yield-sigma-history.html?t='+encodeURIComponent(t),'History');}
   var lo=scnRaw(r,'lo'),hi=scnRaw(r,'hi'),inc=scnInconclusive(r);
-  h+=row('Outcomes',inc?'Mid<small>only</small>':'▼ '+f2(lo.dgr)+' · ▲ '+f2(hi.dgr)+'<small>div growth %</small>',inc?'Data too extreme for a Lowest and Highest':'Own slowest / fastest 10-yr rates · price growth '+f2(lo.pg)+'–'+f2(hi.pg)+'%, middle half of '+(R&&R.fromCell?YS_DVP.CATS[ci].lab+' × '+SH[R.shape]+' peers':YS_DVP.CATS[ci].lab+' raisers')+(R&&R.guard?', inside its own best and worst':''),'https://www.yieldsigma.com/methodology/outcomes','Methodology');
+  h+=row('Outcomes',inc?'Mid<small>only</small>':'▼ '+f2(lo.dgr)+'%<br>▲ '+f2(hi.dgr)+'%<small>div growth</small>',inc?'Data too extreme for a Lowest and Highest':'Own slowest / fastest 10-yr rates · price growth '+f2(lo.pg)+'–'+f2(hi.pg)+'%, middle half of '+(R&&R.fromCell?YS_DVP.CATS[ci].lab+' × '+SH[R.shape]+' peers':YS_DVP.CATS[ci].lab+' raisers')+(R&&R.guard?', inside its own best and worst':''),'https://www.yieldsigma.com/methodology/outcomes','Methodology');
   if(L)h+=row('Long-run band',f1(L.lo)+'–'+f1(L.hi)+'%','25th / 75th percentile of the '+KL+' list’s yearly median raise',macro+'#divgrowth'+hash,'Macro');
   h+='<div class="ft">Worked out live from the list’s own history · Stardust Capital Labs</div></div>';
   return h;
