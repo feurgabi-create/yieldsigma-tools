@@ -331,6 +331,16 @@ html.ysOvOpen,html.ysOvOpen body{overflow:hidden}
 .chip.calcChip{display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;background:none;text-decoration:none;color:var(--c-muted)}
 html.tiles .chip.calcChip,html.ws .chip.calcChip{display:none}
 .chip.calcChip:hover,.chip.calcChip:focus-visible{color:var(--c-jade)}
+/* Share (Dec 2026): icon next to the calculator; a menu of one-click shares, always the clean card link */
+.cShare{position:relative;display:inline-flex;align-items:center}
+.chip.shareChip{display:inline-flex;align-items:center;justify-content:center;padding:0 2px;border:0;background:none;color:var(--c-muted);cursor:pointer}
+.chip.shareChip:hover,.chip.shareChip:focus-visible,.chip.shareChip[aria-expanded="true"]{color:var(--c-jade)}
+html.tiles .cShare{display:none}
+.cShareMenu{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:40;min-width:170px;background:var(--c-paper);border:1px solid var(--c-rule);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:6px;text-align:left}
+.cShareMenu.on{display:block}
+.cShareMenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.2;color:var(--c-ink);cursor:pointer;white-space:nowrap}
+.cShareMenu button:hover{background:color-mix(in srgb,var(--c-jade) 12%,transparent)}
+.cShareMenu hr{border:0;border-top:1px solid var(--c-rule);margin:4px 6px}
 .chip.pe{border:1.5px solid var(--c-gold);color:var(--c-gold);background:color-mix(in srgb, var(--c-gold) 14%, var(--c-paper));font-weight:800;font-size:13px}
 .chip.signal-up{border-color:var(--c-jade);color:var(--c-jade);background:var(--c-jade-soft)}
 .chip.signal-down{border-color:var(--c-rust);color:var(--c-rust);background:var(--c-rust-soft)}
@@ -1705,6 +1715,9 @@ function buildCard(rec,a){
   }
   /* calculator pill (icon only): opens the workspace with this card on the left and the compound calculator on the right */
   if(rec.ticker)chips.push('<a class="chip calcChip" href="https://tools.yieldsigma.com/workspace.html?g=1&t='+encodeURIComponent(String(rec.ticker).trim().toUpperCase())+'&on=card.calc&card=0_0_50_100&calc=50_0_50_100" target="_blank" rel="noopener" title="Card and calculator side by side" aria-label="Open '+esc(rec.ticker)+' with the compound calculator, side by side"><svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6.5 2h11A2.5 2.5 0 0 1 20 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2zM7 5h10v4H7zM7 11.5h4V15H7zM13 11.5h4V15h-4zM7 16.5h4V20H7zM13 16.5h4V20h-4z"/></svg></a>');
+  /* share (icon only): Copy link, X, LinkedIn, Facebook, Reddit, Email, Save image; each click sent to Google Analytics */
+  if(rec.ticker)chips.push('<span class="cShare"><button type="button" class="chip shareChip" data-cshare aria-haspopup="true" aria-expanded="false" title="Share this card" aria-label="Share this card"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>'+
+    '<span class="cShareMenu" role="menu">'+[['copy','Copy link'],['x','X'],['linkedin','LinkedIn'],['facebook','Facebook'],['reddit','Reddit'],['email','Email']].concat(navigator.share?[['more','More\u2026']]:[]).map(function(o){return '<button type="button" role="menuitem" data-csh="'+o[0]+'">'+o[1]+'</button>';}).join('')+'<hr><button type="button" role="menuitem" data-csh="png">Save image</button></span></span>');
 
   var tickAcc=a.rich?T.rust:T.jade;
   var tickHtml;
@@ -3247,6 +3260,40 @@ function wire(){
     });
   });
 }
+
+/* ===== Share (Dec 2026) ===== the link is always the clean card address, even when the card is viewed inside yieldsigma.com */
+function ysShareData(){
+  var t=String((YS_AB_REC&&YS_AB_REC.ticker)||'').trim().toUpperCase();
+  return {t:t,url:'https://tools.yieldsigma.com/card.html?ticker='+encodeURIComponent(t),text:t+' card by Yield Sigma:',title:t+' card by Yield Sigma'};
+}
+function ysShareClose(){document.querySelectorAll('.cShareMenu.on').forEach(function(m){m.classList.remove('on');var b=m.parentNode.querySelector('[data-cshare]');if(b)b.setAttribute('aria-expanded','false');});}
+function ysShareDo(how,btn){
+  var d=ysShareData();if(!d.t)return;
+  var u=encodeURIComponent(d.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
+  try{if(window.gtag)gtag('event','share',{method:how,content_type:'card',item_id:d.t});}catch(e){}
+  if(how==='copy'){
+    var done=function(){if(btn){btn.textContent='Link copied \u2713';setTimeout(function(){btn.textContent='Copy link';ysShareClose();},1200);}};
+    (navigator.clipboard?navigator.clipboard.writeText(d.url):Promise.reject()).then(done,function(){
+      var a=document.createElement('textarea');a.value=d.url;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();});
+    return;
+  }
+  ysShareClose();
+  if(how==='x')go('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+u);
+  else if(how==='linkedin')go('https://www.linkedin.com/sharing/share-offsite/?url='+u);
+  else if(how==='facebook')go('https://www.facebook.com/sharer/sharer.php?u='+u);
+  else if(how==='reddit')go('https://www.reddit.com/submit?url='+u+'&title='+encodeURIComponent(d.title));
+  else if(how==='email')location.href='mailto:?subject='+encodeURIComponent(d.title)+'&body='+encodeURIComponent(d.text+' '+d.url);
+  else if(how==='more'&&navigator.share)navigator.share({title:d.title,text:d.text,url:d.url}).catch(function(){});
+  else if(how==='png')requestAnimationFrame(function(){requestAnimationFrame(function(){exportPng();});});
+}
+document.addEventListener('click',function(e){
+  var it=e.target.closest&&e.target.closest('[data-csh]');
+  if(it){e.preventDefault();ysShareDo(it.getAttribute('data-csh'),it);return;}
+  var b=e.target.closest&&e.target.closest('[data-cshare]');
+  if(b){e.preventDefault();var m=b.parentNode.querySelector('.cShareMenu'),on=!m.classList.contains('on');ysShareClose();if(on){m.classList.add('on');b.setAttribute('aria-expanded','true');}return;}
+  if(!(e.target.closest&&e.target.closest('.cShareMenu')))ysShareClose();
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')ysShareClose();});
 
 async function exportPng(){
   var btn=$('#btnPng');
