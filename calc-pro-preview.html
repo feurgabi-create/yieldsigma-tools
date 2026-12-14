@@ -750,7 +750,7 @@ function proStart(){var A=window.YS_AUTH;if(!A||!A.user)return;
   var go=function(){A.startTrial(PRO_NL).then(function(){},function(e){console.warn('[pro] start',e);});PRO_JUST=PRO_JUST||Date.now();PROPANEL=false;PRO_WANT=false;proSet(true);};
   var n=0,wait=function(){if('proTrial' in (A.profile||{}))go();else if(n++<40)setTimeout(wait,250);};wait();}
 function proPanelHtml(){var st=proState(),h='<div class="planPanel proPanel'+(PROPANEL?' on':'')+'" id="proPanel">';
-  if(st.why==='out')h+='<div class="pt">Use all the presets and projections with Pro</div><div class="ps">30 days free. No card needed.</div>'+
+  if(st.why==='out')h+='<div class="pt">Use all the presets and projections with Pro</div><div class="ps">30 days free. No credit card needed.</div>'+
     '<label class="pnl"><input type="checkbox" id="proNl"'+(PRO_NL?' checked':'')+'> Email me new Yield Sigma posts</label><button type="button" class="go" id="proSignIn">Sign in</button>';
   else if(st.why==='expired'){var ext=(window.YS_AUTH&&YS_AUTH.profile&&YS_AUTH.profile.proExt)||0,Q=PRO_QS[ext%2];
     h+='<div class="pt">Keep Pro for 30 more days</div><div class="ps">One question first: <i>'+Q.q+'</i></div><div class="pq">'+Q.o.map(function(o,i){return '<label><input type="radio" name="proQ" value="'+esc(o)+'"'+(PRO_ANS===o?' checked':'')+'> '+o+'</label>';}).join('')+'</div>'+
