@@ -722,7 +722,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;},function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return (window.YS_FUNDS&&YS_FUNDS.isFund(U[i].ticker))?null:(U[i].kind==='reits'?'reits':'stocks');return null;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.base){var nl=lrMid(r.kind);if(isFinite(nl)&&nl!==r.base.lr){if(!r.scn&&r.lr===r.base.lr)r.lr=nl;r.base.lr=nl;}}if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
 /* ===== PRO preview (mock, Dec 14 2026): each field's label drops its own research box (stock A) ===== */
 var PK={},PRO=false;
-var PROTIP={"compare": "Run two scenarios side by side: two stocks, or the same stock with different prices or assumptions.", "outc": "Lowest, Mid and Highest cases for this stock, built from its own history and the Labs studies.", "fade": "Let dividend growth slide toward the list’s long-run rate over the years you choose.", "revert": "Set the yield the stock returns to and how fast, and see the stock price when it gets there."};
+var PROTIP={"compare": "Run two scenarios side by side: two stocks, or the same stock with different prices or assumptions.", "outc": "Returns ranked by outcome: Lowest, Mid and Highest for this stock, built from its own history and the Labs studies.", "fade": "Adjust the dividend growth toward the list’s long-run rate over the years you choose.", "revert": "Set the yield the stock returns to and how fast, and see the stock price when it gets there."};
 function bait(k){return PRO?'':' <span class="proTag sm proBait" tabindex="0" data-tip="'+esc(PROTIP[k]+' A Pro feature.')+'">PRO</span>';}
 
 function proOK(){return PRO&&S.mode==='div'&&!!(S.A&&S.A.ticker&&S.A.base&&window.YS_DVP);}
@@ -1071,7 +1071,7 @@ function inputsHtml(){
     field('Inflation','i_infl',S.infl,'%/yr',true,0.25);
   h+='<h3>'+(S.mode==='div'?'Dividend assumptions <button type="button" class="nInfo psInfo" aria-expanded="'+(PSINFO?'true':'false')+'" title="Where the presets come from">ⓘ</button>':'Return assumptions')+'</h3>';
   if(S.mode==='div'&&PSINFO)h+='<div class="nNote">Presets by Stardust Capital Labs: every starting value is set by the stock’s own history and studies of the whole list. Change any of them.</div>';
-  h+='<label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+(PRO?'':' disabled')+'> Compare a second scenario'+bait('compare')+'</label>';
+  h+='<label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+(PRO?'':' disabled')+'> Compare a second scenario/stock'+bait('compare')+'</label>';
   h+='<div class="rateBox">';
   if(S.compare)h+='<div class="colhead"><span></span><b>A</b><b>B</b></div>';
   if(S.mode==='div'){
