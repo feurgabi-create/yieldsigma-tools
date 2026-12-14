@@ -123,6 +123,7 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .proTag.sm{font-size:8px;padding:2px 5px;vertical-align:1px;margin-left:4px}
 .planPill.proPill{font-weight:700;letter-spacing:.08em}
 .planPill.proPill.on{background:var(--jade);color:#fff}
+.ysAuthBtn:not(.in){display:none}
 .proPanel{width:330px;right:0;left:auto}
 .proPanel .pt{font:500 19px/1.25 var(--serif,Georgia),serif;margin-bottom:6px}
 .proPanel .ps{font-size:12px;line-height:1.5;color:var(--muted);margin-bottom:10px}
@@ -744,16 +745,13 @@ function proStart(){var A=window.YS_AUTH;if(!A||!A.user)return;
   var go=function(){A.startTrial(PRO_NL).then(function(){},function(e){console.warn('[pro] start',e);});PRO_JUST=PRO_JUST||Date.now();PROPANEL=false;PRO_WANT=false;proSet(true);};
   var n=0,wait=function(){if('proTrial' in (A.profile||{}))go();else if(n++<40)setTimeout(wait,250);};wait();}
 function proPanelHtml(){var st=proState(),h='<div class="planPanel proPanel'+(PROPANEL?' on':'')+'" id="proPanel">';
-  var pitch='<div class="pt">Try Pro free for 7 days</div><div class="ps">Outcomes, Compare, Normalize div growth, Target yield, and the research behind every preset, with the math.</div>';
-  var nl='<label class="pnl"><input type="checkbox" id="proNl"'+(PRO_NL?' checked':'')+'> Email me new Yield Sigma posts</label>';
-  if(st.why==='out')h+=pitch+nl+'<button type="button" class="go" id="proGoogle">Sign in with Google to start</button><button type="button" class="lnkb" id="proEmail">or sign in with an email link</button><div class="pf">No card needed.</div>';
-  else if(st.why==='new'||st.why==='wait')h+=pitch+nl+'<button type="button" class="go" id="proStartBtn">Start my 7 days</button><div class="pf">No card needed.</div>';
+  if(st.why==='out')h+='<div class="pt">Use all the presets and projections with Pro</div><div class="ps">7 days free. No card needed.</div>'+
+    '<label class="pnl"><input type="checkbox" id="proNl"'+(PRO_NL?' checked':'')+'> Email me new Yield Sigma posts</label><button type="button" class="go" id="proSignIn">Sign in</button>';
   else if(st.why==='expired'){var d=new Date(st.end);h+='<div class="pt">Your Pro preview has ended</div><div class="ps">It ran 7 days, until '+d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+'. Pro membership opens soon'+((window.YS_AUTH&&YS_AUTH.profile&&YS_AUTH.profile.newsletter)?'; we’ll email you when it does.':'.')+'</div>';}
   return h+'</div>';}
 document.addEventListener('click',function(e){var t=e.target;
-  if(t.closest&&t.closest('.proBait,.proHov')){e.preventDefault();e.stopPropagation();var st=proState();if(st.ok){proSet(true);return;}PROPANEL=true;planDraw();window.scrollTo({top:0,behavior:'smooth'});return;}
-  if(t.id==='proGoogle'){e.stopPropagation();PRO_WANT=true;YS_AUTH.google();return;}
-  if(t.id==='proEmail'){e.stopPropagation();PRO_WANT=true;YS_AUTH.signIn();return;}
+  if(t.closest&&t.closest('.proBait,.proHov')){e.preventDefault();e.stopPropagation();var st=proState();if(st.ok){proSet(true);return;}if(st.why==='new'||st.why==='wait'){proStart();return;}PROPANEL=true;planDraw();window.scrollTo({top:0,behavior:'smooth'});return;}
+  if(t.id==='proSignIn'){e.stopPropagation();PRO_WANT=true;PROPANEL=false;planDraw();YS_AUTH.signIn();return;}
   if(t.id==='proStartBtn'){e.stopPropagation();proStart();return;}
   if(t.id==='proNl'){PRO_NL=t.checked;return;}
   if(PROPANEL&&!(t.closest&&t.closest('#proPanel'))&&t.id!=='proPill'){PROPANEL=false;planDraw();}
@@ -809,7 +807,7 @@ function proBody(k){
   return '';
 }
 document.addEventListener('click',function(e){var p=e.target.closest&&e.target.closest('#proPill');if(!p)return;e.preventDefault();e.stopPropagation();
-  var st=proState();if(st.ok){PROPANEL=false;proSet(!PRO);return;}PROPANEL=!PROPANEL;planDraw();},true);
+  var st=proState();if(st.ok){PROPANEL=false;proSet(!PRO);return;}if(st.why==='new'||st.why==='wait'){proStart();return;}PROPANEL=!PROPANEL;planDraw();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.proLk');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.getAttribute('data-pk');PK[k]=!PK[k];render();},true);
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
@@ -1716,6 +1714,7 @@ function softRender(){clearTimeout(softTimer);softTimer=setTimeout(function(){
    Signed in, a plan is the whole calculator as it stands (tab, inputs, both scenarios, sets), saved
    under a name in the visitor's own account: Firestore users/{uid}/plans. Up to 20 per person. */
 var PLAN={cur:null,snap:null,list:null,open:false,busy:false,msg:'',edit:null,del:null},PLAN_MAX=20;
+function planMax(){return proState().ok?PLAN_MAX:2;}
 function planState(){return JSON.stringify(S);}
 function planSummary(){
   try{if(S.mode==='infl')return {mode:'infl',y:S.years};
@@ -1773,11 +1772,11 @@ function planDraw(){
   h+='<div class="planPanel'+(PLAN.open?' on':'')+'" id="planPanel">';
   if(!signed){h+='<div style="font-size:12.5px;line-height:1.5">Sign in to save plans to your account and open them on any device.</div><div class="row" style="margin-top:10px"><button type="button" class="go" id="planSignIn">Sign in</button></div>';}
   else{
-    var full=PLAN.list&&PLAN.list.length>=PLAN_MAX;
+    var full=PLAN.list&&PLAN.list.length>=planMax();
     var nm=PLAN.cur?PLAN.cur.name:'';
     h+='<div class="row"><input class="pn" id="planName" maxlength="60" placeholder="Plan name, e.g. John’s 65 play" value="'+esc(nm)+'"><button type="button" class="go" id="planSave">Save</button></div>';
     h+='<div class="msg" id="planMsg">'+esc(PLAN.msg)+'</div>';
-    h+='<h4>Saved plans'+(PLAN.list?' · '+PLAN.list.length+' of '+PLAN_MAX:'')+'</h4><div class="planList">';
+    h+='<h4>Saved plans'+(PLAN.list?' · '+PLAN.list.length+' of '+planMax():'')+'</h4><div class="planList">';
     if(PLAN.list===null)h+='<div class="msg">Loading…</div>';
     else if(!PLAN.list.length)h+='<div class="msg">No saved plans yet.</div>';
     else PLAN.list.forEach(function(p){
@@ -1788,7 +1787,7 @@ function planDraw(){
         '<div class="a">'+(PLAN.del===p.id?'<span style="font-size:11.5px">Delete this plan?</span><button type="button" data-delyes="'+p.id+'">Yes, delete</button><button type="button" data-delno="1">Keep</button>'
           :'<button type="button" data-open="'+p.id+'">Open</button><button type="button" data-edit="'+p.id+'">Rename</button><button type="button" class="x" data-del="'+p.id+'" title="Delete">×</button>')+'</div></div>';});
     h+='</div>';
-    if(full)h+='<div class="msg">'+PLAN_MAX+' plans saved, the most for now. Delete one to save another under a new name.</div>';
+    if(full)h+='<div class="msg">'+(proState().ok?PLAN_MAX+' plans saved, the most for now. Delete one to save another under a new name.':'2 plans saved, the most without Pro. Pro saves up to '+PLAN_MAX+'.')+'</div>';
   }
   h+='</div>';
   var keep=document.activeElement&&document.activeElement.id==='planName'?document.activeElement.value:null;
@@ -1796,11 +1795,11 @@ function planDraw(){
   if(keep!==null){var ni=document.getElementById('planName');ni.value=keep;ni.focus();}
   document.getElementById('planPill').onclick=function(e){e.stopPropagation();PLAN.open=!PLAN.open;PLAN.msg='';PLAN.edit=null;PLAN.del=null;
     if(PLAN.open&&window.YS_AUTH&&YS_AUTH.user&&PLAN.list===null)planLoadList();planDraw();};
-  var si=document.getElementById('planSignIn');if(si)si.onclick=function(){if(window.YS_AUTH)YS_AUTH.signIn();};
+  var si=document.getElementById('planSignIn');if(si)si.onclick=function(){if(window.YS_AUTH){PRO_WANT=true;YS_AUTH.signIn();}};
   var sv=document.getElementById('planSave'),nmI=document.getElementById('planName');
   if(sv){
     function upd(){var v=nmI.value.trim(),hit=(PLAN.list||[]).filter(function(p){return p.name.toLowerCase()===v.toLowerCase();})[0];
-      sv.textContent=hit?'Replace':'Save';sv.disabled=!v||(!hit&&PLAN.list&&PLAN.list.length>=PLAN_MAX);return hit;}
+      sv.textContent=hit?'Replace':'Save';sv.disabled=!v||(!hit&&PLAN.list&&PLAN.list.length>=planMax());return hit;}
     upd();nmI.oninput=upd;
     nmI.onkeydown=function(e){if(e.key==='Enter'&&!sv.disabled)sv.click();};
     sv.onclick=function(){var hit=upd();planSave(nmI.value,hit&&hit.id);};
