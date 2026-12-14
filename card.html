@@ -136,6 +136,14 @@ table tbody tr:hover>td,table tbody tr:hover>th{box-shadow:inset 0 0 0 999px rgb
 </style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sigma Yield Card</title>
+<meta property="og:site_name" content="Yield Sigma™">
+<meta property="og:title" content="Yield Sigma™ valuation card">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://tools.yieldsigma.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://tools.yieldsigma.com/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -3263,8 +3271,15 @@ function wire(){
 
 /* ===== Share (Dec 2026) ===== the link is always the clean card address, even when the card is viewed inside yieldsigma.com */
 function ysShareData(){
-  var t=String((YS_AB_REC&&YS_AB_REC.ticker)||'').trim().toUpperCase();
-  return {t:t,url:'https://tools.yieldsigma.com/card.html?ticker='+encodeURIComponent(t),text:t+' card by Yield Sigma:',title:t+' card by Yield Sigma'};
+  /* post text (Gabe, Dec 14): "$KO at −2.49σ: dividend yield 2.25% vs its 3.00% 10-year average, abnormally low. Dividend King." then "KO card by Yield Sigma:" and the link */
+  var r=YS_AB_REC||{},a=YS_AB_A||{},t=String(r.ticker||'').trim().toUpperCase(),lead='';
+  var ok=function(v){return v!==null&&v!==undefined&&isFinite(v);};
+  if(ok(a.sigma)&&ok(r.yield)&&ok(r.avg10y)){
+    var sg=(a.sigma<0?'\u2212':'+')+Math.abs(a.sigma).toFixed(2)+'\u03c3';
+    var st=divStreakBadge(r.divGrowthYears);
+    lead='$'+t+' at '+sg+': dividend yield '+r.yield.toFixed(2)+'% vs its '+r.avg10y.toFixed(2)+'% 10-year average, '+zoneWord(Math.abs(a.sigma),a.rich)+'.'+(st&&st.tier?' '+st.tier+'.':'')+'\n';
+  }
+  return {t:t,url:'https://tools.yieldsigma.com/card.html?ticker='+encodeURIComponent(t),text:lead+t+' card by Yield Sigma:',title:t+' card by Yield Sigma'};
 }
 function ysShareClose(){document.querySelectorAll('.cShareMenu.on').forEach(function(m){m.classList.remove('on');var b=m.parentNode.querySelector('[data-cshare]');if(b)b.setAttribute('aria-expanded','false');});}
 function ysShareDo(how,btn){
