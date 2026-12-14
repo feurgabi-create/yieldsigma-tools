@@ -3290,7 +3290,7 @@ document.addEventListener('click',function(e){
   var it=e.target.closest&&e.target.closest('[data-csh]');
   if(it){e.preventDefault();ysShareDo(it.getAttribute('data-csh'),it);return;}
   var b=e.target.closest&&e.target.closest('[data-cshare]');
-  if(b){e.preventDefault();var m=b.parentNode.querySelector('.cShareMenu'),on=!m.classList.contains('on');ysShareClose();if(on){m.classList.add('on');b.setAttribute('aria-expanded','true');}return;}
+  if(b){e.preventDefault();var m=b.parentNode.querySelector('.cShareMenu'),on=!m.classList.contains('on');ysShareClose();if(on){m.style.left='0';m.style.right='auto';m.classList.add('on');b.setAttribute('aria-expanded','true');var r=m.getBoundingClientRect();if(r.right>document.documentElement.clientWidth-8){m.style.left='auto';m.style.right='0';}}return;}
   if(!(e.target.closest&&e.target.closest('.cShareMenu')))ysShareClose();
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape')ysShareClose();});
