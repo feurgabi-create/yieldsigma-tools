@@ -7,6 +7,7 @@
 <script>/* published card: hide the editor side from the first moment, and start the data downloads right away */document.documentElement.classList.add("pm");window.YS_PRE={};["stocks","reits"].forEach(function(k){var u="https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/"+k+".csv";try{YS_PRE[u]=fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();});YS_PRE[u].catch(function(){});}catch(e){}});</script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/dvp.js?v=8"></script>
+<script src="https://tools.yieldsigma.com/seo-title.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/pe-check.js?v=4"></script>
 <style>#ysWaitBox{max-width:760px;margin:40px auto;padding:90px 20px;text-align:center;font:600 14px "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;letter-spacing:.03em;color:var(--muted,#5e6f63);background:var(--paper,#fff);border:1px solid var(--rule,#d2dbd1);border-radius:12px}html.ysWait #card{display:none}
 /* ===== Card corner (Nov 2026): SORT BY box, ticker + star, price lined up under the ticker ===== */
@@ -2390,6 +2391,7 @@ function renderCurrentBase(){
   var rec=priceOverride!==null?applyPriceOverride(parsed.rec,priceOverride):parsed.rec;
   var a=analyze(rec);
   YS_AB_REC=rec;YS_AB_A=a;abClose();
+  try{if(window.YS_TITLE&&!(window.YS_FUNDS&&YS_FUNDS.isFund(rec.ticker)))YS_TITLE.card(rec.ticker,a.name,a.sigma,rec.divGrowthYears);}catch(e){}
   a.maxAbs=Math.max(Math.abs(rec.sigma||0),Math.abs(a.sigmaComputed||0));
   /* sections land closed; keep whatever the reader opened when the same stock re-renders (price edit, live refresh) */
   var openSet=null;
