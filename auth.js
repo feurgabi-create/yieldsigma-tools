@@ -27,6 +27,7 @@
       b.textContent='YS-CHECK · '+Math.round((Date.now()-DBG.t0)/1000)+'s\nsaved here: '+f(DBG.w)+'\nchanged by another window/account: '+f(DBG.s)+'\naccount updates in: '+DBG.snap+' · out: '+DBG.push+'\npage redraws: '+DBG.mut;};
     setInterval(dbgBox,1000);
   }}catch(e){}
+  var prof=function(d){var t=d.proTrial;return {newsletter:!!d.newsletter,proTrial:t&&t.toMillis?t.toMillis():(typeof t==='number'?t:null)};};
   var FLAG='ysAuthed',MERGED='ysAuthMerged',fns=[],A={user:null,profile:{},on:function(f){fns.push(f);}};
   window.YS_AUTH=A;
   var q;try{q=new URLSearchParams(location.search);}catch(e){q=null;}
@@ -85,14 +86,14 @@
       var merged=ls(MERGED)===u.uid;
       SYNC.forEach(function(k){var loc=ls(k),cl=data[k]==null?null:data[k],m=merged?(cl!=null?cl:loc):merge(k,loc,cl);if(m==null)return;setLocal(k,m);if(m!==cl)up['data.'+k]=m;});
       ls(MERGED,u.uid);
-      A.profile={newsletter:!!d.newsletter};
+      A.profile=prof(d);
       var base={email:A.user.email,name:A.user.name,lastSeen:fb.firestore.FieldValue.serverTimestamp()};
       if(first){base.created=fb.firestore.FieldValue.serverTimestamp();base.newsletter=false;var o={};Object.keys(up).forEach(function(p){o[p.slice(5)]=up[p];});base.data=o;return ref.set(base);}
       Object.keys(up).forEach(function(p){base[p]=up[p];});return ref.update(base);
     }).then(function(){
       if(unsub)unsub();
-      unsub=ref.onSnapshot(function(s){if(DBG)DBG.snap++;if(!s.exists)return;var d=s.data(),data=d.data||{};A.profile={newsletter:!!d.newsletter};
-        if(!s.metadata.hasPendingWrites)SYNC.forEach(function(k){if(data[k]!=null&&!dirty[k])setLocal(k,data[k]);});draw();});
+      unsub=ref.onSnapshot(function(s){if(DBG)DBG.snap++;if(!s.exists)return;var d=s.data(),data=d.data||{};var was=A.profile.proTrial;A.profile=prof(d);
+        if(!s.metadata.hasPendingWrites)SYNC.forEach(function(k){if(data[k]!=null&&!dirty[k])setLocal(k,data[k]);});if(was!==A.profile.proTrial)emit();else draw();});
     }).catch(function(e){console.warn('[YS_AUTH] sync',e&&e.code||e);});
     emit();
   }
@@ -135,6 +136,11 @@
   }
   A.ready=function(){return load().then(function(){return {fb:fb,db:db};});};
   A.signOut=function(){if(fb)fb.auth().signOut();menu(false);};
+  /* Pro preview (Dec 2026): the first time a signed-in member starts it, the 7-day clock starts (users/{uid}.proTrial, server time) */
+  A.startTrial=function(newsletter){if(!A.user||!db)return Promise.reject('signed-out');
+    var up={proTrial:fb.firestore.FieldValue.serverTimestamp(),email:A.user.email};if(newsletter!==undefined){up.newsletter=!!newsletter;up.newsletterAt=fb.firestore.FieldValue.serverTimestamp();A.profile.newsletter=!!newsletter;}
+    if(A.profile.proTrial)delete up.proTrial;
+    return userDoc().update(up);};
   A.setNewsletter=function(on){if(!A.user||!db)return;A.profile.newsletter=!!on;
     userDoc().update({newsletter:!!on,newsletterAt:fb.firestore.FieldValue.serverTimestamp(),email:A.user.email}).catch(function(e){console.warn('[YS_AUTH] newsletter',e&&e.code||e);});};
 
