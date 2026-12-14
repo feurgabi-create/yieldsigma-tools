@@ -5,7 +5,7 @@
 <!-- Google Analytics (same property as yieldsigma.com); only on a page opened on its own, not inside the Sites embeds, the workspace tiles or the card's overlays, so nothing is counted twice -->
 <script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
-<script src="https://tools.yieldsigma.com/auth.js?v=10"></script>
+<script src="https://tools.yieldsigma.com/auth.js?v=11"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/dvp.js?v=8"></script>
@@ -130,6 +130,8 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .proPanel .pnl{display:flex;gap:8px;align-items:center;font-size:12px;margin:0 0 12px;cursor:pointer}
 .proPanel .go{display:block;width:100%;height:36px;border-radius:18px;border:1px solid var(--jade);background:var(--jade);color:#fff;font:600 12px/1 var(--mono);cursor:pointer}
 .proPanel .lnkb{display:block;margin:8px auto 0;border:0;background:none;color:var(--jade);font:600 11.5px var(--mono);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.proPanel .pq{display:grid;gap:6px;margin:0 0 12px;font-size:12.5px}.proPanel .pq label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.proPanel .go[disabled]{opacity:.45;cursor:default}
 .proPanel .pf{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
 .chk input:disabled{opacity:.45;cursor:not-allowed}
 .proDrop{position:relative;margin:2px 0 10px;border:1px solid color-mix(in srgb,var(--jade) 35%,var(--rule));border-radius:10px;background:color-mix(in srgb,var(--jade) 5%,transparent);padding:10px 12px 8px;font-size:12px;line-height:1.5}
@@ -730,6 +732,7 @@ function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v
 var PK={},PRO=false;
 /* Pro access (Dec 2026): Gabe's admin account, a member code (access.js), or a 7-day preview started after signing in.
    The preview's clock is the server time saved on the account (users/{uid}.proTrial). */
+var PRO_QS=[{q:'What do you use Pro for most?',o:['Outcomes','Compare','Target yield','The research behind the numbers']},{q:'What would Pro be worth to you a month?',o:['$5','$9','$15','More']}],PRO_ANS='',PRO_NOTIFY=true;
 var PRO_ADMIN='QULEPj9TBqTugCa6OtZC5GSUyqA2',PRO_DAYS=30,PROPANEL=false,PRO_WANT=false,PRO_NL=true,PRO_JUST=0,PRO_AUTO=false;
 function proState(){var A=window.YS_AUTH,u=A&&A.user;
   if(window.YS_ACCESS&&YS_ACCESS.ok())return {ok:true,why:'member'};
@@ -747,13 +750,20 @@ function proStart(){var A=window.YS_AUTH;if(!A||!A.user)return;
 function proPanelHtml(){var st=proState(),h='<div class="planPanel proPanel'+(PROPANEL?' on':'')+'" id="proPanel">';
   if(st.why==='out')h+='<div class="pt">Use all the presets and projections with Pro</div><div class="ps">30 days free. No card needed.</div>'+
     '<label class="pnl"><input type="checkbox" id="proNl"'+(PRO_NL?' checked':'')+'> Email me new Yield Sigma posts</label><button type="button" class="go" id="proSignIn">Sign in</button>';
-  else if(st.why==='expired'){var d=new Date(st.end);h+='<div class="pt">Your Pro preview has ended</div><div class="ps">It ran 30 days, until '+d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+'. Pro membership opens soon'+((window.YS_AUTH&&YS_AUTH.profile&&YS_AUTH.profile.newsletter)?'; we’ll email you when it does.':'.')+'</div>';}
+  else if(st.why==='expired'){var ext=(window.YS_AUTH&&YS_AUTH.profile&&YS_AUTH.profile.proExt)||0,Q=PRO_QS[ext%2];
+    h+='<div class="pt">Keep Pro for 30 more days</div><div class="ps">One question first: <i>'+Q.q+'</i></div><div class="pq">'+Q.o.map(function(o,i){return '<label><input type="radio" name="proQ" value="'+esc(o)+'"'+(PRO_ANS===o?' checked':'')+'> '+o+'</label>';}).join('')+'</div>'+
+      '<label class="pnl"><input type="checkbox" id="proNotify"'+(PRO_NOTIFY?' checked':'')+'> Notify me when Pro membership opens</label><button type="button" class="go" id="proExtend"'+(PRO_ANS?'':' disabled')+'>Extend my preview</button>';}
   return h+'</div>';}
 document.addEventListener('click',function(e){var t=e.target;
   if(t.closest&&t.closest('.proBait,.proHov')){e.preventDefault();e.stopPropagation();var st=proState();if(st.ok){proSet(true);return;}if(st.why==='new'||st.why==='wait'){proStart();return;}PROPANEL=true;planDraw();window.scrollTo({top:0,behavior:'smooth'});return;}
   if(t.id==='proSignIn'){e.stopPropagation();PRO_WANT=true;PROPANEL=false;planDraw();YS_AUTH.signIn();return;}
   if(t.id==='proStartBtn'){e.stopPropagation();proStart();return;}
   if(t.id==='proNl'){PRO_NL=t.checked;return;}
+  if(t.name==='proQ'){PRO_ANS=t.value;var xb=document.getElementById('proExtend');if(xb)xb.disabled=false;return;}
+  if(t.id==='proNotify'){PRO_NOTIFY=t.checked;return;}
+  if(t.id==='proExtend'){e.stopPropagation();if(!PRO_ANS)return;var A=window.YS_AUTH,ext=(A.profile&&A.profile.proExt)||0;
+    A.extendTrial(PRO_QS[ext%2].q,PRO_ANS,PRO_NOTIFY).then(function(){},function(err){console.warn('[pro] extend',err);});
+    A.profile.proTrial=null;PRO_JUST=Date.now();PRO_ANS='';PROPANEL=false;proSet(true);return;}
   if(PROPANEL&&!(t.closest&&t.closest('#proPanel'))&&t.id!=='proPill'){PROPANEL=false;planDraw();}
 },true);
 if(window.YS_AUTH)YS_AUTH.on(function(u){if(u&&PRO_WANT)proStart();var st=proState();

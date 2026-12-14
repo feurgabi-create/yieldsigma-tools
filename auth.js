@@ -27,7 +27,7 @@
       b.textContent='YS-CHECK · '+Math.round((Date.now()-DBG.t0)/1000)+'s\nsaved here: '+f(DBG.w)+'\nchanged by another window/account: '+f(DBG.s)+'\naccount updates in: '+DBG.snap+' · out: '+DBG.push+'\npage redraws: '+DBG.mut;};
     setInterval(dbgBox,1000);
   }}catch(e){}
-  var prof=function(d){var t=d.proTrial;return {newsletter:!!d.newsletter,proTrial:t&&t.toMillis?t.toMillis():(typeof t==='number'?t:null)};};
+  var prof=function(d){var t=d.proTrial;return {newsletter:!!d.newsletter,proTrial:t&&t.toMillis?t.toMillis():(typeof t==='number'?t:null),proExt:d.proExt||0,proNotify:!!d.proNotify};};
   var FLAG='ysAuthed',MERGED='ysAuthMerged',fns=[],A={user:null,profile:{},on:function(f){fns.push(f);}};
   window.YS_AUTH=A;
   var q;try{q=new URLSearchParams(location.search);}catch(e){q=null;}
@@ -140,6 +140,11 @@
   A.startTrial=function(newsletter){if(!A.user||!db)return Promise.reject('signed-out');
     var up={proTrial:fb.firestore.FieldValue.serverTimestamp(),email:A.user.email};if(newsletter!==undefined){up.newsletter=!!newsletter;up.newsletterAt=fb.firestore.FieldValue.serverTimestamp();A.profile.newsletter=!!newsletter;}
     if(A.profile.proTrial)delete up.proTrial;
+    return userDoc().update(up);};
+  /* Pro preview extension (Dec 2026): the member answers one question and the 30 days start again (users/{uid}: proTrial reset, proExt +1, the answer kept in proAnswers) */
+  A.extendTrial=function(q,a,notify){if(!A.user||!db)return Promise.reject('signed-out');var FV=fb.firestore.FieldValue;
+    var up={proTrial:FV.serverTimestamp(),proExt:FV.increment(1),proAnswers:FV.arrayUnion({q:String(q),a:String(a),at:Date.now()}),email:A.user.email};
+    if(notify!==undefined)up.proNotify=!!notify;A.profile.proExt=(A.profile.proExt||0)+1;
     return userDoc().update(up);};
   A.setNewsletter=function(on){if(!A.user||!db)return;A.profile.newsletter=!!on;
     userDoc().update({newsletter:!!on,newsletterAt:fb.firestore.FieldValue.serverTimestamp(),email:A.user.email}).catch(function(e){console.warn('[YS_AUTH] newsletter',e&&e.code||e);});};
