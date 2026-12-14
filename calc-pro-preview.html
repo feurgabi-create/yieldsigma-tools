@@ -114,22 +114,15 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .outcLab{display:flex;align-items:center;gap:7px;font:italic 400 10.5px/1.3 var(--mono)}
 .outcLab .dotLink{color:#A3B0A7}
 .outcLab .labsPill{margin-left:0}
-/* PRO preview: the research behind the presets */
-.proRow{margin:10px 0 2px;display:flex;align-items:center;gap:8px;font-size:12px}
+/* PRO preview: research drops under each field */
 .proTag{font:700 9px/1 var(--mono);letter-spacing:.08em;color:#fff;background:var(--jade);border-radius:999px;padding:3px 7px}
-.proCard{margin:8px 0 6px;border:1px solid color-mix(in srgb,var(--jade) 35%,var(--rule));border-radius:12px;background:color-mix(in srgb,var(--jade) 5%,transparent);padding:12px 14px;font-size:12.5px;line-height:1.5}
-.proCard .ph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
-.proCard .ph b{font-size:13.5px}
-.proCard .it{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:start;border-top:1px solid var(--rule);padding:8px 0}
-.proCard .bg{font:600 17px/1.15 var(--serif,Georgia),serif;font-variant-numeric:tabular-nums;color:var(--ink)}
-.proCard .bg small{display:block;font:500 10px/1.3 var(--mono);color:var(--muted);margin-top:2px}
-.proCard .it:first-of-type{border-top:0}
-.proCard .k{font:700 10px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--jade);display:flex;justify-content:space-between;gap:8px}
-.proCard .k a{font-weight:600;text-transform:none;letter-spacing:0;color:var(--jade);text-decoration:none;white-space:nowrap}
-.proCard .k a:hover{text-decoration:underline}
-.proCard .v{margin-top:2px;color:var(--muted);font-size:11.5px;line-height:1.45}
-.proCard .v b{font-variant-numeric:tabular-nums}
-.proCard .ft{margin-top:6px;color:var(--muted);font-size:11px}
+.proLk{cursor:pointer}
+.proDrop{position:relative;margin:2px 0 10px;border:1px solid color-mix(in srgb,var(--jade) 35%,var(--rule));border-radius:10px;background:color-mix(in srgb,var(--jade) 5%,transparent);padding:10px 12px 8px;font-size:12px;line-height:1.5}
+.proDrop .proTag{position:absolute;top:8px;right:10px}
+.proDrop p{margin:0 0 6px;padding-right:34px}
+.proDrop a{color:var(--jade);font-weight:600;text-decoration:none;white-space:nowrap}
+.proDrop a:hover{text-decoration:underline}
+.proDrop .pm{font:600 12px/1.5 var(--mono);background:var(--paper,#fff);border:1px solid var(--rule);border-radius:7px;padding:6px 9px;margin:4px 0 7px;font-variant-numeric:tabular-nums}
 .scnSeg button+button{border-left:1px solid var(--rule)}
 .scnSeg button:hover{color:var(--ink)}
 .scnSeg button.off{opacity:.3;cursor:not-allowed}
@@ -717,34 +710,44 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
   if(v==='mid')delete r.scn;else r.scn=v;var o=scnCalc(r,v);if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}render();});
 /* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
 function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;},function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return (window.YS_FUNDS&&YS_FUNDS.isFund(U[i].ticker))?null:(U[i].kind==='reits'?'reits':'stocks');return null;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.base){var nl=lrMid(r.kind);if(isFinite(nl)&&nl!==r.base.lr){if(!r.scn&&r.lr===r.base.lr)r.lr=nl;r.base.lr=nl;}}if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
-/* ===== PRO preview (mock, Dec 14 2026): the research behind the presets, one stock (A) ===== */
-var PROOPEN=false;
-function proCard(){
-  var r=S.A;if(S.mode!=='div'||!r||!r.ticker||!r.base||!window.YS_DVP)return '';
-  var t=r.ticker,kind=r.kind==='reits'?'reits':'stocks',KL=kind==='reits'?'REITs':'stocks',hash=kind==='reits'?'-reits':'';
-  var u=null;for(var i=0;i<U.length;i++)if(U[i].ticker===t){u=U[i];break;}
-  var lk=function(href,txt){return '<a href="'+href+'" target="_blank" rel="noopener">'+(txt||'Source')+' ↗</a>';};
+/* ===== PRO preview (mock, Dec 14 2026): each field's label drops its own research box (stock A) ===== */
+var PK={};
+function proOK(){return S.mode==='div'&&!!(S.A&&S.A.ticker&&S.A.base&&window.YS_DVP);}
+function pl(text,k){return proOK()?'<span class="dotLink proLk" data-pk="'+k+'" aria-expanded="'+(PK[k]?'true':'false')+'">'+text+'</span>':text;}
+function proDrop(k){if(!proOK()||!PK[k])return '';var c=proBody(k);return c?'<div class="proDrop"><span class="proTag">PRO</span>'+c+'</div>':'';}
+function proBody(k){
+  var r=S.A,t=esc(r.ticker),kind=r.kind==='reits'?'reits':'stocks',KL=kind==='reits'?'REITs':'stocks',hash=kind==='reits'?'-reits':'';
+  var u=null;for(var i=0;i<U.length;i++)if(U[i].ticker===r.ticker){u=U[i];break;}
+  var lk=function(href,txt){return ' <a href="'+href+'" target="_blank" rel="noopener">'+txt+' ↗</a>';};
   var f2=function(v){return isFinite(v)?trimNum(Math.round(v*100)/100):'–';},f1=function(v){return isFinite(v)?(Math.round(v*10)/10).toFixed(1):'–';};
-  var sg=function(v){return (v<0?'−':'+')+Math.abs(v).toFixed(1);};
-  var b=r.base,dg=b.dgr,L=YS_DVP.lr?YS_DVP.lr(kind):null,ST=YS_DVP.live?YS_DVP.live(kind):null,ci=YS_DVP.catOf(dg),C=ST?ST.cats[ci]:null,gap=YS_DVP.gapFor(dg,kind);
-  var R=YS_DVP.range(t,dg,kind),D=YS_DVP.divRange(t,dg,kind),SH={T:'Textbook',D:'Defined',L:'Loose / Not normalizing'},BACK={T:71,D:57,L:39};
-  var macro='https://tools.yieldsigma.com/card-macro.html';
-  if(!PROOPEN)return '';
-  var row=function(k,big,det,href,src){return '<div class="it"><div class="bg">'+big+'</div><div class="dt"><div class="k">'+k+' '+lk(href,src)+'</div><div class="v">'+det+'</div></div></div>';};
-  var h='<div class="proCard"><div class="ph"><b>'+esc(t)+' · the research behind these numbers</b><span class="proTag">PRO</span></div>';
-  h+=row('Dividend growth',f2(dg)+'%',esc(t)+', past '+(r.dgrYrs||10)+' yrs'+(L?' · '+KL+' median raise '+f1(L.mid)+'% ('+L.from+'–'+L.to+')':''),macro+'#divgrowth'+hash,'Macro');
-  h+=row('Stock price growth',f2(pgFrom(dg,kind))+'%',f2(dg)+'% '+(gap<0?'−':'+')+' '+f1(Math.abs(gap))+' gap for '+YS_DVP.CATS[ci].lab+' raisers'+(C?' · '+C.n.toLocaleString()+' ten-year stretches, '+C.names+' '+KL:''),macro+'#dvp'+hash,'Labs study');
-  if(u){var shp=R?R.shape:null;
-    h+=row('Target yield',f2(b.ty)+'%<small>in '+b.ry+' yrs</small>','10-yr average vs '+f2(r.yield)+'% today'+(isFinite(u.sigma)?' ('+sg(u.sigma)+'σ)':'')+(isFinite(u.vol)?' · Volatility '+Math.round(u.vol)+'%':'')+(shp?' · '+SH[shp]+': back to average within 48 months '+BACK[shp]+'% of the time':''),'https://tools.yieldsigma.com/yield-sigma-history.html?t='+encodeURIComponent(t),'History');}
-  var lo=scnRaw(r,'lo'),hi=scnRaw(r,'hi'),inc=scnInconclusive(r);
-  h+=row('Outcomes',inc?'Mid<small>only</small>':'▼ '+f2(lo.dgr)+'%<br>▲ '+f2(hi.dgr)+'%<small>div growth</small>',inc?'Data too extreme for a Lowest and Highest':'Own slowest / fastest 10-yr rates · price growth '+f2(lo.pg)+'–'+f2(hi.pg)+'%, middle half of '+(R&&R.fromCell?YS_DVP.CATS[ci].lab+' × '+SH[R.shape]+' peers':YS_DVP.CATS[ci].lab+' raisers')+(R&&R.guard?', inside its own best and worst':''),'https://www.yieldsigma.com/methodology/outcomes','Methodology');
-  if(L)h+=row('Long-run band',f1(L.lo)+'–'+f1(L.hi)+'%','25th / 75th percentile of the '+KL+' list’s yearly median raise',macro+'#divgrowth'+hash,'Macro');
-  h+='<div class="ft">Worked out live from the list’s own history · Stardust Capital Labs</div></div>';
-  return h;
+  var sg=function(v){return (v<0?'−':'+')+Math.abs(v).toFixed(2);};
+  var macro='https://tools.yieldsigma.com/card-macro.html',L=YS_DVP.lr?YS_DVP.lr(kind):null;
+  var math=function(x){return '<div class="pm">'+x+'</div>';};
+  if(k==='fade'){if(!L)return '';
+    return '<p>The long-run rate is <b>'+f1(L.mid)+'%</b>: the median of every yearly dividend raise on the '+KL+' list, '+L.from+' to '+L.to+' (cuts below −0.5% and jumps of 50%+ left out). Fast growers tend to slow toward it, slow growers to pick up.</p>'+
+      math(f2(r.dgr)+'% → '+f1(L.mid)+'% over '+(r.fy||10)+' years, then holds')+
+      '<p>The Outcomes band is <b>'+f1(L.lo)+'% to '+f1(L.hi)+'%</b>: the 25th and 75th percentile of the yearly medians.'+lk(macro+'#divgrowth'+hash,'Macro card')+'</p>';}
+  if(k==='pg'){var ST=YS_DVP.live?YS_DVP.live(kind):null,ci=YS_DVP.catOf(r.dgr),C=ST?ST.cats[ci]:null,gap=YS_DVP.gapFor(r.dgr,kind);
+    return '<p>Price growth starts from the stock’s own dividend growth plus the gap measured for its group: '+KL+' raising <b>'+YS_DVP.CATS[ci].lab+'</b> a year.</p>'+
+      math(f2(r.dgr)+'% dividend growth '+(gap<0?'−':'+')+' '+f1(Math.abs(gap))+' gap = <b>'+f2(r.dgr+gap)+'%</b>')+
+      (C?'<p>Across <b>'+C.n.toLocaleString()+'</b> ten-year stretches of <b>'+C.names+'</b> '+KL+' in this group, the stock price grew a median <b>'+f1(C.medPx)+'%</b> a year against <b>'+f1(C.medDiv)+'%</b> dividend growth.'+lk(macro+'#dvp'+hash,'Labs study')+'</p>':'');}
+  if(k==='revert'){var R=YS_DVP.range(r.ticker,r.dgr,kind),sh=R?R.shape:null,SH={T:'Textbook',D:'Defined',L:'Loose or Not normalizing'},BACK={T:71,D:57,L:39};if(!sh)return '';
+    return '<p>'+t+'’s bell curve shape is <b>'+SH[sh]+'</b>. Across the list, yields with this shape got back to their 10-year average within 48 months <b>'+BACK[sh]+'%</b> of the time (Textbook 71% · Defined 57% · Loose 39%).'+lk('https://tools.yieldsigma.com/yield-sigma-history.html?t='+encodeURIComponent(r.ticker),'History')+'</p>';}
+  if(k==='ty'){if(!u)return '';var s0=u.sigma,sd=(isFinite(s0)&&s0!==0&&isFinite(r.yield)&&isFinite(u.avg10y))?(r.yield-u.avg10y)/s0:null;
+    return '<p>Target yield = '+t+'’s <b>10-year average yield</b>, where a σ reading of 0 sits.</p>'+
+      (sd?math('σ = ('+f2(r.yield)+'% today − '+f2(u.avg10y)+'% average) ÷ '+f2(Math.abs(sd))+' standard deviation = <b>'+sg(s0)+'σ</b>'):'')+
+      '<p>Reaching the target means the yield '+(r.yield>r.ty?'falls':'rises')+' to '+f2(r.ty)+'%, so the stock price, conversely, '+(r.yield>r.ty?'rises':'falls')+' against the dividend.'+lk('https://tools.yieldsigma.com/card.html?ticker='+encodeURIComponent(r.ticker),'Card')+'</p>';}
+  if(k==='ry'){if(!u||!isFinite(u.vol))return '';var v=u.vol;
+    return '<p>The years come from '+t+'’s <b>Yield Sigma Volatility</b>, <b>'+Math.round(v)+'%</b>: how wide its yield usually swings around the average.</p>'+
+      math('Under 21% → 2 yrs · 21–40% → 4 yrs · 40%+ → 6 yrs: '+Math.round(v)+'% → <b>'+(v<21?2:v<40?4:6)+' yrs</b>')+
+      '<p>Low volatility names tend to get back sooner.'+lk('https://tools.yieldsigma.com/card.html?ticker='+encodeURIComponent(r.ticker),'Card')+'</p>';}
+  if(k==='tgt'){var x=tgtPx('A');if(!x)return '';var pg=isFinite(r.pg)?r.pg:0;
+    return '<p>The stock price grows at the price growth rate for '+x.ry+' years; then the yield moving from '+f2(r.yield)+'% to '+f2(r.ty)+'% reprices it.</p>'+
+      math('$'+x.price.toFixed(2)+' × (1 + '+f2(pg)+'%)<sup>'+x.ry+'</sup> × ('+f2(r.yield)+'% ÷ '+f2(r.ty)+'%) = <b>$'+x.end.toFixed(2)+'</b>')+
+      '<p>At a '+f2(r.ty)+'% yield today, the stock price would be <b>$'+x.now.toFixed(2)+'</b>.</p>';}
+  return '';
 }
-function proRow(){if(S.mode!=='div'||!S.A.ticker||!S.A.base)return '';
-  return '<div class="proRow"><a href="#" class="dotLink proLk" aria-expanded="'+(PROOPEN?'true':'false')+'">the research behind these numbers</a><span class="proTag">PRO</span></div>'+proCard();}
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.proLk');if(!b)return;e.preventDefault();e.stopPropagation();PROOPEN=!PROOPEN;render();},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.proLk');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.getAttribute('data-pk');PK[k]=!PK[k];render();},true);
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
@@ -994,7 +997,7 @@ function tgtCell(side){var t=tgtPx(side);
   return '<div class="unit post"><div class="tgtFld" title="'+esc(tip)+'">$'+t.end.toFixed(2)+'</div><span>yr '+t.ry+'</span></div>';}
 function tgtRow(){if(!(hasPrice('A')||(S.compare&&hasPrice('B'))))return '';
   var tA=S.compare?null:tgtPx('A'),chA=tA?(tA.end/tA.price-1)*100:null;
-  var lab='<label>Price at target<small class="wm">when yield hits target'+(chA!==null?' · '+(chA>=0?'+':'−')+Math.abs(chA).toFixed(0)+'%':'')+'</small></label>';
+  var lab='<label>'+pl('Price at target','tgt')+'<small class="wm">when yield hits target'+(chA!==null?' · '+(chA>=0?'+':'−')+Math.abs(chA).toFixed(0)+'%':'')+'</small></label>';
   return S.compare?'<div class="f two sub">'+lab+tgtCell('A')+tgtCell('B')+'</div>':'<div class="f sub">'+lab+tgtCell('A')+'</div>';}
 /* "set by div reversion" is kept per side (older saves had one switch for both) */
 function lockOf(side){var v=S[side].revLock;return typeof v==='boolean'?v:S.revLock!==false;}
@@ -1055,18 +1058,18 @@ function inputsHtml(){
     var live=S.A.ticker||(S.compare&&S.B.ticker);
     h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+scnRow()+rateField('Div growth','dgr','%/yr',0.5,live?'past '+((S.A.ticker?S.A.dgrYrs:S.B.dgrYrs)||10)+' yrs':'');
     /* div growth and its fade sit together; price growth and the target yield sit together below them */
-    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> <a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a> <button type="button" class="nInfo" aria-expanded="'+(NINFO?'true':'false')+'" title="How it works">ⓘ</button></label>';
+    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> '+(proOK()?pl('Normalize div growth','fade'):'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a>')+' <button type="button" class="nInfo" aria-expanded="'+(NINFO?'true':'false')+'" title="How it works">ⓘ</button></label>'+proDrop('fade');
     if(NINFO)h+='<div class="nNote">Dividend growth slides from the stock’s rate to the long-run rate over the years you set, then holds. Fast growers tend to slow down, slow growers to pick up. <a href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener">See the chart</a></div>';
     if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25,'list median')+rateField('Normalize over','fy','yrs',1);
     h+='<div class="zoneSep"></div>';
-    h+=rateField('Price growth','pg','%/yr',0.5,live?'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#dvp'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="Dividend growth vs stock price growth, from the list’s history">list history</a><button type="button" class="pgLabs" aria-expanded="'+(PGINFO?'true':'false')+'">Labs</button>':'');
+    h+=rateField(pl('Price growth','pg'),'pg','%/yr',0.5,live?'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#dvp'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="Dividend growth vs stock price growth, from the list’s history">list history</a><button type="button" class="pgLabs" aria-expanded="'+(PGINFO?'true':'false')+'">Labs</button>':'');
+    h+=proDrop('pg');
     if(live&&PGINFO)h+=pgNote();
-    h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
-    if(S.revert)h+=rateField('Yield','ty','%',0.1,live?'normal σ':'')+rateField('Target over','ry','yrs',1,live?'by volatility':'')+tgtRow();
+    h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> '+pl('Target yield','revert')+'</label>'+proDrop('revert');
+    if(S.revert)h+=rateField(pl('Yield','ty'),'ty','%',0.1,live?'normal σ':'')+proDrop('ty')+rateField(pl('Target over','ry'),'ry','yrs',1,live?'by volatility':'')+proDrop('ry')+tgtRow()+proDrop('tgt');
     h+='<div class="zoneSep"></div>';
     h+='<label class="chk"><input type="checkbox" data-side="A" data-key="reinvest"'+(S.A.reinvest?' checked':'')+'> Reinvest dividends'+(S.compare?' (A)':'')+'</label>';
     if(S.compare)h+='<label class="chk"><input type="checkbox" data-side="B" data-key="reinvest"'+(S.B.reinvest?' checked':'')+'> Reinvest dividends (B)</label>';
-    h+=proRow();
     h+=srcLine('A')+(S.compare?srcLine('B'):'');
     if(dataState==='error')h+='<div class="src">Live data is unavailable right now; the rates can still be typed in.</div>';
   }else{
