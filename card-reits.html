@@ -30,7 +30,7 @@
 </style>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
-<script src="https://tools.yieldsigma.com/access.js?v=2"></script>
+<script src="https://tools.yieldsigma.com/access.js?v=3"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
 <style>html.ws body{background:#fff!important}html[data-theme="dark"].ws body{background:#25292D!important}html.ws .stage{padding:0!important;background:transparent}html.ws .card{max-width:none!important;box-shadow:none!important;border-radius:0!important;padding:22px 26px 18px!important}html.ws:not(.tiles) .card{max-width:1100px!important;margin-left:auto!important;margin-right:auto!important}
 /* row highlight on hover, every table (works over shaded cells, light and dark) */
@@ -1716,7 +1716,7 @@ function buildCard(rec,a){
        '</details>';
   }
 
-  h+='<div class="subLine">More Stats<a class="subpill" href="https://gabe948456.substack.com/subscribe" target="_blank" rel="noopener">Subscribe</a></div>';
+  h+='<div class="subLine">More Stats<a class="subpill" href="https://yieldsigma.beehiiv.com/subscribe" target="_blank" rel="noopener">Subscribe</a></div>';
   h+='<footer class="foot"><span>Model output, not investment advice \u2014 dividend safety and payout ratio deserve their own check.</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a><span class="labsLegend"><span class="labsPill labsTag">Labs</span>Proprietary metric, developed by <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></span><span>Rendered '+esc(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}))+'<span class="pubFootLive"><span class="pubLive" id="pubLiveStamp" hidden></span><button type="button" class="linkbtn" id="pubRefresh" hidden>Refresh</button></span></span></footer>';
   return h;
 }
@@ -1998,7 +1998,7 @@ function renderCurrent(){
    Subscribe link. */
 var YS_BASE='https://tools.yieldsigma.com/';
 var YS_DIR='https://tools.yieldsigma.com/directory.html';
-var YS_SUBSTACK='https://gabe948456.substack.com/subscribe';
+var YS_SUBSTACK='https://yieldsigma.beehiiv.com/subscribe';
 var YS_FREE_BAND=40,YS_FREE_STEP=2;   /* keep in step with directory.html */
 var YS_PENDING=null;
 var YS_FULL={},YS_FULL_LIST=[],YS_VISIT=[],ysDeepDone=false,ysOvEl=null;
