@@ -1787,7 +1787,7 @@ function planDraw(){
         '<div class="a">'+(PLAN.del===p.id?'<span style="font-size:11.5px">Delete this plan?</span><button type="button" data-delyes="'+p.id+'">Yes, delete</button><button type="button" data-delno="1">Keep</button>'
           :'<button type="button" data-open="'+p.id+'">Open</button><button type="button" data-edit="'+p.id+'">Rename</button><button type="button" class="x" data-del="'+p.id+'" title="Delete">×</button>')+'</div></div>';});
     h+='</div>';
-    if(full)h+='<div class="msg">'+(proState().ok?PLAN_MAX+' plans saved, the most for now. Delete one to save another under a new name.':'2 plans saved, the most without Pro. Pro saves up to '+PLAN_MAX+'.')+'</div>';
+    if(full)h+='<div class="msg">'+(proState().ok?PLAN_MAX+' plans saved, the most for now. Delete one to save another under a new name.':'2 free plans saved. Save up to '+PLAN_MAX+' with Pro.')+'</div>';
   }
   h+='</div>';
   var keep=document.activeElement&&document.activeElement.id==='planName'?document.activeElement.value:null;
