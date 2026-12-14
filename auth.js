@@ -27,6 +27,7 @@
       b.textContent='YS-CHECK · '+Math.round((Date.now()-DBG.t0)/1000)+'s\nsaved here: '+f(DBG.w)+'\nchanged by another window/account: '+f(DBG.s)+'\naccount updates in: '+DBG.snap+' · out: '+DBG.push+'\npage redraws: '+DBG.mut;};
     setInterval(dbgBox,1000);
   }}catch(e){}
+  var ADMIN_UID='QULEPj9TBqTugCa6OtZC5GSUyqA2';
   var prof=function(d){var t=d.proTrial;return {newsletter:!!d.newsletter,proTrial:t&&t.toMillis?t.toMillis():(typeof t==='number'?t:null),proExt:d.proExt||0,proNotify:!!d.proNotify};};
   var FLAG='ysAuthed',MERGED='ysAuthMerged',fns=[],A={user:null,profile:{},on:function(f){fns.push(f);}};
   window.YS_AUTH=A;
@@ -146,6 +147,19 @@
     var up={proTrial:FV.serverTimestamp(),proExt:FV.increment(1),proAnswers:FV.arrayUnion({q:String(q),a:String(a),at:Date.now()}),email:A.user.email};
     if(notify!==undefined)up.proNotify=!!notify;A.profile.proExt=(A.profile.proExt||0)+1;
     return userDoc().update(up);};
+  /* admin only (Firestore rules let the admin read users): every account as a CSV, for the newsletter list and the Pro preview answers */
+  A.exportSignups=function(){if(!A.user||A.user.uid!==ADMIN_UID||!db)return;
+    var ms=function(t){return t&&t.toMillis?t.toMillis():(typeof t==='number'?t:null);},day=function(t){t=ms(t);return t?new Date(t).toISOString().slice(0,10):'';};
+    var q=function(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    return db.collection('users').get().then(function(snap){
+      var rows=[['email','name','created','last_seen','newsletter','pro_preview_start','pro_extensions','notify_when_pro_opens','answers']];
+      snap.forEach(function(d){var x=d.data()||{};
+        rows.push([x.email||'',x.name||'',day(x.created),day(x.lastSeen),x.newsletter?'yes':'no',day(x.proTrial),x.proExt||0,x.proNotify?'yes':'no',
+          (x.proAnswers||[]).map(function(a){return day(a.at)+' '+a.q+' '+a.a;}).join(' | ')]);});
+      var csv=rows.map(function(r){return r.map(q).join(',');}).join('\n'),a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='yield-sigma-signups-'+new Date().toISOString().slice(0,10)+'.csv';
+      document.body.appendChild(a);a.click();a.remove();
+    }).catch(function(e){console.warn('[YS_AUTH] export',e&&e.code||e);alert('The download didn’t go through ('+(e&&e.code||'error')+').');});};
   A.setNewsletter=function(on){if(!A.user||!db)return;A.profile.newsletter=!!on;
     userDoc().update({newsletter:!!on,newsletterAt:fb.firestore.FieldValue.serverTimestamp(),email:A.user.email}).catch(function(e){console.warn('[YS_AUTH] newsletter',e&&e.code||e);});};
 
@@ -183,7 +197,7 @@
     return '<button type="button" class="ysAuthBtn in" aria-haspopup="true" aria-expanded="false" title="'+esc(u.email)+'">'+esc(ini)+'</button>'+
       '<div class="ysAuthMenu" role="menu"><div class="who">'+esc(u.name||u.email)+'</div><div class="sub">'+esc(u.email)+' · watchlist, alerts and presets saved to your account</div>'+
       '<label><input type="checkbox" class="nl"'+(A.profile.newsletter?' checked':'')+'> Send me the Yield Sigma newsletter</label>'+
-      '<button type="button" class="out">Sign out</button></div>';
+      (u.uid===ADMIN_UID?'<button type="button" class="out exp">Download sign-ups (CSV)</button><br>':'')+'<button type="button" class="out">Sign out</button></div>';
   }
   function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function menu(on){document.querySelectorAll('.ysAuthMenu').forEach(function(m){m.classList.toggle('on',!!on&&m.parentNode===openEl);});
@@ -207,6 +221,7 @@
   document.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('.ysAuthBtn');
     if(b){e.preventDefault();e.stopPropagation();if(!A.user){chooser(true);return;}var box=b.parentNode,on=openEl!==box;openEl=on?box:null;menu(on);return;}
+    if(e.target.closest&&e.target.closest('.ysAuthMenu .exp')){A.exportSignups();return;}
     if(e.target.closest&&e.target.closest('.ysAuthMenu .out')){A.signOut();return;}
     if(e.target.closest&&e.target.closest('.ysAuthBox .g')){A.google();return;}
     if(e.target.closest&&e.target.closest('.ysAuthBox .send')){sendLink();return;}
