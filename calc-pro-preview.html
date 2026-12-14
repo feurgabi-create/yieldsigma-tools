@@ -120,12 +120,14 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .proCard{margin:8px 0 6px;border:1px solid color-mix(in srgb,var(--jade) 35%,var(--rule));border-radius:12px;background:color-mix(in srgb,var(--jade) 5%,transparent);padding:12px 14px;font-size:12.5px;line-height:1.5}
 .proCard .ph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 .proCard .ph b{font-size:13.5px}
-.proCard .it{border-top:1px solid var(--rule);padding:8px 0}
+.proCard .it{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:start;border-top:1px solid var(--rule);padding:8px 0}
+.proCard .bg{font:600 17px/1.15 var(--serif,Georgia),serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.proCard .bg small{display:block;font:500 10px/1.3 var(--mono);color:var(--muted);margin-top:2px}
 .proCard .it:first-of-type{border-top:0}
 .proCard .k{font:700 10px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--jade);display:flex;justify-content:space-between;gap:8px}
 .proCard .k a{font-weight:600;text-transform:none;letter-spacing:0;color:var(--jade);text-decoration:none;white-space:nowrap}
 .proCard .k a:hover{text-decoration:underline}
-.proCard .v{margin-top:3px}
+.proCard .v{margin-top:2px;color:var(--muted);font-size:11.5px;line-height:1.45}
 .proCard .v b{font-variant-numeric:tabular-nums}
 .proCard .ft{margin-top:6px;color:var(--muted);font-size:11px}
 .scnSeg button+button{border-left:1px solid var(--rule)}
@@ -728,16 +730,16 @@ function proCard(){
   var R=YS_DVP.range(t,dg,kind),D=YS_DVP.divRange(t,dg,kind),SH={T:'Textbook',D:'Defined',L:'Loose / Not normalizing'},BACK={T:71,D:57,L:39};
   var macro='https://tools.yieldsigma.com/card-macro.html';
   if(!PROOPEN)return '';
+  var row=function(k,big,det,href,src){return '<div class="it"><div class="bg">'+big+'</div><div class="dt"><div class="k">'+k+' '+lk(href,src)+'</div><div class="v">'+det+'</div></div></div>';};
   var h='<div class="proCard"><div class="ph"><b>'+esc(t)+' · the research behind these numbers</b><span class="proTag">PRO</span></div>';
-  h+='<div class="it"><div class="k">Dividend growth '+lk(macro+'#divgrowth'+hash,'Macro card')+'</div><div class="v">Preset <b>'+f2(dg)+'%</b> a year: '+esc(t)+'’s own dividend growth over the past '+(r.dgrYrs||10)+' years'+(r.note?' ('+esc(r.note)+')':'')+'.'+(L?' The '+KL+' list’s median raise, '+L.from+' to '+L.to+', is <b>'+f1(L.mid)+'%</b>; that’s the long-run rate it fades toward.':'')+'</div></div>';
-  h+='<div class="it"><div class="k">Stock price growth '+lk(macro+'#dvp'+hash,'Labs study')+'</div><div class="v">Preset <b>'+f2(pgFrom(dg,kind))+'%</b> a year = '+f2(dg)+'% dividend growth '+(gap<0?'−':'+')+' <b>'+f1(Math.abs(gap))+'</b> points, the measured gap for '+KL+' raising '+YS_DVP.CATS[ci].lab+' a year'+(C?': across '+C.n.toLocaleString()+' ten-year stretches of '+C.names+' '+KL+', the stock price grew a median '+f1(C.medPx)+'% against '+f1(C.medDiv)+'% dividend growth':'')+'.</div></div>';
+  h+=row('Dividend growth',f2(dg)+'%',esc(t)+', past '+(r.dgrYrs||10)+' yrs'+(L?' · '+KL+' median raise '+f1(L.mid)+'% ('+L.from+'–'+L.to+')':''),macro+'#divgrowth'+hash,'Macro');
+  h+=row('Stock price growth',f2(pgFrom(dg,kind))+'%',f2(dg)+'% '+(gap<0?'−':'+')+' '+f1(Math.abs(gap))+' gap for '+YS_DVP.CATS[ci].lab+' raisers'+(C?' · '+C.n.toLocaleString()+' ten-year stretches, '+C.names+' '+KL:''),macro+'#dvp'+hash,'Labs study');
   if(u){var shp=R?R.shape:null;
-    h+='<div class="it"><div class="k">Target yield '+lk('https://tools.yieldsigma.com/yield-sigma-history.html?t='+encodeURIComponent(t),'History')+'</div><div class="v">Target <b>'+f2(b.ty)+'%</b>, '+esc(t)+'’s 10-year average yield, against <b>'+f2(r.yield)+'%</b> today ('+(isFinite(u.sigma)?'<b>'+sg(u.sigma)+'σ</b>':'σ n/a')+'). Over <b>'+b.ry+' years</b>, set by its Yield Sigma Volatility'+(isFinite(u.vol)?' of '+Math.round(u.vol)+'%':'')+'.'+(shp?' Bell curve shape: <b>'+SH[shp]+'</b>; across the list, yields with this shape got back to their 10-year average within 48 months <b>'+BACK[shp]+'%</b> of the time.':'')+'</div></div>';}
+    h+=row('Target yield',f2(b.ty)+'%<small>in '+b.ry+' yrs</small>','10-yr average vs '+f2(r.yield)+'% today'+(isFinite(u.sigma)?' ('+sg(u.sigma)+'σ)':'')+(isFinite(u.vol)?' · Volatility '+Math.round(u.vol)+'%':'')+(shp?' · '+SH[shp]+': back to average within 48 months '+BACK[shp]+'% of the time':''),'https://tools.yieldsigma.com/yield-sigma-history.html?t='+encodeURIComponent(t),'History');}
   var lo=scnRaw(r,'lo'),hi=scnRaw(r,'hi'),inc=scnInconclusive(r);
-  h+='<div class="it"><div class="k">Outcomes ▼ ● ▲ '+lk('https://www.yieldsigma.com/methodology/outcomes','Methodology')+'</div><div class="v">'+(inc?'Mid only: '+esc(t)+'’s data is too extreme for a Lowest and Highest.':
-    'Dividend growth <b>'+f2(lo.dgr)+'%</b> to <b>'+f2(hi.dgr)+'%</b>'+(D?', from '+esc(t)+'’s own slowest and fastest 10-year rates (stretches with a 30%+ dividend drop left out)':'')+'. Stock price growth <b>'+f2(lo.pg)+'%</b> to <b>'+f2(hi.pg)+'%</b>, the middle half of '+(R&&R.fromCell?'its '+YS_DVP.CATS[ci].lab+' × '+SH[R.shape]+' peers':'its '+YS_DVP.CATS[ci].lab+' category')+(R&&R.guard?', kept inside '+esc(t)+'’s own best and worst stretches':'')+'.')+'</div></div>';
-  if(L)h+='<div class="it"><div class="k">Long-run band '+lk(macro+'#divgrowth'+hash,'Macro card')+'</div><div class="v">Lowest and Highest fade toward <b>'+f1(L.lo)+'%</b> and <b>'+f1(L.hi)+'%</b>: the 25th and 75th percentile of the '+KL+' list’s yearly median raise, '+L.from+' to '+L.to+'.</div></div>';
-  h+='<div class="ft">Worked out live from the list’s own history. Stardust Capital Labs.</div></div>';
+  h+=row('Outcomes',inc?'Mid<small>only</small>':'▼ '+f2(lo.dgr)+' · ▲ '+f2(hi.dgr)+'<small>div growth %</small>',inc?'Data too extreme for a Lowest and Highest':'Own slowest / fastest 10-yr rates · price growth '+f2(lo.pg)+'–'+f2(hi.pg)+'%, middle half of '+(R&&R.fromCell?YS_DVP.CATS[ci].lab+' × '+SH[R.shape]+' peers':YS_DVP.CATS[ci].lab+' raisers')+(R&&R.guard?', inside its own best and worst':''),'https://www.yieldsigma.com/methodology/outcomes','Methodology');
+  if(L)h+=row('Long-run band',f1(L.lo)+'–'+f1(L.hi)+'%','25th / 75th percentile of the '+KL+' list’s yearly median raise',macro+'#divgrowth'+hash,'Macro');
+  h+='<div class="ft">Worked out live from the list’s own history · Stardust Capital Labs</div></div>';
   return h;
 }
 function proRow(){if(S.mode!=='div'||!S.A.ticker||!S.A.base)return '';
