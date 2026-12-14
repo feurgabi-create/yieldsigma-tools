@@ -2074,7 +2074,7 @@ function ysNavHtml(a){
       '<button type="button" class="soon" disabled>Commentary<small>Soon</small></button>'+
       '<button type="button" class="soon" disabled>Sector comparison<small>Soon</small></button>'+
       '<div class="ysMenuSep"></div>'+
-      '<a class="ysMenuSub" role="menuitem" href="'+YS_SUBSTACK+'" target="_blank" rel="noopener">More stats on Substack ↗</a>'+
+      '<a class="ysMenuSub" role="menuitem" href="'+YS_SUBSTACK+'" target="_blank" rel="noopener">More stats ↗</a>'+
     '</div></div></div>'+
     (window.YS_THEME?'<div class="ysNavR">'+YS_THEME.button()+'</div>':'')+
     '</nav>';
@@ -2219,7 +2219,7 @@ function wireYsNav(rec){
   function pick(i){
     var x=list[i];if(!x)return;
     if(x.ok){inp.value='';closeBox();ysOpenTicker(x.o.t,true);return;}
-    lst.innerHTML='<div class="ysHitNote"><b>'+esc(x.o.t)+'</b>’s full card is for members. <a href="'+YS_SUBSTACK+'" target="_blank" rel="noopener">Subscribe on Substack ↗</a></div>';
+    lst.innerHTML='<div class="ysHitNote"><b>'+esc(x.o.t)+'</b>’s full card is for members. <a href="'+YS_SUBSTACK+'" target="_blank" rel="noopener">Subscribe ↗</a></div>';
   }
   var fMode=false;
   function paintFilters(){
