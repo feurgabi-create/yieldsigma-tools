@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<!-- Google Analytics (same property as yieldsigma.com); only on a page opened on its own, not inside the Sites embeds, the workspace tiles or the card's overlays, so nothing is counted twice -->
+<script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
+<script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
+<script src="https://tools.yieldsigma.com/auth.js?v=9"></script>
+<script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
+<script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
+<script src="https://tools.yieldsigma.com/dvp.js?v=8"></script>
+<script src="https://tools.yieldsigma.com/access.js?v=4"></script>
+<script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
+<script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
+<style>html.ws body{background:var(--paper)!important}html.ws .stage{padding:0!important}html.ws .sheet{max-width:none!important;box-shadow:none!important;border-radius:0!important;padding:22px 26px 18px!important}html.ws .sheet{max-width:1100px!important;margin-left:auto!important;margin-right:auto!important}
+/* light / dark switch (theme.js) */
+.ysThemeAnchor{position:relative;height:0;margin:0 auto;max-width:1100px;z-index:5}
+.ysThemeAnchor .ysThemeBtn{position:absolute;top:12px;right:12px}
+.ysThemeBtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;border:1px solid var(--rule);border-radius:20px;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.ysThemeBtn:hover{color:var(--jade);border-color:var(--jade)}
+.ysThemeBtn .sun{display:none}.ysThemeBtn[aria-pressed="true"] .sun{display:block}.ysThemeBtn[aria-pressed="true"] .moon{display:none}
+html.ws .ysThemeBtn{display:none}
+
+/* row highlight on hover, every table (works over shaded cells, light and dark) */
+table tbody tr:hover>td,table tbody tr:hover>th{box-shadow:inset 0 0 0 999px rgba(98,190,149,.11)}
+</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compound Growth Calculator</title>
+<meta property="og:site_name" content="Yield Sigma™">
+<meta property="og:title" content="Compound Growth Calculator">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://tools.yieldsigma.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Compound Growth Calculator">
+<meta name="twitter:image" content="https://tools.yieldsigma.com/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --shell:#E4E9E4;--panel:#EEF2ED;--field:#FFFFFF;--ink:#132419;--muted:#5E6F63;--rule:#D2DBD1;
+  --jade:#1F7A52;--jade-soft:#DCEDE3;--jade-mid:#9CCBB2;--rust:#B54A2C;--gold:#A5791F;--paper:#FFFFFF;
+  --serif:'Newsreader',Georgia,serif;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+:root[data-theme="dark"]{
+  --shell:#1C1F22;--panel:#25292D;--field:#2C3136;--ink:#DDE1E4;--muted:#9AA2A8;--rule:#363C42;
+  --jade:#62BE95;--jade-soft:#29362F;--jade-mid:#3F6B55;--rust:#DA8A6E;--gold:#D1B06C;--paper:#25292D;color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-font-smoothing:antialiased}
+.stage{padding:32px 16px}
+.sheet{max-width:1100px;margin:0 auto;background:var(--paper);border-radius:4px;padding:40px 40px 26px;box-shadow:0 24px 60px -30px rgba(19,36,25,.35)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding-bottom:16px}
+.head h2{font:500 32px/1.1 var(--serif);letter-spacing:-.01em;margin:0}
+.head .sub{color:var(--muted);font-size:12.5px;margin-top:6px}
+.tabs{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.tab{border:0;background:var(--field);padding:9px 14px;font:600 12.5px var(--mono);color:var(--muted);cursor:pointer}
+.tab.on{background:var(--jade);color:#fff}
+.body{display:grid;grid-template-columns:350px minmax(0,1fr);gap:32px;margin-top:22px}
+.out,.inputs{min-width:0}
+.lockAB{border:0;background:none;color:var(--muted);cursor:pointer;padding:0 0 0 4px;vertical-align:-1px}
+.lockAB.on{color:var(--jade)}
+.hReset{display:flex;justify-content:space-between;align-items:center}
+.resetBtn{border:1px solid var(--rule);background:none;color:var(--muted);border-radius:20px;padding:3px 11px;font:600 10.5px var(--mono);letter-spacing:.04em;text-transform:none;cursor:pointer}
+.resetBtn:hover{color:var(--jade);border-color:var(--jade)}
+.inputs h3,.out h3,.yby h3,.charts h3{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.inputs h3:first-child{margin-top:0}
+.f{display:grid;grid-template-columns:1fr 132px;align-items:center;gap:10px;margin:7px 0}
+.f.two{grid-template-columns:1fr 112px 112px;gap:8px}
+.f label{font-size:12.5px;color:var(--ink)}
+.f .unit{position:relative}
+.f input[type=number],.f select{width:100%;padding:7px 8px;border:1px solid var(--rule);border-radius:7px;background:var(--field);font:500 13px var(--mono);color:var(--ink);text-align:right}
+.f select{text-align:left;padding:7px 4px;font-size:12px}
+/* The browser's up/down arrows stay inside each box on the right; the unit
+   (%/yr, yrs) sits outside the box, so nothing ever overlaps the number. */
+.f .unit{display:flex;align-items:center;gap:5px}
+.f .unit input{flex:1 1 auto;min-width:0}
+.f .unit input:disabled{opacity:.45;cursor:not-allowed}
+.f .unit input.locked{background:transparent;color:var(--muted);border-style:dashed;cursor:not-allowed}
+.f div.lab{font-size:12.5px;color:var(--ink);padding-top:7px}
+.f div.lab small.wm{display:block;font:italic 400 10.5px/1.3 var(--mono);color:#A3B0A7;margin-top:2px;letter-spacing:.01em}
+.lockchk{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.lockchk input{accent-color:var(--jade);width:12px;height:12px;margin:0}
+.rateBox .f.lockRow{margin:-16px 0 18px;align-items:start}.f.lockRow .wm{line-height:1.25;margin-top:0}.rateBox .f.lockRow .lab{min-width:0;padding-top:0}.f.lockRow .lockck{padding-top:7px}.lockck{display:flex;justify-content:center;cursor:pointer}.lockck input{accent-color:var(--jade);width:13px;height:13px;margin:0;cursor:pointer}
+.f .unit.post input{padding-right:4px}
+.f .unit.post span{flex:0 0 30px;font-size:11px;color:var(--muted);white-space:nowrap}
+.f .unit.pre span{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none}
+.f .unit.pre input{padding-left:22px;padding-right:4px}
+.f .unit.pre.shTog input{padding-left:30px}
+.f .unit.pre .uSw{pointer-events:auto;cursor:pointer;color:var(--jade);font-weight:600;text-decoration:underline dotted;text-underline-offset:3px;left:7px;padding:2px}
+.f .unit.pre .uSw:hover{color:var(--ink)}
+.rateBox .f{margin:11px 0}
+.f.sub{align-items:start}
+.f.sub label{padding-top:7px}
+.f label small.wm{display:block;font:italic 400 10.5px/1.3 var(--mono);color:#A3B0A7;margin-top:2px;letter-spacing:.01em}
+.colhead{display:grid;grid-template-columns:1fr 112px 112px;gap:8px;font:600 11px var(--mono);margin:4px 0 -2px}
+.colhead b:nth-child(2){color:var(--jade);text-align:center}.colhead b:nth-child(3){color:var(--gold);text-align:center}
+.chk{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:9px 0;cursor:pointer}
+.chk input{accent-color:var(--jade);width:15px;height:15px}
+.dotLink{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+.dotLink:hover{color:var(--jade)}
+.nInfo{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 2px;line-height:1}
+.nInfo:hover,.nInfo[aria-expanded=true]{color:var(--jade)}
+.nNote{font-size:12px;line-height:1.5;color:var(--muted);background:color-mix(in srgb,var(--jade) 6%,transparent);border-radius:8px;padding:9px 11px;margin:2px 0 10px}
+.nNote a{color:var(--jade)}
+.scnSeg{display:flex;justify-self:stretch;border:1px solid var(--rule);border-radius:6px;overflow:hidden;background:var(--field)}
+.scnSeg button{flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font:9px/1 system-ui,sans-serif;padding:4px 0;cursor:pointer}
+.scnRow{margin:-4px 0 6px!important;min-height:20px}
+.scnRow .scnSeg{margin-right:var(--unitW,35px)}
+.outcLab{display:flex;align-items:center;gap:7px;font:italic 400 10.5px/1.3 var(--mono)}
+.outcLab .dotLink{color:#A3B0A7}
+.outcLab .labsPill{margin-left:0}
+/* PRO preview: the research behind the presets */
+.proRow{margin:10px 0 2px;display:flex;align-items:center;gap:8px;font-size:12px}
+.proTag{font:700 9px/1 var(--mono);letter-spacing:.08em;color:#fff;background:var(--jade);border-radius:999px;padding:3px 7px}
+.proCard{margin:8px 0 6px;border:1px solid color-mix(in srgb,var(--jade) 35%,var(--rule));border-radius:12px;background:color-mix(in srgb,var(--jade) 5%,transparent);padding:12px 14px;font-size:12.5px;line-height:1.5}
+.proCard .ph{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.proCard .ph b{font-size:13.5px}
+.proCard .it{border-top:1px solid var(--rule);padding:8px 0}
+.proCard .it:first-of-type{border-top:0}
+.proCard .k{font:700 10px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--jade);display:flex;justify-content:space-between;gap:8px}
+.proCard .k a{font-weight:600;text-transform:none;letter-spacing:0;color:var(--jade);text-decoration:none;white-space:nowrap}
+.proCard .k a:hover{text-decoration:underline}
+.proCard .v{margin-top:3px}
+.proCard .v b{font-variant-numeric:tabular-nums}
+.proCard .ft{margin-top:6px;color:var(--muted);font-size:11px}
+.scnSeg button+button{border-left:1px solid var(--rule)}
+.scnSeg button:hover{color:var(--ink)}
+.scnSeg button.off{opacity:.3;cursor:not-allowed}
+.scnSeg button.on{background:color-mix(in srgb,var(--jade) 12%,transparent);color:var(--jade)}
+.pgLabs,.labsPill{cursor:pointer;background:transparent;display:inline-block;font:600 9px/1 var(--mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--jade);border:1px solid var(--jade);border-radius:999px;padding:2px 6px;margin-left:7px;vertical-align:1px}
+.presetNote{font-size:11.5px;line-height:1.45;color:var(--muted);margin:-2px 0 12px}
+.pgLabs:hover,.pgLabs[aria-expanded=true],.labsPill:hover,.labsPill[aria-expanded=true]{background:var(--jade-soft)}
+.rateBox{border-top:1px dashed var(--rule);padding-top:4px}
+/* the yield, the dividend amount and the stock price each get their own zone */
+.zoneSep{border-top:1.5px dotted #B9C6BC;margin:14px 0 12px}
+.big{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:12px;position:relative}
+/* percent calculator: small button in the result box, popup square */
+.trPx{margin-left:7px}.trGrid{display:grid;grid-template-columns:max-content max-content;column-gap:8px;align-items:baseline}.trGrid .wm{margin:0}
+/* percent calculator: its own small button on the tabs row, the same height as the tabs */
+.headR{display:flex;align-items:stretch;gap:8px}
+.pctBtn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--rule);background:var(--field);color:var(--jade);border-radius:8px;padding:0 11px;cursor:pointer;font:700 12.5px var(--mono);line-height:1}
+.pctBtn:hover{border-color:var(--jade)}
+.pctPop{position:absolute;z-index:90;width:300px;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--rule);border-radius:10px;box-shadow:0 14px 34px -14px rgba(10,25,20,.45);padding:12px 14px;font:12px/1.4 var(--mono)}
+.pctPop .hd{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pctPop .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+.pctPop .row{padding:8px 0;border-top:1px dashed var(--rule)}
+.pctPop .lb{font-size:10.5px;color:var(--muted);margin-bottom:4px}
+.pctPop .ln{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.pctPop input{width:72px;border:1px solid var(--rule);border-radius:6px;padding:4px 6px;font:12px var(--mono);text-align:right;background:var(--paper,#fff);color:var(--ink)}
+.pctPop input:focus{outline:0;border-color:var(--jade)}
+.pctPop .eq{margin-left:auto;font-weight:700;color:var(--jade);white-space:nowrap}
+.pctPop .eq.neg{color:var(--rust)}
+.bigcard{background:var(--panel);border-radius:10px;padding:16px 18px}
+.bigcard .k{font-size:11.5px;color:var(--muted)}
+.bigcard .v{font:500 40px/1.05 var(--serif);letter-spacing:-.01em;margin:4px 0 2px}
+.bigcard.a .v{color:var(--jade)}.bigcard.b .v{color:var(--gold)}
+.bigcard .r{font-size:12px;color:var(--muted)}
+.vRow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.shBox{border:1px solid var(--rule);border-radius:8px;padding:4px 10px;font:12px/1.2 var(--mono);color:var(--muted);text-align:center;background:var(--paper,#fff)}
+.shBox b{display:block;font-size:15px;font-weight:700}.bigcard.a .shBox b{color:var(--jade)}.bigcard.b .shBox b{color:var(--gold)}
+.tag{display:inline-block;font:700 10.5px var(--mono);padding:2px 7px;border-radius:10px;margin-right:6px;vertical-align:2px}
+.tag.a{background:var(--jade);color:#fff}.tag.b{background:var(--gold);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:12px;border-top:1px solid var(--rule)}
+.stat{padding:10px 2px;border-bottom:1px solid var(--rule)}
+.stat .k{font-size:11.5px;color:var(--muted)}
+.stat small.wm{display:block;font:italic 400 10.5px/1.3 var(--mono);color:var(--muted);margin-top:2px}
+.stat .shN{font:italic 400 10.5px/1.3 var(--mono);color:var(--muted);margin-top:2px}
+.stat .v{font:600 15px var(--mono);margin-top:2px}
+.stat .v .bv{color:var(--gold);font-weight:600;margin-left:8px}
+.trCols{display:grid;grid-template-columns:max-content max-content;column-gap:22px}.trCols .bv{margin-left:0}
+.chartWrap{position:relative;margin-top:6px}
+.chartWrap svg{display:block;width:100%;height:auto;overflow:visible}
+.flowTog{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:2px 0 10px}
+.flowTog button{border:0;background:var(--field);padding:6px 12px;font:600 11.5px var(--mono);color:var(--muted);cursor:pointer}
+.flowTog button.on{background:var(--jade);color:#fff}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;white-space:nowrap;opacity:0;transition:opacity .1s}
+.tip b{font-weight:700}
+.tip span{white-space:pre}
+.tbl{max-height:300px;overflow:auto;border:1px solid var(--rule);border-radius:8px;margin-top:6px}
+.charts{margin-top:18px}
+.yby{margin-top:22px}
+.yby .tbl{max-height:none;overflow:visible}
+.yby table{font-size:11px}
+.yby th,.yby td{padding:3px 8px}
+.yby th{font-size:9.5px}
+.ybyScroll{max-height:290px;overflow:auto;margin-top:6px;padding-right:2px}
+.ybyNote{font-size:11px;color:var(--muted);margin:-2px 0 4px}
+.ybyNote button{border:0;background:none;color:var(--jade);font:600 11px var(--mono);cursor:pointer;padding:0;text-decoration:underline}
+.yby tfoot td{position:static;box-shadow:inset 0 1px 0 var(--rule)}
+.ybySplit{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ybySplit .tbl{margin-top:0}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:6px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--rule)}
+th{position:sticky;top:0;background:var(--paper);font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600;box-shadow:inset 0 -1px 0 var(--rule)}
+th:first-child,td:first-child{text-align:left}
+td.bcol{color:var(--gold)}
+.planBox{position:absolute;top:12px;right:92px;z-index:55;font-family:var(--mono);display:flex;align-items:center;gap:8px}
+a.planPill.supPill{text-decoration:none}
+.psh{font-size:.72em;font-weight:500;color:var(--muted);margin-left:1px}
+.planPill{display:inline-flex;align-items:center;gap:6px;height:30px;max-width:300px;border:1px solid var(--jade);border-radius:20px;background:transparent;color:var(--jade);cursor:pointer;padding:0 12px;font:600 11.5px/1 var(--mono);white-space:nowrap}
+.planPill:hover,.planPill.open{background:var(--jade);color:#fff}
+.planPill .nm{overflow:hidden;text-overflow:ellipsis;max-width:170px;font-weight:500}
+.planPill .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);flex:none}
+.planPanel{position:absolute;top:calc(100% + 6px);right:0;width:430px;max-width:calc(100vw - 32px);background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:12px;box-shadow:0 18px 40px -16px rgba(10,25,20,.4);padding:14px 16px;display:none}
+.planPanel.on{display:block}
+.planPanel .row{display:flex;gap:8px;align-items:center}
+.planPanel input.pn{flex:1;min-width:0;padding:7px 9px;border:1px solid var(--rule);border-radius:7px;background:var(--field);color:var(--ink);font:500 12.5px var(--mono)}
+.planPanel .go{border:1px solid var(--jade);background:var(--jade);color:#fff;border-radius:20px;padding:7px 14px;font:600 11.5px var(--mono);cursor:pointer;white-space:nowrap}
+.planPanel .go:disabled{opacity:.45;cursor:default}
+.planPanel .msg{font-size:11.5px;color:var(--muted);margin:8px 0 0;min-height:1em}
+.planPanel h4{font:700 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+.planList{max-height:360px;overflow:auto;display:grid;gap:8px}
+.planCard{border:1px solid var(--rule);border-radius:9px;padding:9px 11px}
+.planCard:hover{background:rgba(98,190,149,.08)}
+.planCard.cur{border-color:var(--jade)}
+.planCard .t{font-weight:700;font-size:12.5px;word-break:break-word}
+.planCard .m{font-size:11px;color:var(--muted);margin-top:2px}
+.planCard .f{font-size:11.5px;margin-top:4px}
+.planCard .a{display:flex;gap:12px;margin-top:6px;align-items:center}
+.planCard .a button{border:0;background:none;color:var(--jade);font:600 11.5px var(--mono);cursor:pointer;padding:0}
+.planCard .a button.x{margin-left:auto;color:var(--muted)}
+.planCard input.pn{width:100%}
+@media (max-width:600px){.planBox{top:52px;right:12px}}
+tr.segStart>td{background:rgba(98,190,149,.13)}
+.ptag{font-size:9.5px;font-weight:700;color:var(--jade);margin-left:4px}
+.setRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 10px}
+#setBtn{border:1px solid var(--jade);background:var(--jade);color:#fff;border-radius:20px;padding:4px 16px;font:600 12px var(--mono);cursor:pointer}
+.setInfo{font-size:11.5px;color:var(--muted)}
+.setRow .lnk{border:0;background:none;color:var(--jade);font:600 11.5px var(--mono);cursor:pointer;padding:0;text-decoration:underline}
+tfoot td{position:sticky;bottom:0;background:var(--paper);font-weight:700;box-shadow:inset 0 1px 0 var(--rule);border-bottom:0}
+.pickRow{align-items:start}
+.pick{position:relative}
+.pick input{width:100%;padding:7px 8px;border:1px solid var(--rule);border-radius:7px;background:var(--field);font:600 12.5px var(--mono);color:var(--ink)}
+.pick input::placeholder{color:#9aa79e;font-weight:500}
+.pickList{position:absolute;z-index:20;top:100%;left:0;width:270px;max-height:280px;overflow:auto;background:var(--field);border:1px solid var(--rule);border-radius:8px;box-shadow:0 14px 30px -12px rgba(19,36,25,.35);margin-top:4px}
+.pickList.right{left:auto;right:0}
+.pickList[hidden]{display:none}
+.pickItem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;cursor:pointer;font-size:12px}
+.pickItem.on{background:var(--panel)}
+.pickItem b{font-weight:700;min-width:52px}
+.pickItem span{flex:1;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickItem small{color:var(--muted);font-size:10.5px}
+.pickItem.locked{cursor:default;opacity:.55}
+.pickItem.none{cursor:default;color:var(--muted)}
+.src{font-size:11.5px;color:var(--muted);margin:6px 0;line-height:1.45}
+.src b{color:var(--jade)}.src.b b{color:var(--gold)}
+.src button{border:0;background:none;color:var(--muted);cursor:pointer;font:inherit;padding:0 3px}
+.src button:hover{color:var(--rust)}
+/* watchlist star: after the stock's name on the result card (the same star as the card and the directory) */
+button.ysStar{border:0;background:none;color:var(--muted);cursor:pointer;font:16px/1 var(--mono);padding:0 2px}
+button.ysStar:hover,button.ysStar.on{color:var(--gold)}
+.bigcard .k .ysStar{vertical-align:-1px;margin-left:2px}
+.cardLink,.cardLink:visited{color:var(--jade);text-decoration:none}
+.cardLink:hover{text-decoration:underline;text-underline-offset:3px}
+.cross{margin-top:12px;padding:10px 14px;border-left:3px solid var(--gold);background:#FBF6EC;font-size:12.5px;line-height:1.6}
+.cross b{font-weight:700}
+.cross .nmA{color:var(--jade)}.cross .nmB{color:var(--gold)}
+.pick.withPrice{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:3px}
+/* price sits right after the $ sign; the arrows keep the space on the right */
+.pick.withPrice .price input{width:100%;padding:7px 1px 7px 13px;border:1px solid var(--rule);border-radius:7px;background:var(--field);font:600 11px var(--mono);color:var(--ink);text-align:left}
+.pick.withPrice .price span{left:5px}
+.tgtFld{flex:1 1 auto;min-width:0;padding:7px 22px 7px 8px;border:1px solid var(--rule);border-radius:7px;background:var(--panel);font:600 13px var(--mono);color:var(--ink);text-align:right;white-space:nowrap;cursor:help}
+.tgtFld.none{color:var(--muted);cursor:default;font-weight:500}
+.tgtPx{border:1px dashed var(--rule);border-radius:7px;padding:5px 7px;white-space:nowrap;font-family:var(--mono);line-height:1.25;display:flex;flex-direction:column;align-items:flex-end;margin-right:0}
+.tgtPx b{font-size:13px;color:var(--ink)}
+.tgtPx small{font-size:10px;color:var(--muted)}
+.tgtPx.none{align-items:center;color:var(--muted)}
+/* the stock price box is a text box (so typing works), with its own up/down arrows: 1 cent per click, hold to repeat */
+.pick.withPrice .price input{padding-right:15px}
+.pxStep{position:absolute;right:2px;top:3px;bottom:3px;width:12px;display:flex;flex-direction:column;font-style:normal;opacity:.55}
+.price:hover .pxStep,.price:focus-within .pxStep{opacity:1}
+.pxStep b{flex:1;display:flex;align-items:center;justify-content:center;font-size:9px;line-height:1;color:var(--muted);cursor:pointer;border-radius:3px;user-select:none}
+.pxStep b:hover{background:var(--rule);color:var(--ink)}
+.pick.withPrice > input{padding-left:5px;padding-right:3px;font-size:11px}
+.foot{margin-top:22px;padding-top:12px;border-top:1px solid var(--rule);font-size:11.5px;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:860px){
+  .sheet{padding:24px 16px 18px}.stage{padding:16px 0}
+  .body{grid-template-columns:minmax(0,1fr);gap:20px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bigcard .v{font-size:32px}
+}
+.labsBy{font-size:12px;color:var(--muted);margin-top:3px}
+.labsBy a,.labsBy a:visited{color:var(--jade,#1F7A52);text-decoration:none;font-weight:600}
+.labsBy a:hover{text-decoration:underline}
+.foot .footLinks{flex-basis:100%}
+.foot a,.foot a:visited{color:var(--jade,#1F7A52)}
+</style>
+</head>
+<body>
+<main class="stage"><div class="ysThemeAnchor"><div id="ysToolsSlot" class="ysTSlot"></div><script>document.write(window.YS_THEME?YS_THEME.button():"")</script></div><article class="sheet" id="calc"></article></main>
+<script src="https://tools.yieldsigma.com/pe-check.js?v=3"></script>
+<script>
+/* ===== EDIT LINKS HERE =====
+   Every page link used by this tool. If a page moves, change it here only. */
+var LINKS={
+  card:        "https://tools.yieldsigma.com/card.html?ticker=",
+  labs:        "https://www.stardustcapital.net/stardust-capital-labs",
+  methodology: "https://www.yieldsigma.com/methodology/yield-sigma-methodology",
+  fieldGuide:  "https://www.yieldsigma.com/methodology/card-field-guide"
+};
+</script>
+<script>
+/* Live data reader: the same schema and parsing code as the sigma card,
+   heat maps and directory, so the picker reads the Gist exactly as they do. */
+(function(){
+'use strict';
+var SCHEMA_STOCKS=[
+ {k:'nameRaw', label:'Company / Symbol', type:'text'},
+ {k:'price', label:'Price', type:'money'},
+ {k:'low52w', label:'52-week low', type:'money'},
+ {k:'divDollar', label:'Div $', type:'num'},
+ {k:'yield', label:'Yield', type:'pct'},
+ {k:'avg10y', label:'10y average yield', type:'pct'},
+ {k:'oneSD', label:'1 SD (yield)', type:'pct'},
+ {k:'divGrowth10y', label:'Div growth, past 10y', type:'pct'},
+ {k:'sigma', label:'Sigma', type:'num'},
+ {k:'ticker', label:'Ticker', type:'text'},
+ {k:'direction', label:'Direction', type:'text'},
+ {k:'ddm', label:'DDM fair value', type:'num'},
+ {k:'par', label:'Par (yield-parity price)', type:'money'},
+ {k:'volatility', label:'Volatility (yield / SD)', type:'pct'},
+ {k:'notes', label:'Notes', type:'text'},
+ {k:'cagr5y', label:'5y CAGR (dividend)', type:'pct'},
+ {k:'cagr10y', label:'10y CAGR (dividend)', type:'pct'},
+ {k:'pe', label:'P/E', type:'num'},
+ {k:'ma200', label:'200-day moving average', type:'money'},
+ {k:'ma200diff', label:'200-day MA, % diff', type:'pct'},
+ {k:'maxSigma', label:'Max sigma (historical)', type:'num'},
+ {k:'avMaxY', label:'Yield at max sigma', type:'pct'},
+ {k:'max1std', label:'SD at max sigma', type:'pct'},
+ {k:'maxDiffCurrent', label:'Max sigma vs current, gap', type:'pct'},
+ {k:'volMY', label:'Volatility (max-yield period)', type:'pct'},
+ {k:'parMY', label:'Par price (max-yield period)', type:'money'},
+ {k:'price1sig', label:'Price at 1 sigma (max-yield model)', type:'money'},
+ {k:'price2sig', label:'Price at 2 sigma (max-yield model)', type:'money'},
+ {k:'yieldPremium', label:'Yield premium vs long-term average', type:'pct'},
+ {k:'divIn10y', label:'Projected dividend, 10y', type:'num'},
+ {k:'divChecks10y', label:'Dividend check, 10y', type:'num'},
+ {k:'pv', label:'PV', type:'num'},
+ {k:'tnxSpread', label:'Yield spread to 10y Treasury', type:'text'},
+ {k:'divGrowthYears', label:'Years of consecutive dividend growth', type:'num'},
+ {k:'payoutRatio', label:'Payout ratio', type:'pct'},
+ {k:'divGrowth3y', label:'Div growth, past 3y', type:'pct'}
+];
+var SCHEMA_STOCKS_BY_KEY={};
+SCHEMA_STOCKS.forEach(function(f){SCHEMA_STOCKS_BY_KEY[f.k]=f;});
+var REIT_FIELD_ORDER=['nameRaw','price','low52w','divDollar','yield','avg10y','oneSD',
+ 'divGrowth10y','sigma','ticker',
+ {k:'yieldDiffK', label:'Yield difference (col K)', type:'pct'},
+ 'par','volatility','notes',
+ {k:'fv5yr', label:'5yr forward value (not used)', type:'num'},
+ 'cagr5y','cagr10y',
+ {k:'pffr', label:'Price/FFO (not used)', type:'pct'},
+ 'ma200','ma200diff','maxSigma','avMaxY','max1std','maxDiffCurrent',
+ 'volMY','parMY','price1sig','price2sig','tnxSpread','divGrowthYears',
+ {k:'affo', label:'AFFO per share (diluted)', type:'money'},
+ {k:'pAffo', label:'P/AFFO', type:'num'},
+ 'payoutRatio','divGrowth3y'];
+var SCHEMA_REITS=REIT_FIELD_ORDER.map(function(f){return typeof f==='string'?SCHEMA_STOCKS_BY_KEY[f]:f;});
+var ALL_SCHEMA_KEYS=(function(){
+  var seen={},keys=[];
+  SCHEMA_STOCKS.concat(SCHEMA_REITS).forEach(function(f){if(!seen[f.k]){seen[f.k]=true;keys.push(f.k);}});
+  return keys;
+})();
+
+var $=function(s){return document.querySelector(s);};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function parseMoney(s){
+  if(s===null||s===undefined)return null;
+  var t=String(s).trim();if(!t)return null;
+  var neg=/^\(.*\)$/.test(t);if(neg)t=t.slice(1,-1);
+  t=t.replace(/[^0-9.\-]/g,'');
+  if(t===''||t==='-')return null;
+  var v=parseFloat(t);if(!isFinite(v))return null;
+  return neg?-v:v;
+}
+function parsePct(s){
+  if(s===null||s===undefined)return null;
+  var t=String(s).trim();if(!t)return null;
+  var neg=/^\(.*\)$/.test(t);if(neg)t=t.slice(1,-1);
+  t=t.replace(/[^0-9.\-]/g,'');
+  if(t===''||t==='-')return null;
+  var v=parseFloat(t);if(!isFinite(v))return null;
+  return neg?-v:v;
+}
+function parseNum(s){
+  if(s===null||s===undefined)return null;
+  var t=String(s).trim();if(!t)return null;
+  var neg=/^\(.*\)$/.test(t);if(neg)t=t.slice(1,-1);
+  t=t.replace(/[^0-9.\-]/g,'');
+  if(t===''||t==='-')return null;
+  var v=parseFloat(t);if(!isFinite(v))return null;
+  return neg?-v:v;
+}
+function parseText(s){return (s===null||s===undefined)?'':String(s).trim();}
+function trimZ(s){return s.indexOf('.')>=0?s.replace(/\.?0+$/,''):s;}
+function fmtMoney(v){if(v===null)return '\u2013';return (v<0?'-$':'$')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtPct(v){if(v===null)return '\u2013';return trimZ(v.toFixed(2))+'%';}
+function fmtNum(v,d){if(v===null)return '\u2013';return trimZ(v.toFixed(d===undefined?2:d));}
+function fmtBps(v){if(v===null)return '\u2013';var b=Math.round(v*100);return (b>=0?'+':'')+b+'bps';}
+
+function splitRow(line){
+  var cells=line.split('\t');
+  if(cells.length<10)cells=line.split(/ {2,}/);
+  return cells.map(function(c){return c===undefined?'':c;});
+}
+function parseRow(line,schema){
+  schema=schema||SCHEMA_STOCKS;
+  var cells=splitRow(line);
+  var rec={},issues=[];
+  ALL_SCHEMA_KEYS.forEach(function(k){rec[k]=null;});
+  schema.forEach(function(f,i){
+    var raw=cells[i];
+    /* Excel error cells (#DIV/0!, #N/A, #VALUE!, #FIELD!, ####) are blanks, never numbers:
+       stripping the symbols would otherwise turn "#DIV/0!" into 0 */
+    if(raw!==null&&raw!==undefined&&/^\s*#/.test(String(raw)))raw='';
+    var v;
+    if(f.type==='money')v=parseMoney(raw);
+    else if(f.type==='pct')v=parsePct(raw);
+    else if(f.type==='num')v=parseNum(raw);
+    else v=parseText(raw);
+    rec[f.k]=v;
+  });
+  if(cells.length!==schema.length)issues.push(cells.length+' columns found, expected '+schema.length+'.');
+  if(!rec.nameRaw)issues.push('No company name in the first column.');
+  /* P/E check (pe-check.js): Excel's P/E if 0-60 and in line with the SEC filings, else the SEC P/E, else none */
+  if(window.YS_PE)YS_PE.fix(rec,typeof SCHEMA_REITS!=='undefined'&&schema===SCHEMA_REITS);
+  else if(rec.pe!==null&&rec.pe!==undefined&&(!isFinite(rec.pe)||rec.pe>60||rec.pe<=0))rec.pe=null;
+  return {rec:rec,issues:issues,label:(rec.ticker||rec.nameRaw||'Row')};
+}
+function erf(x){
+  var s=x<0?-1:1;x=Math.abs(x);
+  var a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  var t=1/(1+p*x);
+  var y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return s*y;
+}
+function normCdf(z){return 0.5*(1+erf(z/Math.SQRT2));}
+function splitNameExch(raw){
+  var m=raw.match(/^(.*?)\s*\(([^:()]+):([^:()]+)\)\s*$/);
+  if(m)return {name:m[1].trim(),exch:m[2].trim(),tick:m[3].trim()};
+  return {name:raw,exch:'',tick:''};
+}
+function parseTnx(raw){
+  var m=raw.match(/Now:\s*([^|]+)\|\s*10Y:\s*([^|]+)\|\s*Diff:\s*(.+)/i);
+  if(!m)return null;
+  return {now:m[1].trim(),ten:m[2].trim(),diff:m[3].trim()};
+}
+function tnxDiffSign(s){
+  var v=parseFloat(String(s).replace('%',''));
+  return isFinite(v)?v:0;
+}
+/* Sigma sign convention (matches the sigma card exactly): negative =
+   "rich"/overvalued (yield abnormally low vs its own 10y average),
+   positive = "cheap"/undervalued (yield abnormally high). */
+function analyzeRow(rec){
+  var a={};
+  var ne=splitNameExch(rec.nameRaw||'');
+  a.name=ne.name; a.ticker=rec.ticker||ne.tick||'\u2013';
+  var sigma=rec.sigma;
+  var sigmaComputed=null;
+  if(rec.yield!==null&&rec.avg10y!==null&&rec.oneSD)sigmaComputed=(rec.yield-rec.avg10y)/rec.oneSD;
+  a.sigma=sigma!==null?sigma:sigmaComputed;
+  a.tnx=parseTnx(rec.tnxSpread||'');
+  return a;
+}
+
+/* Company-name abbreviation — same dictionary as the sigma card, used
+   only for the hover preview's full-name line. */
+var COMPANY_WORD_ABBR={
+  CORPORATION:'Corp',CORP:'Corp',COMPANY:'Co',CO:'Co',INCORPORATED:'Inc',INC:'Inc',
+  LIMITED:'Ltd',LTD:'Ltd',INTERNATIONAL:'Intl',HOLDINGS:'Hldgs',HOLDING:'Hldg',
+  INDUSTRIES:'Inds',ASSOCIATES:'Assoc',MANUFACTURING:'Mfg',
+  PHARMACEUTICALS:'Pharma',PHARMACEUTICAL:'Pharma',GROUP:'Grp',
+  COMMUNITIES:'Cmtys',COMMUNITY:'Cmty',PROPERTIES:'Props',PROPERTY:'Prop',
+  APARTMENTS:'Apts',APARTMENT:'Apt',RESIDENTIAL:'Res',DEVELOPMENT:'Dev',DEVELOPMENTS:'Devs'
+};
+function abbreviateCompanyWord(w){
+  var m=w.match(/^([A-Za-z]+)([,.]*)$/);
+  if(!m)return w;
+  var core=m[1].toUpperCase();
+  return COMPANY_WORD_ABBR[core]||w;
+}
+function shortCompanyName(name){
+  if(!name)return name;
+  var words=name.trim().replace(/^THE\s+/i,'').split(/\s+/).map(abbreviateCompanyWord);   /* a leading "The" never shows */
+  if(words.length<=3)return words.join(' ');
+  var joined=words.join(' ').replace(/^THE\s+/i,'').trim();
+  return joined.split(/\s+/).slice(0,3).join(' ').replace(/,$/,'');
+}
+
+/* ------------------------------------------------------------------ *
+ * CSV parsing + live fetch — same as the sigma card.
+ * ------------------------------------------------------------------ */
+function parseCSV(text){
+  var rows=[],row=[],field='',inQuotes=false;
+  for(var i=0;i<text.length;i++){
+    var c=text[i];
+    if(inQuotes){
+      if(c==='"'){ if(text[i+1]==='"'){field+='"';i++;} else inQuotes=false; }
+      else field+=c;
+    }else{
+      if(c==='"')inQuotes=true;
+      else if(c===',' ){row.push(field);field='';}
+      else if(c==='\r'){}
+      else if(c==='\n'){row.push(field);rows.push(row);row=[];field='';}
+      else field+=c;
+    }
+  }
+  row.push(field);
+  if(row.length>1||row[0]!=='')rows.push(row);
+  return rows;
+}
+function csvTextToLines(text){
+  var rows=parseCSV(text).filter(function(r){return r.some(function(c){return c.trim()!=='';});});
+  var lines=rows.map(function(r){return r.join('\t').trim();}).filter(Boolean);
+  if(lines.length>1){
+    var firstCells=splitRow(lines[0]);
+    if(firstCells.length>1&&parseMoney(firstCells[1])===null)lines.shift();
+  }
+  return lines;
+}
+function fetchLiveRows(stocksUrl,reitsUrl){
+  return Promise.all([fetchLiveRows0(stocksUrl,reitsUrl),window.YS_PE?YS_PE.ready:null]).then(function(r){return r[0];});
+}
+function fetchLiveRows0(stocksUrl,reitsUrl){
+  var sources=[];
+  if(stocksUrl)sources.push({url:stocksUrl,kind:'stocks'});
+  if(reitsUrl)sources.push({url:reitsUrl,kind:'reits'});
+  if(!sources.length)return Promise.resolve(null);
+  return Promise.all(sources.map(function(s){
+    return fetch(s.url,{cache:'no-store'}).then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.text();
+    });
+  })).then(function(texts){
+    var lines=[],tags=[];
+    texts.forEach(function(t,i){
+      var these=csvTextToLines(t);
+      lines=lines.concat(these);
+      these.forEach(function(){tags.push(sources[i].kind);});
+    });
+    return {lines:lines,tags:tags};
+  });
+}
+window.__sd={SCHEMA_STOCKS:SCHEMA_STOCKS,SCHEMA_REITS:SCHEMA_REITS,parseRow:parseRow,analyzeRow:analyzeRow,fetchLiveRows:fetchLiveRows,abbreviateCompanyWord:abbreviateCompanyWord};
+})();
+</script>
+<script>
+(function(){
+'use strict';
+/* Opening values. The editor's "Copy website code" writes the values set in
+   its preview here, so the published calculator opens the way it was left. */
+var DEFAULTS={"wd":false,"mode":"div","start":10000,"monthly":0,"raise":3,"years":10,"infl":3,"compare":false,"fade":false,"revert":false,"revLock":true,"A":{"ret":7,"comp":12,"yield":3.5,"dgr":7,"pg":7,"reinvest":true,"lr":8,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"B":{"ret":5,"comp":12,"yield":1.5,"dgr":10,"pg":10,"reinvest":true,"lr":8,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"pick":{"scope":"all","band":25,"step":2,"cap":15}};
+
+var S=JSON.parse(JSON.stringify(DEFAULTS));
+function $(s){return document.querySelector(s);}
+
+/* ---------------- stock picker ----------------
+   Reads the live Gist (stocks + REITs) once on load. Picking a name fills
+   that column with its current yield and its actual past-10-year dividend
+   growth; price growth is set to the same rate. Pick scope "open" limits
+   picks to the names the directory opens (same bands and step). */
+var LIVE_URL_STOCKS="https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/stocks.csv";
+var LIVE_URL_REITS="https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/reits.csv";
+var U=[],dataState='loading',softTimer=null;
+function zoneOf(kind,s){
+  if(s===null||s===undefined||!isFinite(s))return null;
+  if(kind==='reits'){if(s>1.5)return 'under';if(s<0)return 'over';return 'normal';}
+  if(Math.abs(s)<1)return 'normal';
+  return s<0?'over':'under';
+}
+function markOpen(){
+  var p=S.pick||{scope:'all'};
+  U.forEach(function(u){u.open=(p.scope!=='open');});
+  if(p.scope!=='open')return;
+  var band=Math.max(1,Math.round(p.band||1)),step=Math.max(1,Math.round(p.step||1));
+  ['stocks','reits'].forEach(function(kind){
+    var rows=U.filter(function(u){return u.kind===kind;});
+    var under=rows.filter(function(r){return zoneOf(kind,r.sigma)==='under';}).sort(function(x,y){return y.sigma-x.sigma;});
+    var over=rows.filter(function(r){return zoneOf(kind,r.sigma)==='over';}).sort(function(x,y){return x.sigma-y.sigma;});
+    var normal=rows.filter(function(r){return zoneOf(kind,r.sigma)==='normal';}).sort(function(x,y){return Math.abs(x.sigma)-Math.abs(y.sigma);});
+    [under,over,normal].forEach(function(list){list.slice(0,band).forEach(function(r,i){if(i%step===0)r.open=true;});});
+  });
+}
+/* names whose sigma card is open to everyone: the directory's rule (funds left out, ranks 1, 3, 5 ... down to 40 in each zone; members: all) */
+function markCardFree(){
+  var mem=window.YS_ACCESS&&YS_ACCESS.ok(),isF=function(u){return !!(window.YS_FUNDS&&YS_FUNDS.isFund(u.ticker));};
+  U.forEach(function(u){u.cardFree=!!mem&&!isF(u);});if(mem)return;
+  ['stocks','reits'].forEach(function(kind){
+    var rows=U.filter(function(u){return u.kind===kind&&!isF(u);});
+    var under=rows.filter(function(r){return zoneOf(kind,r.sigma)==='under';}).sort(function(x,y){return y.sigma-x.sigma;});
+    var over=rows.filter(function(r){return zoneOf(kind,r.sigma)==='over';}).sort(function(x,y){return x.sigma-y.sigma;});
+    var normal=rows.filter(function(r){return zoneOf(kind,r.sigma)==='normal';}).sort(function(x,y){return Math.abs(x.sigma)-Math.abs(y.sigma);});
+    [under,over,normal].forEach(function(list){list.forEach(function(r,i){if(i<40&&i%2===0)r.cardFree=true;});});
+  });
+}
+function loadUniverse(){
+  var sd=window.__sd;
+  var bust='?h='+Math.floor(Date.now()/300000);
+  return sd.fetchLiveRows(LIVE_URL_STOCKS+bust,LIVE_URL_REITS+bust).then(function(res){
+    if(!res||!res.lines||!res.lines.length)throw new Error('empty');
+    var seen={},list=[];
+    res.lines.forEach(function(line,i){
+      var kind=res.tags[i]==='reits'?'reits':'stocks';
+      var rec=sd.parseRow(line,kind==='reits'?sd.SCHEMA_REITS:sd.SCHEMA_STOCKS).rec;if(!rec)return;
+      var a=sd.analyzeRow(rec),t=String(a.ticker||'').trim().toUpperCase();
+      if(!t||t==='–'||seen[t]||rec.yield===null||!isFinite(rec.yield))return;
+      seen[t]=1;
+      var name=(String(a.name||'').trim().replace(/^THE\s+/i,'').split(/\s+/).map(sd.abbreviateCompanyWord).join(' ').replace(/,+$/,''))||t;
+      list.push({kind:kind,ticker:t,name:name,yield:rec.yield,
+        price:(rec.price!==null&&isFinite(rec.price)&&rec.price>0)?rec.price:null,
+        div:(rec.divDollar!==null&&isFinite(rec.divDollar)&&rec.divDollar>0)?rec.divDollar:null,
+        /* dividend growth of the past 3 years; the 10-year rate when a name has no 3-year figure */
+        dgr:(rec.divGrowth3y!==null&&isFinite(rec.divGrowth3y))?rec.divGrowth3y:(rec.divGrowth10y!==null&&isFinite(rec.divGrowth10y))?rec.divGrowth10y:null,
+        dgrYrs:(rec.divGrowth3y!==null&&isFinite(rec.divGrowth3y))?3:10,sigma:a.sigma,
+        avg10y:(rec.avg10y!==null&&isFinite(rec.avg10y)&&rec.avg10y>0)?rec.avg10y:null,
+        vol:(rec.volatility!==null&&isFinite(rec.volatility))?rec.volatility:null,open:true});
+    });
+    U=list;markOpen();markCardFree();dvpLive();dataState='ok';uLoaded=Date.now();refreshPicked();render();
+  }).catch(function(){if(!U.length)dataState='error';render();});
+}
+/* The picked stocks follow the live data (same 15-minute refresh as the card): a stock picked earlier, or opened
+   again from the workspace, takes today's stock price, dividend and yield, unless the visitor typed their own */
+var uLoaded=0;
+function refreshPicked(){
+  ['A','B'].forEach(function(side){var r=S[side];if(!r||!r.ticker||r.edited||r.custom)return;
+    var u=null;U.forEach(function(x){if(x.ticker===r.ticker)u=x;});if(!u)return;
+    r.yield=round2(u.yield);r.div=(u.div&&u.price)?u.div:null;r.price=r.div?round2(u.price):null;
+    if(u.avg10y!==null)r.ty=round2(u.avg10y);});
+}
+setInterval(function(){loadUniverse();},15*60*1000);
+function round2(v){return Math.round(v*100)/100;}
+function trimNum(v){return String(round2(v)).replace(/\.0+$/,'');}
+/* Normalize div growth: long-run rate per group = the Macro page's median of all yearly raises (Stocks / REITs view) */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.uSw');if(!b)return;e.preventDefault();
+  if(b.getAttribute('data-side')==='B'){var r=S.B;
+    if(r.unit==='sh'){r.unit='';r.start=Math.round(r.start);}else{r.unit='sh';if(!(r.shN>=0))r.shN=shOn()?S.shN:100;}
+    render();var j=document.querySelector('[data-side="B"][data-key="start"],[data-side="B"][data-key="shN"]');if(j)j.focus();return;}
+  if(S.unit==='sh'){S.unit='';S.start=Math.round(S.start);}else{S.unit='sh';if(!(S.shN>=0))S.shN=100;}render();var i=document.getElementById('i_start');if(i)i.focus();});
+document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('uSw')){e.preventDefault();e.target.click();}});
+/* Long-run growth: live from dvp.js (the Macro card's rules); these constants are only the fallback if history.csv can't load */
+var LR_SCN={stocks:[6.2,9.4],reits:[3.6,6.1]},LR_GROUP={stocks:8.0,reits:5.6},NINFO=false,PGINFO=false,PSINFO=false;
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.psInfo');if(!b)return;e.preventDefault();e.stopPropagation();PSINFO=!PSINFO;render();},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.pgLabs');if(!b)return;e.preventDefault();e.stopPropagation();PGINFO=!PGINFO;render();},true);
+/* Labs note under Price growth: the conclusion of the Macro study, with the live numbers */
+function pgNote(){
+  var side=S.A.ticker?'A':'B',kind=S[side].kind==='reits'?'reits':'stocks';
+  return '<div class="nNote">Companies that raised their dividend slowly saw the stock price grow faster than the dividend; fast raisers saw it grow slower. Bought undervalued, the stock price outgrew the dividend in aggregate. <a href="https://tools.yieldsigma.com/card-macro.html#dvp'+(kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener">See the Labs study</a></div>';
+}
+
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.nInfo');if(!b)return;e.preventDefault();NINFO=!NINFO;render();});
+function lrMid(kind){var L=window.YS_DVP&&YS_DVP.lr?YS_DVP.lr(kind):null;return L?L.mid:(LR_GROUP[kind==='reits'?'reits':'stocks']);}
+function pgFrom(dg,kind){return round2(window.YS_DVP?YS_DVP.price(dg,kind):dg);}
+/* Scenario (Low · Mid · High) per side. Mid = the presets of the picked stock (r.base). Low / High:
+   - Div growth: dvp.js divRange (its own slowest / fastest 10-year rate, High at most +5 points)
+   - Price growth: that div growth + the 25th / 75th percentile gap of its category and bell curve shape cell,
+     kept within the stock's own worst / best stretch (dvp.js range)
+   - Target yield, on the side where the yield coming back to its average hurts the result (Low for a yield above its
+     average, High for one below it): Textbook = 2 years later, Defined = halfway, Loose / Not normalizing = no comeback */
+function scnCalc(r,v){if(v&&v!=='mid'&&r.base&&window.YS_DVP&&YS_DVP.range&&scnInconclusive(r))v='mid';return scnRaw(r,v);}
+function scnRaw(r,v){var b=r.base;if(!b||!window.YS_DVP||!YS_DVP.range)return null;
+  var o={dgr:b.dgr,ty:b.ty,ry:b.ry,pg:pgFrom(b.dgr,r.kind),lr:b.lr,fy:b.fy};if(v==='mid'||!v)return o;
+  /* Normalize div growth: Long-run growth = the 25th / 75th percentile of the list's yearly median raise
+     (2004–2025: stocks 6.2 / 9.4, REITs 3.6 / 6.1); Normalize over: the weaker side moves toward the
+     long-run rate on the bad side faster (falling) or slower (rising), half or one and a half times the years */
+  var L=window.YS_DVP&&YS_DVP.lr?YS_DVP.lr(r.kind):null,LS=L?[L.lo,L.hi]:LR_SCN[r.kind==='reits'?'reits':'stocks'];if(LS)o.lr=v==='lo'?LS[0]:LS[1];
+  var D=YS_DVP.divRange(r.ticker,b.dgr,r.kind);if(D)o.dgr=v==='lo'?D.lo:D.hi;
+  var capS=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;if(o.dgr>capS)o.dgr=Math.max(capS,b.dgr);   /* the calculator's growth cap holds on Highest too */
+  var R=YS_DVP.range(r.ticker,o.dgr,r.kind);if(!R)return null;
+  o.pg=round2(o.dgr+(v==='lo'?R.lo:R.hi));
+  var under=isFinite(b.ty)&&r.yield>b.ty, weak=(v==='lo')===under;
+  if(weak&&isFinite(b.ty)){if(R.shape==='T')o.ry=(b.ry||4)+2;else if(R.shape==='D')o.ty=round2((r.yield+b.ty)/2);else o.ty=round2(r.yield);}
+  o.dgr=round2(o.dgr);
+  if(isFinite(o.lr)&&isFinite(b.fy)){var falling=o.dgr>o.lr,fast=(v==='lo')===falling;o.fy=Math.max(1,Math.round(b.fy*(fast?0.5:1.5)));}
+  return o;}
+function applyScn(r){var o=scnCalc(r,r.scn);if(!o)return false;r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;return true;}
+/* Inconclusive (extremes only): Mid only when today's dividend growth is below 0% (a cut, or specials in the rate),
+   or when Lowest / Highest would land outside 0–25% dividend growth or −5% to 25% stock price growth a year */
+function scnInconclusive(r){var b=r.base;if(!b||!(b.dgr>=0))return true;
+  var ok=function(c){return c&&c.dgr>=0&&c.dgr<=25&&c.pg>=-5&&c.pg<=25;};
+  return !(ok(scnRaw(r,'lo'))&&ok(scnRaw(r,'hi')));}
+function scnSeg(side){var r=S[side];if(!r||!r.ticker||r.custom||!r.base)return '';if(!scnCalc(r,'lo'))return '';var v=r.scn||'mid';
+  return '<div class="scnSeg">'+[['lo','Lowest','▼'],['mid','Mid','●'],['hi','Highest','▲']].map(function(o){var c=scnCalc(r,o[0])||{};
+    if(o[0]!=='mid'&&scnInconclusive(r))return '<button type="button" disabled class="off" title="Inconclusive for this stock: Mid only" aria-label="'+o[1]+', inconclusive">'+o[2]+'</button>';
+    return '<button type="button" data-scn="'+o[0]+'" data-sd="'+side+'" class="'+(v===o[0]?'on':'')+'" title="'+o[1]+': div growth '+trimNum(c.dgr)+'%, price growth '+trimNum(c.pg)+'%'+(isFinite(c.ty)?', target yield '+trimNum(c.ty)+'% over '+c.ry+' yrs':'')+(S.fade&&isFinite(c.lr)?', long-run growth '+trimNum(c.lr)+'% over '+c.fy+' yrs':'')+'" aria-label="'+o[1]+'">'+o[2]+'</button>';}).join('')+'</div>';}
+function outcAvail(){return S.mode==='div'&&!!(scnSeg('A')||(S.compare&&scnSeg('B')));}
+/* Outcomes row: sits on the line between Starting yield and Div growth, the fields it changes start there */
+function scnRow(){if(!outcAvail())return '';
+  var lab='<label class="outcLab"><a href="#" class="dotLink outcLk" aria-expanded="'+(S.outc?'true':'false')+'">outcomes</a>'+(S.outc?'<button type="button" class="labsPill scInfo" aria-expanded="'+(SCINFO?'true':'false')+'">Labs</button>':'')+'</label>';
+  var a=S.outc?scnSeg('A'):'',b=S.outc&&S.compare?scnSeg('B'):'';
+  var h=S.compare?'<div class="f two scnRow">'+lab+(a||'<span></span>')+(b||'<span></span>')+'</div>':'<div class="f scnRow">'+lab+(a||'<span></span>')+'</div>';
+  if(S.outc&&SCINFO)h+='<div class="nNote">Three possible outcomes: <b>▼ Lowest</b>, <b>● Mid</b> and <b>▲ Highest</b>. It compiles the statistical dynamics found in the Macro studies and other Labs analysis into three outcomes, based on the data. A Stardust Capital Labs proprietary take. <a href="https://www.yieldsigma.com/methodology/outcomes" target="_blank" rel="noopener">Methodology</a></div>';
+  return h;}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.outcLk');if(!b)return;e.preventDefault();e.stopPropagation();
+  S.outc=!S.outc;
+  if(!S.outc)['A','B'].forEach(function(k){var r=S[k];if(r&&r.scn){delete r.scn;var o=scnCalc(r,'mid');if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}}});
+  render();},true);
+var SCINFO=false;
+document.addEventListener('change',function(e){if(!e.target||e.target.id!=='i_outc')return;S.outc=e.target.checked;
+  if(!S.outc)['A','B'].forEach(function(k){var r=S[k];if(r&&r.scn){delete r.scn;var o=scnCalc(r,'mid');if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}}});
+  render();});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.scInfo');if(!b)return;e.preventDefault();e.stopPropagation();SCINFO=!SCINFO;render();},true);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-scn]');if(!b)return;e.preventDefault();
+  var r=S[b.getAttribute('data-sd')],v=b.getAttribute('data-scn');if(!r||!r.ticker)return;
+  if(!r.scn&&r.base&&isFinite(r.fy))r.base.fy=r.fy;   /* leaving Mid: keep the visitor's own Normalize years as Mid's */
+  if(v==='mid')delete r.scn;else r.scn=v;var o=scnCalc(r,v);if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}render();});
+/* once the live list-history gaps are worked out, refresh Price growth on picked stocks the visitor hasn't edited */
+function dvpLive(){if(window.YS_DVP)YS_DVP.loadLive(function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return true;return false;},function(t){var k=function(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');},kt=k(t);for(var i=0;i<U.length;i++)if(k(U[i].ticker)===kt)return (window.YS_FUNDS&&YS_FUNDS.isFund(U[i].ticker))?null:(U[i].kind==='reits'?'reits':'stocks');return null;}).then(function(){var ch=false;['A','B'].forEach(function(k){var r=S[k];if(r&&r.ticker&&r.base){var nl=lrMid(r.kind);if(isFinite(nl)&&nl!==r.base.lr){if(!r.scn&&r.lr===r.base.lr)r.lr=nl;r.base.lr=nl;}}if(r&&r.ticker&&r.scn&&r.base){applyScn(r);ch=true;return;}if(r&&r.ticker&&!r.edited&&isFinite(r.dgr)){var v=pgFrom(r.dgr,r.kind);if(Math.abs(v-r.pg)>0.001){r.pg=v;ch=true;}}});if(typeof render==='function')render();});}
+/* ===== PRO preview (mock, Dec 14 2026): the research behind the presets, one stock (A) ===== */
+var PROOPEN=false;
+function proCard(){
+  var r=S.A;if(S.mode!=='div'||!r||!r.ticker||!r.base||!window.YS_DVP)return '';
+  var t=r.ticker,kind=r.kind==='reits'?'reits':'stocks',KL=kind==='reits'?'REITs':'stocks',hash=kind==='reits'?'-reits':'';
+  var u=null;for(var i=0;i<U.length;i++)if(U[i].ticker===t){u=U[i];break;}
+  var lk=function(href,txt){return '<a href="'+href+'" target="_blank" rel="noopener">'+(txt||'Source')+' ↗</a>';};
+  var f2=function(v){return isFinite(v)?trimNum(Math.round(v*100)/100):'–';},f1=function(v){return isFinite(v)?(Math.round(v*10)/10).toFixed(1):'–';};
+  var sg=function(v){return (v<0?'−':'+')+Math.abs(v).toFixed(1);};
+  var b=r.base,dg=b.dgr,L=YS_DVP.lr?YS_DVP.lr(kind):null,ST=YS_DVP.live?YS_DVP.live(kind):null,ci=YS_DVP.catOf(dg),C=ST?ST.cats[ci]:null,gap=YS_DVP.gapFor(dg,kind);
+  var R=YS_DVP.range(t,dg,kind),D=YS_DVP.divRange(t,dg,kind),SH={T:'Textbook',D:'Defined',L:'Loose / Not normalizing'},BACK={T:71,D:57,L:39};
+  var macro='https://tools.yieldsigma.com/card-macro.html';
+  if(!PROOPEN)return '';
+  var h='<div class="proCard"><div class="ph"><b>'+esc(t)+' · the research behind these numbers</b><span class="proTag">PRO</span></div>';
+  h+='<div class="it"><div class="k">Dividend growth '+lk(macro+'#divgrowth'+hash,'Macro card')+'</div><div class="v">Preset <b>'+f2(dg)+'%</b> a year: '+esc(t)+'’s own dividend growth over the past '+(r.dgrYrs||10)+' years'+(r.note?' ('+esc(r.note)+')':'')+'.'+(L?' The '+KL+' list’s median raise, '+L.from+' to '+L.to+', is <b>'+f1(L.mid)+'%</b>; that’s the long-run rate it fades toward.':'')+'</div></div>';
+  h+='<div class="it"><div class="k">Stock price growth '+lk(macro+'#dvp'+hash,'Labs study')+'</div><div class="v">Preset <b>'+f2(pgFrom(dg,kind))+'%</b> a year = '+f2(dg)+'% dividend growth '+(gap<0?'−':'+')+' <b>'+f1(Math.abs(gap))+'</b> points, the measured gap for '+KL+' raising '+YS_DVP.CATS[ci].lab+' a year'+(C?': across '+C.n.toLocaleString()+' ten-year stretches of '+C.names+' '+KL+', the stock price grew a median '+f1(C.medPx)+'% against '+f1(C.medDiv)+'% dividend growth':'')+'.</div></div>';
+  if(u){var shp=R?R.shape:null;
+    h+='<div class="it"><div class="k">Target yield '+lk('https://tools.yieldsigma.com/yield-sigma-history.html?t='+encodeURIComponent(t),'History')+'</div><div class="v">Target <b>'+f2(b.ty)+'%</b>, '+esc(t)+'’s 10-year average yield, against <b>'+f2(r.yield)+'%</b> today ('+(isFinite(u.sigma)?'<b>'+sg(u.sigma)+'σ</b>':'σ n/a')+'). Over <b>'+b.ry+' years</b>, set by its Yield Sigma Volatility'+(isFinite(u.vol)?' of '+Math.round(u.vol)+'%':'')+'.'+(shp?' Bell curve shape: <b>'+SH[shp]+'</b>; across the list, yields with this shape got back to their 10-year average within 48 months <b>'+BACK[shp]+'%</b> of the time.':'')+'</div></div>';}
+  var lo=scnRaw(r,'lo'),hi=scnRaw(r,'hi'),inc=scnInconclusive(r);
+  h+='<div class="it"><div class="k">Outcomes ▼ ● ▲ '+lk('https://www.yieldsigma.com/methodology/outcomes','Methodology')+'</div><div class="v">'+(inc?'Mid only: '+esc(t)+'’s data is too extreme for a Lowest and Highest.':
+    'Dividend growth <b>'+f2(lo.dgr)+'%</b> to <b>'+f2(hi.dgr)+'%</b>'+(D?', from '+esc(t)+'’s own slowest and fastest 10-year rates (stretches with a 30%+ dividend drop left out)':'')+'. Stock price growth <b>'+f2(lo.pg)+'%</b> to <b>'+f2(hi.pg)+'%</b>, the middle half of '+(R&&R.fromCell?'its '+YS_DVP.CATS[ci].lab+' × '+SH[R.shape]+' peers':'its '+YS_DVP.CATS[ci].lab+' category')+(R&&R.guard?', kept inside '+esc(t)+'’s own best and worst stretches':'')+'.')+'</div></div>';
+  if(L)h+='<div class="it"><div class="k">Long-run band '+lk(macro+'#divgrowth'+hash,'Macro card')+'</div><div class="v">Lowest and Highest fade toward <b>'+f1(L.lo)+'%</b> and <b>'+f1(L.hi)+'%</b>: the 25th and 75th percentile of the '+KL+' list’s yearly median raise, '+L.from+' to '+L.to+'.</div></div>';
+  h+='<div class="ft">Worked out live from the list’s own history. Stardust Capital Labs.</div></div>';
+  return h;
+}
+function proRow(){if(S.mode!=='div'||!S.A.ticker||!S.A.base)return '';
+  return '<div class="proRow"><a href="#" class="dotLink proLk" aria-expanded="'+(PROOPEN?'true':'false')+'">the research behind these numbers</a><span class="proTag">PRO</span></div>'+proCard();}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.proLk');if(!b)return;e.preventDefault();e.stopPropagation();PROOPEN=!PROOPEN;render();},true);
+function applyPick(side,u,byUser){
+  if(!u||!u.open)return;
+  /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
+     (only a pick made here: one that arrived from the workspace or the address is not sent back) */
+  if(byUser&&side==='A'&&u.ticker&&window.parent!==window){try{window.parent.postMessage({ysTicker:String(u.ticker).trim().toUpperCase()},'*');}catch(e){}}
+  if(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))document.activeElement.blur();
+  var r=S[side];
+  r.kind=u.kind;r.lr=lrMid(u.kind);
+  r.yield=round2(u.yield);
+  var cap=(S.pick&&isFinite(S.pick.cap)&&S.pick.cap>0)?S.pick.cap:Infinity;
+  /* picking a stock pre-fills Price growth from its div growth plus the list-history gap for its group
+     (dvp.js, Labs: dividend growth vs stock price growth); a starting value the visitor can change */
+  if(u.dgr!==null&&u.dgr>cap){r.dgr=round2(cap);r.pg=pgFrom(r.dgr,u.kind);r.note='growth capped at '+trimNum(cap)+'% (its '+(u.dgrYrs||10)+'-year rate is '+trimNum(round2(u.dgr))+'%)';}
+  else if(u.dgr!==null){r.dgr=round2(u.dgr);r.pg=pgFrom(r.dgr,u.kind);r.note='';}
+  else r.note='no dividend growth on file; growth rates left as they were';
+  r.dgrYrs=u.dgrYrs||10;
+  /* Reversion defaults: target = the stock's 10-yr average yield; years from its
+     Volatility (yield gap/σ ratio) tier: below 21% = 2 yrs, 21–40% = 4, 40%+ = 6. */
+  if(u.avg10y!==null)r.ty=round2(u.avg10y);
+  if(u.vol!==null)r.ry=u.vol<21?2:(u.vol<40?4:6);
+  r.ticker=u.ticker;r.tname=u.name;r.edited=false;r.custom=false;
+  r.base={dgr:r.dgr,ty:r.ty,ry:r.ry,lr:r.lr,fy:(r.scn&&r.base&&isFinite(r.base.fy))?r.base.fy:(isFinite(r.fy)?r.fy:10)};if(r.scn)applyScn(r);
+  r.div=(u.div&&u.price)?u.div:null;r.price=r.div?round2(u.price):null;
+  /* Stock lock (Compare): B follows A's stock; B's price stays its own to edit */
+  if(side==='A'&&S.compare&&S.lockStock){applyPick('B',u,false);return;}
+  render();
+}
+function matches(q){
+  q=q.trim().toUpperCase();if(!q)return [];
+  var starts=[],inName=[];
+  U.forEach(function(u){
+    if(u.ticker.indexOf(q)===0)starts.push(u);
+    else if(u.name.toUpperCase().indexOf(q)>=0)inName.push(u);
+  });
+  starts.sort(function(x,y){return x.ticker.length-y.ticker.length||(x.ticker<y.ticker?-1:1);});
+  return starts.concat(inName).slice(0,8);
+}
+/* Ticker names belong to the dividend tab only; Fixed return always says A and B. */
+function unlink(side){var r=S[side];r.ticker=null;r.tname=null;r.edited=false;r.note='';r.price=null;r.div=null;r.custom=false;render();}
+/* Price box: shown once a stock with a dividend on file is picked. Price and
+   starting yield are tied together: yield = dividend / price. */
+/* No stock picked: the price box is still there. The first price typed fixes a dividend amount from the starting yield
+   (price x yield); after that price and yield are tied the same way as for a stock. Clearing the box unties them. */
+function hasPrice(side){var r=S[side];return !!((r.ticker||r.custom)&&r.div>0&&r.price>0);}
+/* Starting amount in shares (Dec 2026): dividend tab, with a price in column A. The $ in the box switches to sh;
+   the number typed is shares, and the starting amount is shares x A's price (the rest runs on that amount;
+   with Compare, B starts with the same amount unless set on its own) */
+function shAvail(){return S.mode==='div'&&!setsOn()&&hasPrice('A');}
+function shOn(){return S.unit==='sh'&&shAvail();}
+function shSync(){
+  if(shOn()){if(!(S.shN>=0))S.shN=100;S.start=Math.round(S.shN*S.A.price*100)/100;}
+  if(shBOn()){if(!(S.B.shN>=0))S.B.shN=100;S.B.start=Math.round(S.B.shN*S.B.price*100)/100;}
+}
+/* B in shares: with the lock on, B copies A's share count (priced at B's own price); with it open, B has its own $ | sh switch */
+function shBAvail(){return S.compare&&S.mode==='div'&&!setsOn()&&hasPrice('B');}
+function shBLocked(){return shBAvail()&&S.B.start==null&&shOn();}
+function shBOn(){return shBAvail()&&S.B.start!=null&&S.B.unit==='sh';}
+function startBox(){
+  if(!shAvail())return '<div class="unit pre"><input type="number" id="i_start" value="'+esc(S.start)+'" step="100"'+minAttr('start')+'><span>$</span></div>';
+  var on=shOn();
+  return '<div class="unit pre shTog"><input type="number" id="i_start" value="'+esc(on?S.shN:S.start)+'" step="'+(on?1:100)+'" min="0"><span class="uSw" role="button" tabindex="0" title="'+(on?'In shares. Click for dollars':'In dollars. Click for shares')+'">'+(on?'sh':'$')+'</span></div>';
+}
+function sideLabel(side){return (S.mode==='div'&&S[side].ticker)||side;}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function num(v,d){var x=parseFloat(v);return isFinite(x)?x:d;}
+function money(v){if(!isFinite(v))return '–';var neg=v<0;v=Math.abs(v);return (neg?'−':'')+'$'+Math.round(v).toLocaleString('en-US');}
+function moneyShort(v){var a=Math.abs(v);if(a>=1e6)return '$'+(v/1e6).toFixed(a>=1e7?0:1).replace(/\.0$/,'')+'M';if(a>=1e3)return '$'+(v/1e3).toFixed(a>=1e4?0:1).replace(/\.0$/,'')+'k';return '$'+Math.round(v);}
+function money2(v){return isFinite(v)?'$'+v.toFixed(2):'–';}
+function pct(v,d){return isFinite(v)?v.toFixed(d===undefined?1:d)+'%':'–';}
+
+/* ---------------- model ----------------
+   Month by month. Contributions go in at the start of each month and rise
+   once a year by the "raise" rate.
+   Fixed return: interest is credited at the end of each compounding period.
+   Dividend growth: one share starts at $100 yielding the starting yield; the
+   price grows smoothly at the price-growth rate, the dividend per share is
+   raised once a year at the dividend-growth rate and paid quarterly, and is
+   either reinvested at that day's price or taken as cash. */
+/* Annualized return (IRR, money-weighted): the one monthly rate that, applied
+   to every dollar for exactly as long as it was invested, lands on the ending
+   balance; shown as a yearly rate. With no monthly additions it equals the
+   plain CAGR. Found by halving the search range until it settles. */
+function annualizedReturn(cf){
+  function npv(r){var v=0,d=1;for(var t=0;t<cf.length;t++){v+=cf[t]/d;d*=1+r;}return v;}
+  var hasIn=cf.some(function(x){return x<0;}),hasOut=cf.some(function(x){return x>0;});
+  if(!hasIn||!hasOut)return NaN;
+  var lo=-0.5,hi=0.5,flo=npv(lo),fhi=npv(hi);   /* monthly rates: about -100% to +13,000% a year */
+  if(!isFinite(flo)||!isFinite(fhi)||flo*fhi>0)return NaN;
+  for(var i=0;i<200;i++){var mid=(lo+hi)/2,fm=npv(mid);if(fm===0)break;if(fm*flo>0){lo=mid;flo=fm;}else hi=mid;}
+  return (Math.pow(1+(lo+hi)/2,12)-1)*100;
+}
+function simulate(sh,r,mode){
+  var Y=Math.max(1,Math.min(60,Math.round(sh.years)));
+  var m=sh.monthly,rows=[],contrib=sh.start,wd=!!sh.wd,wdr=0,dep=0;   /* wd: withdrawal mode, money comes out each month */
+  /* month-by-month money in (negative) and out (positive), for the annualized return */
+  var cf=[];for(var ci=0;ci<=12*Y;ci++)cf.push(0);cf[0]-=sh.start;
+  rows.push({y:0,contrib:contrib,value:sh.start,flow:0,cash:0,inc:0,wdr:0,wy:0});
+  if(mode==='fixed'){
+    /* comp 0 = "None (paid out)": the return is paid out each month instead of added to the
+       balance (like dividends not reinvested), so the balance stays at the money put in */
+    var n=r.comp,bal=sh.start,rate=r.ret/100,fcash=0;
+    for(var y=1;y<=Y;y++){
+      var startBal=bal,added=0,paid=0,wy=0;
+      for(var mo=1;mo<=12;mo++){
+        if(wd){var tk=Math.min(m,bal);bal-=tk;wdr+=tk;wy+=tk;cf[(y-1)*12+mo-1]+=tk;if(bal<=0.005&&!dep)dep=y;}
+        else{bal+=m;contrib+=m;added+=m;cf[(y-1)*12+mo-1]-=m;}
+        if(n===0){var e=bal*rate/12;paid+=e;fcash+=e;cf[(y-1)*12+mo]+=e;}
+        else if(mo%(12/n)===0)bal*=1+rate/n;
+      }
+      rows.push({y:y,contrib:contrib,value:bal,flow:n===0?paid:bal-startBal-added+wy,cash:fcash,inc:0,wdr:wdr,wy:wy});
+      m*=1+sh.raise/100;
+    }
+  }else{
+    /* Normalize div growth (optional, Dec 2026): dividend growth moves in a straight line from the starting rate to the
+       long-run rate over "fy" years, down or up, then holds. Rate and period are the visitor's call. */
+    function rateIn(start,y){
+      if(!sh.fade)return start;
+      var lr=isFinite(r.lr)?r.lr:8,n=Math.max(1,Math.round(isFinite(r.fy)&&r.fy>0?r.fy:10));
+      return start+(lr-start)*Math.min(y-1,n)/n;
+    }
+    /* Stock price growth is always the visitor's Price growth. Target yield (optional) only re-rates the
+       stock price: as the yield moves in a straight line to the target over the "ry" years, the stock price
+       moves by the exact inverse (starting yield ÷ yield), on top of the Price growth */
+    var rev=!!sh.revert&&isFinite(r.ty)&&r.ty>0&&r.yield>0;
+    var ryM=12*Math.max(1,Math.round(isFinite(r.ry)?r.ry:4));
+    function yieldAt(mIdx){return r.yield+(r.ty-r.yield)*Math.min(mIdx,ryM)/ryM;}
+    var P=100,Pg=100,shares=sh.start/P,bought=shares,D=r.yield/100*P,cash=0,divCum=0,D0=D,Pprev=P;
+    rows[0].yl=r.yield;rows[0].pI=1;rows[0].dI=1;rows[0].sh=shares;rows[0].shB=bought;
+    for(var y2=1;y2<=Y;y2++){
+      if(y2>1)D*=1+rateIn(r.dgr,y2)/100;
+      var pm=Math.pow(1+r.pg/100,1/12);
+      var inc=0,wy2=0;
+      for(var mo2=1;mo2<=12;mo2++){
+        Pg*=pm;P=rev?Pg*(r.yield/yieldAt((y2-1)*12+mo2)):Pg;
+        if(wd){var ts=Math.min(m/P,shares);shares-=ts;wdr+=ts*P;wy2+=ts*P;cf[(y2-1)*12+mo2]+=ts*P;if(shares*P<=0.005&&!dep){dep=y2;shares=0;}}
+        else{shares+=m/P;bought+=m/P;contrib+=m;cf[(y2-1)*12+mo2]-=m;}
+        if(mo2%3===0){
+          var pay=shares*D/4;inc+=pay;divCum+=pay;
+          if(r.reinvest)shares+=pay/P;else{cash+=pay;cf[(y2-1)*12+mo2]+=pay;}
+        }
+      }
+      /* yield on cost, same convention as the card: the yearly dividend after this year's raise
+         (shares held now x next year's dividend per share), divided by the money put in */
+      var fwd=shares*D*(1+rateIn(r.dgr,y2+1)/100);
+      rows.push({y:y2,contrib:contrib,value:shares*P,flow:inc,cash:cash,inc:inc,fwd:fwd,divCum:divCum,g:rateIn(r.dgr,y2),wdr:wdr,wy:wy2,
+        yl:D/P*100,pgy:(P/Pprev-1)*100,pI:P/100,dI:D/D0,sh:shares,shB:bought});
+      Pprev=P;
+      m*=1+sh.raise/100;
+    }
+  }
+  rows.forEach(function(row){row.real=row.value/Math.pow(1+sh.infl/100,row.y);});
+  rows.cf0=cf.slice();
+  cf[12*Y]+=rows[rows.length-1].value;
+  rows.irr=annualizedReturn(cf);rows.dep=dep;
+  return rows;
+}
+/* Set (fixed return tab): each set locks the years so far; the next period starts from the
+   locked balance with its own inputs, as if the balance moved into a new holding. */
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function chain(list,mode,infl){
+  var rows=[],base={y:0,contrib:0,wdr:0,cash:0,divCum:0},cfAll=[],marks=[],dep=0,carry=0;
+  list.forEach(function(seg,k){
+    var sh=clone(seg.sh);if(k>0)sh.start=carry;
+    var R=simulate(sh,seg.r,mode),startC=k===0?0:sh.start,off=base.y*12;
+    R.cf0.forEach(function(v,t){if(k>0&&t===0)v+=sh.start;cfAll[off+t]=(cfAll[off+t]||0)+v;});
+    R.forEach(function(r,i){if(k>0&&i===0)return;
+      var o=Object.assign({},r);o.y=base.y+r.y;o.contrib=base.contrib+r.contrib-startC;o.wdr=base.wdr+r.wdr;o.cash=base.cash+(r.cash||0);
+      o.divCum=base.divCum+(r.divCum||0);o.seg=k;rows.push(o);});
+    if(R.dep&&!dep)dep=base.y+R.dep;
+    var last=rows[rows.length-1];base={y:last.y,contrib:last.contrib,wdr:last.wdr,cash:last.cash,divCum:last.divCum};carry=last.value;
+    if(k<list.length-1)marks.push(last.y);
+  });
+  for(var t=0;t<cfAll.length;t++)if(!cfAll[t])cfAll[t]=0;
+  rows.forEach(function(r){r.real=r.value/Math.pow(1+infl/100,r.y);});
+  cfAll[cfAll.length-1]+=rows[rows.length-1].value;
+  rows.irr=annualizedReturn(cfAll);rows.dep=dep;rows.marks=marks;
+  return rows;
+}
+var LOCKVAL=null,LOCKVALB=null;   /* the locked balance the current period starts from */
+function setsOn(){return S.mode==='fixed'&&S.sets&&S.sets.length>0;}
+/* P1, P2… markers: a dashed line at each set, label stacked above it */
+function setMarks(A,Y){
+  if(!A.marks||!A.marks.length)return '';
+  var t='<text x="'+(PL+3)+'" y="'+(PT+8)+'" font-size="9.5" font-weight="700" fill="var(--muted)" font-family="var(--mono)">P1</text>';
+  A.marks.forEach(function(y,i){var x=xAt(y,Y);
+    t+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>'+
+      '<text x="'+(x+3).toFixed(1)+'" y="'+(PT+8)+'" font-size="9.5" font-weight="700" fill="var(--ink)" font-family="var(--mono)">P'+(i+2)+'</text>'+
+      '<text x="'+(x+3).toFixed(1)+'" y="'+(PT+18)+'" font-size="9" fill="var(--muted)" font-family="var(--mono)">yr '+y+'</text>';});
+  return t;
+}
+
+/* ---------------- inputs ---------------- */
+/* Hard floors: money and yield can't go below 0, years and fade length below 1.
+   The arrows stop there and typed values are pulled back up to it. */
+var MINS={start:0,monthly:0,years:1,yield:0,fy:1,ty:0.1,ry:1};
+function minAttr(key){return MINS.hasOwnProperty(key)?' min="'+MINS[key]+'"':'';}
+function floorOf(key,v){return (MINS.hasOwnProperty(key)&&v<MINS[key])?MINS[key]:v;}
+/* with Compare on: A in the usual box (shared field), B in its own box beside it */
+function bOr(key){return S.B[key]!=null&&isFinite(S.B[key])?S.B[key]:S[key];}
+function fieldAB(label,id,key,unit,post,step){
+  if(!S.compare)return field(label,id,S[key],unit,post,step);
+  var cls='unit '+(post?'post':'pre');
+  return '<div class="f two"><label for="'+id+'">'+label+'</label>'+
+    '<div class="'+cls+'"><input type="number" id="'+id+'" value="'+esc(S[key])+'" step="'+(step||'any')+'"'+minAttr(key)+'><span>'+unit+'</span></div>'+
+    '<div class="'+cls+'"><input type="number" data-side="B" data-key="'+key+'" value="'+esc(bOr(key))+'" step="'+(step||'any')+'"'+minAttr(key)+'><span>'+unit+'</span></div></div>';
+}
+function shB(sh,Bp){return Object.assign({},sh,{start:Bp&&Bp.start!=null&&isFinite(Bp.start)?Bp.start:(Bp===S.B&&shBLocked()?Math.round(S.shN*S.B.price*100)/100:sh.start),monthly:Bp&&Bp.monthly!=null&&isFinite(Bp.monthly)?Bp.monthly:sh.monthly,raise:Bp&&Bp.raise!=null&&isFinite(Bp.raise)?Bp.raise:sh.raise,years:S.mode==='div'&&Bp&&Bp.years!=null&&isFinite(Bp.years)?Math.max(1,Math.min(60,Math.round(Bp.years))):sh.years});}
+/* starting amount with Compare on: a lock keeps B the same as A; open it to give B its own amount */
+var LOCK_SVG={on:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  off:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>'};
+function startBoxB(lk){
+  if(lk){
+    if(shBLocked())return '<div class="unit pre shTog"><input type="number" readonly tabindex="-1" class="locked" value="'+esc(S.shN)+'"><span>sh</span></div>';
+    return '<div class="unit pre"><input type="number" readonly tabindex="-1" class="locked" value="'+esc(S.start)+'"><span>$</span></div>';
+  }
+  if(!shBAvail())return '<div class="unit pre"><input type="number" data-side="B" data-key="start" value="'+esc(S.B.start)+'" step="100"'+minAttr('start')+'><span>$</span></div>';
+  var on=shBOn();
+  return '<div class="unit pre shTog"><input type="number" data-side="B" data-key="'+(on?'shN':'start')+'" value="'+esc(on?S.B.shN:S.B.start)+'" step="'+(on?1:100)+'" min="0"><span class="uSw" data-side="B" role="button" tabindex="0" title="'+(on?'In shares. Click for dollars':'In dollars. Click for shares')+'">'+(on?'sh':'$')+'</span></div>';
+}
+function startAB(){
+  var lk=S.B.start==null;
+  return '<div class="f two"><label for="i_start">Starting amount <button type="button" class="lockAB'+(lk?' on':'')+'" id="lockStart" title="'+(lk?'A and B start with the same amount. Click to set B on its own':'B has its own starting amount. Click to make it the same as A')+'">'+(lk?LOCK_SVG.on:LOCK_SVG.off)+'</button></label>'+
+    startBox()+
+    startBoxB(lk)+'</div>';
+}
+/* Years with Compare on (dividend growth tab): a lock keeps B's years the same as A's; open it to give B its own */
+function yearsAB(){
+  var lk=S.B.years==null;
+  return '<div class="f two"><label for="i_years">Years <button type="button" class="lockAB'+(lk?' on':'')+'" id="lockYears" title="'+(lk?'A and B run the same years. Click to set B on its own':'B has its own years. Click to make them the same as A')+'">'+(lk?LOCK_SVG.on:LOCK_SVG.off)+'</button></label>'+
+    '<div class="unit post"><input type="number" id="i_years" value="'+esc(S.years)+'" step="1"'+minAttr('years')+'><span>yrs</span></div>'+
+    '<div class="unit post"><input type="number" '+(lk?'readonly tabindex="-1" class="locked" value="'+esc(S.years)+'"':'data-side="B" data-key="years" value="'+esc(S.B.years)+'"')+' step="1"'+minAttr('years')+'><span>yrs</span></div></div>';
+}
+function field(label,id,val,unit,post,step){
+  return '<div class="f"><label for="'+id+'">'+label+'</label><div class="unit '+(post?'post':'pre')+'">'+
+    '<input type="number" id="'+id+'" value="'+esc(val)+'" step="'+(step||'any')+'"'+minAttr(id.replace('i_',''))+'><span>'+unit+'</span></div></div>';
+}
+/* Price at target yield: the dividend amount grown by this side's dividend growth (with the fade, if on)
+   to the year the reversion completes, divided by the target yield; "now" = today's dividend amount at the
+   target yield. Shown only where a dividend amount is known (a picked stock, or your own price). */
+function tgtPx(side){var r=S[side];if(!S.revert||!hasPrice(side)||!(r.ty>0))return null;
+  var ry=Math.max(1,Math.round(isFinite(r.ry)?r.ry:4)),pg=isFinite(r.pg)?r.pg:0;
+  return {now:r.div/(r.ty/100),end:r.price*Math.pow(1+pg/100,ry)*(r.yield/r.ty),ry:ry,price:r.price};}
+function tgtCell(side){var t=tgtPx(side);
+  if(!t)return '<div class="unit post"><div class="tgtFld none" title="Needs a stock picked, or your own price typed">–</div><span></span></div>';
+  var ch=(t.end/t.price-1)*100,r=S[side];
+  var tip='Stock price when the yield reaches '+r.ty+'% in year '+t.ry+': '+(ch>=0?'+':'−')+Math.abs(ch).toFixed(0)+'% from today\u2019s $'+t.price.toFixed(2)+'. At a '+r.ty+'% yield today, the stock price would be $'+t.now.toFixed(2)+'.';
+  return '<div class="unit post"><div class="tgtFld" title="'+esc(tip)+'">$'+t.end.toFixed(2)+'</div><span>yr '+t.ry+'</span></div>';}
+function tgtRow(){if(!(hasPrice('A')||(S.compare&&hasPrice('B'))))return '';
+  var tA=S.compare?null:tgtPx('A'),chA=tA?(tA.end/tA.price-1)*100:null;
+  var lab='<label>Price at target<small class="wm">when yield hits target'+(chA!==null?' · '+(chA>=0?'+':'−')+Math.abs(chA).toFixed(0)+'%':'')+'</small></label>';
+  return S.compare?'<div class="f two sub">'+lab+tgtCell('A')+tgtCell('B')+'</div>':'<div class="f sub">'+lab+tgtCell('A')+'</div>';}
+/* "set by div reversion" is kept per side (older saves had one switch for both) */
+function lockOf(side){var v=S[side].revLock;return typeof v==='boolean'?v:S.revLock!==false;}
+function lockBox(side){return '<label class="lockck" title="'+side+': stock price set by target yield"><input type="checkbox" data-side="'+side+'" data-key="revLock"'+(lockOf(side)?' checked':'')+'></label>';}
+function rateField(label,key,unit,step,sub,off){
+  var tag=(sub&&sub.indexOf('<input')>=0)?'div':'label';
+  var lab='<'+tag+(tag==='div'?' class="lab"':'')+'>'+label+(sub?'<small class="wm">'+sub+'</small>':'')+'</'+tag+'>',cls=sub?' sub':'';
+  /* off: true locks both sides; {A:..,B:..} locks each side on its own */
+  var offA=off&&typeof off==='object'?off.A:off,offB=off&&typeof off==='object'?off.B:off;
+  var dis=offA?' readonly tabindex="-1" class="locked"':'',disB=offB?' readonly tabindex="-1" class="locked"':'';
+  var a='<div class="unit post"><input type="number" data-side="A" data-key="'+key+'" value="'+esc(S.A[key])+'" step="'+(step||'any')+'"'+minAttr(key)+dis+'><span>'+unit+'</span></div>';
+  if(!S.compare)return '<div class="f'+cls+'">'+lab+a+'</div>';
+  var b='<div class="unit post"><input type="number" data-side="B" data-key="'+key+'" value="'+esc(S.B[key])+'" step="'+(step||'any')+'"'+minAttr(key)+disB+'><span>'+unit+'</span></div>';
+  return '<div class="f two'+cls+'">'+lab+a+b+'</div>';
+}
+function compSelect(side){
+  var v=S[side].comp;
+  return '<select data-side="'+side+'" data-key="comp">'+[[12,'Monthly'],[4,'Quarterly'],[1,'Yearly'],[0,'None (paid out)']].map(function(o){
+    return '<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>';
+}
+function pickBox(side){
+  var ph=dataState==='ok'?'Ticker or name':(dataState==='error'?'Unavailable':'Loading…');
+  var pr=hasPrice(side),own=!S[side].ticker,show=pr||own;
+  return '<div class="pick'+(show?' withPrice':'')+'"><input type="text" id="pick'+side+'" placeholder="'+ph+'" autocomplete="off" spellcheck="false" value="'+esc(S[side].ticker||'')+'"'+(dataState==='ok'?'':' disabled')+(side==='B'&&S.compare&&S.lockStock?' readonly tabindex="-1" class="locked" title="Same stock as A. Click the lock next to Stock to pick B on its own"':'')+'>'+
+    (show?'<div class="unit pre price"><input type="text" inputmode="decimal" id="price'+side+'" value="'+(pr?esc(S[side].price):'')+'" placeholder="price" title="'+(own?'Your own price (no stock picked): type it after setting the starting yield':'Stock price per share')+'"><span>$</span><i class="pxStep" aria-hidden="true"><b data-step="1" data-side="'+side+'">▴</b><b data-step="-1" data-side="'+side+'">▾</b></i></div>':'')+
+    '<div class="pickList'+(side==='B'?' right':'')+'" id="pickList'+side+'" hidden></div></div>';
+}
+function srcLine(side){
+  var r=S[side];if(!r.ticker)return '';
+  return '<div class="src '+side.toLowerCase()+'"><b>'+(S.compare?side+' ':'')+'</b>'+esc(r.tname)+' ('+esc(r.ticker)+') · live data'+(r.edited?', adjusted':'')+
+    (r.note?' · '+esc(r.note):'')+'<button type="button" data-clear="'+side+'" title="Unlink this stock (keeps the numbers)">×</button></div>';
+}
+function inputsHtml(){
+  var SO=setsOn(),np=SO?S.sets.length+1:1;
+  var h='<h3 class="hReset">Your money<button type="button" class="resetBtn" title="Back to the starting settings">Reset</button></h3>'+
+    (S.compare?'<div class="colhead"><span></span><b>A</b><b>B</b></div>':'')+
+    (SO?'<div class="f'+(S.compare?' two':'')+'"><label for="i_start">Starting amount <small class="wm">P'+np+', locked</small></label><div class="unit pre"><input type="text" id="i_start" readonly tabindex="-1" class="locked" value="'+Math.round(LOCKVAL||0).toLocaleString('en-US')+'"><span>$</span></div>'+
+        (S.compare?'<div class="unit pre"><input type="text" readonly tabindex="-1" class="locked" value="'+Math.round(LOCKVALB||0).toLocaleString('en-US')+'"><span>$</span></div>':'')+'</div>'
+      :S.compare?startAB():'<div class="f"><label for="i_start">Starting amount</label>'+startBox()+'</div>')+
+    '<div class="flowTog" role="group" aria-label="Money in or out"><button type="button" data-flow="in" class="'+(S.wd?'':'on')+'">Contribution</button><button type="button" data-flow="out" class="'+(S.wd?'on':'')+'">Withdrawal</button></div>'+
+    fieldAB(S.wd?'Monthly withdrawal':'Monthly contribution','i_monthly','monthly','$',false,50)+
+    fieldAB(S.wd?'Raise withdrawals by':'Raise contributions by','i_raise','raise','%/yr',true,0.5)+
+    (S.compare&&S.mode==='div'&&!SO?yearsAB():field(SO?'Years, P'+np:'Years','i_years',S.years,'yrs',true,1))+
+    (S.mode==='fixed'?'<div class="setRow">'+((S.sets||[]).length<3?'<button type="button" id="setBtn" title="Lock the years so far; the next period continues from that balance with new inputs">Set</button>':'')+
+      (SO?'<span class="setInfo">P'+np+' from yr '+S.sets.reduce(function(a,x){return a+x.sh.years;},0)+'</span><button type="button" class="lnk" id="setUndo">Clear last</button><button type="button" class="lnk" id="setAll">Clear all</button>':'')+'</div>':'')+
+    field('Inflation','i_infl',S.infl,'%/yr',true,0.25);
+  h+='<h3>'+(S.mode==='div'?'Dividend assumptions <button type="button" class="nInfo psInfo" aria-expanded="'+(PSINFO?'true':'false')+'" title="Where the presets come from">ⓘ</button>':'Return assumptions')+'</h3>';
+  if(S.mode==='div'&&PSINFO)h+='<div class="nNote">Presets by Stardust Capital Labs: every starting value is set by the stock’s own history and studies of the whole list. Change any of them.</div>';
+  h+='<label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+'> Compare a second scenario</label>';
+  h+='<div class="rateBox">';
+  if(S.compare)h+='<div class="colhead"><span></span><b>A</b><b>B</b></div>';
+  if(S.mode==='div'){
+    var lks=!!S.lockStock,stLab=S.compare?'<label>Stock <button type="button" class="lockAB'+(lks?' on':'')+'" id="lockStock" title="'+(lks?'B uses the same stock as A. Click to pick B on its own':'Click to use the same stock as A for B')+'">'+(lks?LOCK_SVG.on:LOCK_SVG.off)+'</button></label>':'<label>Stock</label>';
+    h+=S.compare
+      ?'<div class="f two pickRow">'+stLab+pickBox('A')+pickBox('B')+'</div>'
+      :'<div class="f pickRow">'+stLab+pickBox('A')+'</div>';
+    /* once a stock is picked, faint notes under the labels say where the numbers came from */
+    var live=S.A.ticker||(S.compare&&S.B.ticker);
+    h+=rateField('Starting yield','yield','%',0.1,live?'current':'')+'<div class="zoneSep"></div>'+scnRow()+rateField('Div growth','dgr','%/yr',0.5,live?'past '+((S.A.ticker?S.A.dgrYrs:S.B.dgrYrs)||10)+' yrs':'');
+    /* div growth and its fade sit together; price growth and the target yield sit together below them */
+    h+='<label class="chk"><input type="checkbox" id="i_fade"'+(S.fade?' checked':'')+'> <a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="The list\'s median dividend growth, year by year">Normalize div growth</a> <button type="button" class="nInfo" aria-expanded="'+(NINFO?'true':'false')+'" title="How it works">ⓘ</button></label>';
+    if(NINFO)h+='<div class="nNote">Dividend growth slides from the stock’s rate to the long-run rate over the years you set, then holds. Fast growers tend to slow down, slow growers to pick up. <a href="https://tools.yieldsigma.com/card-macro.html#divgrowth'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener">See the chart</a></div>';
+    if(S.fade)h+=rateField('Long-run growth','lr','%/yr',0.25,'list median')+rateField('Normalize over','fy','yrs',1);
+    h+='<div class="zoneSep"></div>';
+    h+=rateField('Price growth','pg','%/yr',0.5,live?'<a class="dotLink" href="https://tools.yieldsigma.com/card-macro.html#dvp'+(S.A.kind==='reits'?'-reits':'')+'" target="_blank" rel="noopener" title="Dividend growth vs stock price growth, from the list’s history">list history</a><button type="button" class="pgLabs" aria-expanded="'+(PGINFO?'true':'false')+'">Labs</button>':'');
+    if(live&&PGINFO)h+=pgNote();
+    h+='<label class="chk"><input type="checkbox" id="i_revert"'+(S.revert?' checked':'')+'> Target yield</label>';
+    if(S.revert)h+=rateField('Yield','ty','%',0.1,live?'normal σ':'')+rateField('Target over','ry','yrs',1,live?'by volatility':'')+tgtRow();
+    h+='<div class="zoneSep"></div>';
+    h+='<label class="chk"><input type="checkbox" data-side="A" data-key="reinvest"'+(S.A.reinvest?' checked':'')+'> Reinvest dividends'+(S.compare?' (A)':'')+'</label>';
+    if(S.compare)h+='<label class="chk"><input type="checkbox" data-side="B" data-key="reinvest"'+(S.B.reinvest?' checked':'')+'> Reinvest dividends (B)</label>';
+    h+=proRow();
+    h+=srcLine('A')+(S.compare?srcLine('B'):'');
+    if(dataState==='error')h+='<div class="src">Live data is unavailable right now; the rates can still be typed in.</div>';
+  }else{
+    h+=rateField('Annual return','ret','%',0.25);
+    h+=S.compare
+      ?'<div class="f two"><label>Compounding</label>'+compSelect('A')+compSelect('B')+'</div>'
+      :'<div class="f"><label>Compounding</label>'+compSelect('A')+'</div>';
+  }
+  h+='</div>';
+  return h;
+}
+
+/* ---------------- charts ---------------- */
+var W=640,H=250,PL=58,PR=12,PT=12,PB=26;
+/* Axis top = 4 equal round steps (1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 x a power of ten), so every tick is a round number. */
+function niceMax(v){if(v<=0)return 4;var raw=v/4,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;var steps=[1,1.5,2,2.5,3,4,5,6,8,10],st=10;for(var i=0;i<steps.length;i++){if(f<=steps[i]+1e-9){st=steps[i];break;}}st*=p;return st*4;}
+function axes(max,Y){
+  var s='',ticks=4;
+  for(var i=0;i<=ticks;i++){
+    var v=max*i/ticks,y=PT+(H-PT-PB)*(1-i/ticks);
+    s+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y+'" y2="'+y+'" stroke="var(--rule)" stroke-width="1"'+(i?' stroke-dasharray="2 4"':'')+'/>';
+    s+='<text x="'+(PL-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">'+moneyShort(v)+'</text>';
+  }
+  var step=Y<=10?1:Y<=20?2:Y<=40?5:10;
+  for(var yr=0;yr<=Y;yr+=step){
+    s+='<text x="'+xAt(yr,Y)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">'+(yr===0?'Now':'Yr '+yr)+'</text>';
+  }
+  return s;
+}
+/* BAND: the yearly-bars chart puts Now and every year in an equal slot, the bar and its label centered in it */
+var BAND=false;
+function xAt(yr,Y){return BAND?PL+(W-PL-PR)*(yr+0.5)/(Y+1):PL+(W-PL-PR)*yr/Y;}
+function yAt(v,max){return PT+(H-PT-PB)*(1-v/max);}
+function crossMark(cs,Y){
+  return (cs||[]).map(function(c,i){return crossMark1(c,Y,c.text,i);}).join('');
+}
+function crossMark1(c,Y,label,i){
+  var x=xAt(c.y,Y).toFixed(1);
+  return '<line x1="'+x+'" x2="'+x+'" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--gold)" stroke-width="1.2" stroke-dasharray="3 3"/>'+
+    '<text x="'+x+'" y="'+(PT+10+13*(i||0))+'" dx="'+(c.y>Y*0.7?-6:6)+'" text-anchor="'+(c.y>Y*0.7?'end':'start')+'" font-size="10.5" font-weight="700" fill="var(--gold)" font-family="var(--mono)">'+label+'</text>';
+}
+function growthChart(A,B,cx){
+  var Y=Math.max(A.length,B?B.length:0)-1,YA=A.length-1,max=niceMax(Math.max.apply(null,A.map(function(r){return r.value;}).concat(B?B.map(function(r){return r.value;}):[],S.wd?A.map(function(r){return r.wdr||0;}):[])));
+  var top='',base='',line='',wl='';
+  if(S.wd||A.some(function(r){return r.wdr>0;}))A.forEach(function(r,i){wl+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(r.wdr||0,max).toFixed(1);});   /* withdrawn so far */
+  A.forEach(function(r,i){top+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(r.value,max).toFixed(1);});
+  var areaGrowth=top;for(var i=A.length-1;i>=0;i--)areaGrowth+='L'+xAt(A[i].y,Y).toFixed(1)+' '+yAt(Math.min(A[i].contrib,A[i].value),max).toFixed(1);
+  var areaContrib='';A.forEach(function(r,i){areaContrib+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(Math.min(r.contrib,r.value),max).toFixed(1);});
+  areaContrib+='L'+xAt(YA,Y)+' '+yAt(0,max)+'L'+xAt(0,Y)+' '+yAt(0,max)+'Z';
+  if(B)B.forEach(function(r,i){line+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(r.value,max).toFixed(1);});
+  return '<svg viewBox="0 0 '+W+' '+H+'" id="gChart" role="img" aria-label="Balance year by year">'+axes(max,Y)+
+    '<path d="'+areaGrowth+'Z" fill="var(--jade)" opacity=".85"/>'+
+    '<path d="'+areaContrib+'" fill="var(--jade-mid)" opacity=".55"/>'+
+    '<path d="'+top+'" fill="none" stroke="var(--jade)" stroke-width="2"/>'+
+    (B?'<path d="'+line+'" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-dasharray="6 4"/>':'')+(wl?'<path d="'+wl+'" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="3 4" opacity=".7"/>':'')+setMarks(A,Y)+crossMark(cx,Y)+
+    '<line id="gCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
+    '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="gHit"/></svg>';
+}
+/* Now on the yearly-bars chart: a year of dividends on the starting amount at today's yield (dividend growth tab only) */
+function nowFlow(R,side){if(S.mode!=='div'||!R||!R[0])return 0;var y=S[side]&&S[side].yield;return isFinite(y)&&y>0?R[0].value*y/100:0;}
+/* the stock's name on the result card: plain while unstarred; once on the watchlist, a link that opens the directory
+   on the watchlist (inside the workspace it stays plain, so clicks stay in the workspace) */
+/* the company name opens the sigma card (open cards only): on its own page, the workspace with the card left and this
+   calculator right; inside the workspace, the card panel takes the directory's place; over a card, that card */
+var WS_URL='https://tools.yieldsigma.com/workspace.html';
+function wlName(side){var tk=String(S[side].ticker||'').trim().toUpperCase(),nm=esc(S[side].tname)+' ('+esc(tk)+')';
+  if(!tk)return nm;
+  var u=null;for(var i=0;i<U.length;i++)if(String(U[i].ticker||'').trim().toUpperCase()===tk){u=U[i];break;}
+  if(!u||!u.cardFree)return nm;
+  return '<a class="cardLink" data-card="'+esc(tk)+'" href="'+WS_URL+'?g=1&t='+encodeURIComponent(tk)+'&on=card.calc&card=0_0_50_100&calc=50_0_50_100" title="Open the sigma card next to the calculator">'+nm+'</a>';}
+/* inside the workspace or over a card: the click goes to the page around the calculator */
+document.addEventListener('click',function(e){
+  if(window.parent===window)return;
+  var a=e.target.closest&&e.target.closest('a.cardLink[data-card]');if(!a)return;
+  e.preventDefault();var tk=a.getAttribute('data-card');
+  window.parent.postMessage(document.documentElement.classList.contains('ws')?{ysCard:tk}:{ysPick:tk},'*');
+},true);
+function flowChart(A,B,cx){
+  var Y=Math.max(A.length,B?B.length:0)-1,n0A=nowFlow(A,'A'),n0B=B?nowFlow(B,'B'):0,vals=A.slice(1).map(function(r){return r.flow;}).concat(B?B.slice(1).map(function(r){return r.flow;}):[],[n0A,n0B]);
+  /* One bar per year; with a comparison, A and B stand side by side in each year. */
+  BAND=true;
+  var max=niceMax(Math.max.apply(null,vals.concat([1]))),slot=(W-PL-PR)/(Y+1),bars='',line='';
+  var bw=Math.min(B?Math.max(1.5,slot*0.36):Math.max(2,slot*0.62),B?22:40);
+  function bar(x,v,color){var y=yAt(Math.max(0,v),max);return '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(yAt(0,max)-y).toFixed(1)+'" rx="1.5" fill="'+color+'" opacity=".85"/>';}
+  for(var yy=0;yy<=Y;yy++){var ra=A[yy],rb=B?B[yy]:null,x=xAt(yy,Y),fa=yy?(ra&&ra.flow):n0A,fb=yy?(rb&&rb.flow):n0B;
+    if(B){if(ra&&fa>0)bars+=bar(x-bw-0.5,fa,'var(--jade)');if(rb&&fb>0)bars+=bar(x+0.5,fb,'var(--gold)');}
+    else if(ra&&fa>0)bars+=bar(x-bw/2,fa,'var(--jade)');}
+  /* withdrawal mode: the monthly withdrawal written above the bars at year 1 and every 5th year */
+  var lab='';A.slice(1).forEach(function(r,i){if(!(r.wy>0)||!(!(A[i].wy>0)||r.y%5===0))return;   /* first withdrawal year, then every 5th */
+    var top=Math.max(B&&B[r.y]?Math.max(r.flow,B[r.y].flow):r.flow,0),y=Math.max(PT+9,yAt(top,max)-5);
+    lab+='<text x="'+xAt(r.y,Y).toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--ink)" font-family="var(--mono)">'+money(r.wy/12)+'/mo</text>';});
+  var out='<svg viewBox="0 0 '+W+' '+H+'" id="fChart" data-band="1" role="img" aria-label="Per-year amounts">'+axes(max,Y)+bars+setMarks(A,Y)+lab+crossMark(cx,Y)+
+    '<line id="fCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
+    '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="fHit"/></svg>';
+  BAND=false;return out;
+}
+/* Flip side of the dividend chart: the assumptions by year, all in % on one axis.
+   Bars: div growth. Solid line: the dividend yield. Dotted: the target yield. Dashed line with dots: stock-price growth. */
+var FLIPPX=false,FLIPDIV=false;   /* each chart flips on its own: top = dividend section, bottom = price section (same order as the inputs) */
+function rateChart(A,B,cx,part,pre){
+    return rateChart1(A,B,cx,part,pre);
+}
+function rateChart1(A,B,cx,part,pre){
+  var Y=Math.max(A.length,B?B.length:0)-1,all=[],PX=part==='px';
+  /* div chart: the dividend amount per share ($) on the chart, or its growth since today (%) when a price is missing */
+  var sides=B?[['A',A,'var(--jade)'],['B',B,'var(--gold)']]:[['A',A,'var(--ink)']],usd=sides.every(function(sd){return S[sd[0]].price>0&&S[sd[0]].yield>0;});
+  var dv=function(sd,r){return usd?S[sd[0]].price*S[sd[0]].yield/100*r.dI:(r.dI-1)*100;};
+  if(!PX)sides.forEach(function(sd){sd[1].forEach(function(r){if(r.dI!=null)all.push(dv(sd,r));});});
+  if(PX)[A,B].forEach(function(R){if(!R)return;R.forEach(function(r){if(r.yl!=null)all.push(r.yl);});});
+  var tA,tB;
+  if(PX){tA=S.revert&&S.A.ty>0?S.A.ty:null;tB=B&&S.revert&&S.B.ty>0?S.B.ty:null;}
+
+  if(tA)all.push(tA);if(tB)all.push(tB);
+  /* a fixed 0–10% scale, so bar heights compare from one stock to the next; it grows only when a value runs past 10%,
+     and drops to 0–5% only when everything sits at 2.5% or less */
+  var mx=Math.max.apply(null,all.concat([0])),hi=!PX?niceMax(mx||1):mx>10?niceMax(mx):mx<=2.5?5:10,st=hi/4,mn=Math.min.apply(null,all.concat([0])),lo=mn<0?-Math.ceil(-mn/st)*st:0;
+  var yv=function(v){return PT+(H-PT-PB)*(hi-v)/(hi-lo);};
+  var ax='';for(var v=lo;v<=hi+1e-9;v+=st){var y=yv(v);
+    ax+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y+'" y2="'+y+'" stroke="var(--rule)" stroke-width="1"'+(Math.abs(v)<1e-9?'':' stroke-dasharray="2 4"')+'/>'+
+      '<text x="'+(PL-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">'+(PX?(Math.round(v*10)/10)+'%':usd?'$'+(hi<10?v.toFixed(2):v.toFixed(0)):'+'+Math.round(v)+'%')+'</text>';}
+  var step=Y<=10?1:Y<=20?2:Y<=40?5:10;
+  for(var yr=0;yr<=Y;yr+=step)ax+='<text x="'+xAt(yr,Y)+'" y="'+(H-6)+'" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">'+(yr===0?'Now':'Yr '+yr)+'</text>';
+  var slot=(W-PL-PR)/Y,bw=Math.min(B?Math.max(1.5,slot*0.3):Math.max(2,slot*0.5),B?20:34),bars='',z=yv(0);
+  function bar(x,v,c){var y=yv(v);return '<rect x="'+x.toFixed(1)+'" y="'+Math.min(y,z).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.abs(z-y).toFixed(1)+'" rx="1.5" fill="none" stroke="'+c+'" stroke-width="1.4"/>';}
+  function path(R,k,from){var d='';R.forEach(function(r){if(r.y<from||r[k]==null)return;d+=(d?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yv(r[k]).toFixed(1);});return d;}
+  function dots(R,k,c){var o='';R.slice(1).forEach(function(r){o+='<circle cx="'+xAt(r.y,Y).toFixed(1)+'" cy="'+yv(r.pgy).toFixed(1)+'" r="2.6" fill="'+c+'"/>';});return o;}
+  function lines(R,c){return '<path d="'+path(R,'yl',0)+'" fill="none" stroke="'+c+'" stroke-width="2.4"/>';}
+  /* price growth: one row of yearly figures under the year labels (gains green, losses rust), one row per scenario */
+  var strip='',EH=0;
+  var lrTag=function(side){var r=S[side];if(!(S.fade&&isFinite(r.lr)&&isFinite(r.dgr))||Math.abs(r.dgr-r.lr)<0.01)return '';return ' →'+r.lr+'%';};
+  var rows=PX?(B?[[A,sideLabel('A'),'var(--jade)'],[B,S.B.ticker||'B','var(--gold)']]:[[A,'Price','var(--muted)']])
+             :(B?[[A,sideLabel('A'),'var(--jade)'],[B,S.B.ticker||'B','var(--gold)']]:[[A,'Div','var(--muted)']]);
+  var key=PX?'pgy':'g';
+  {EH=10+rows.length*16;
+    rows.forEach(function(rw,k){var y=H+8+k*16;
+      strip+='<text x="'+(PL-8)+'" y="'+y+'" text-anchor="end" font-size="10" font-weight="700" fill="'+rw[2]+'" font-family="var(--mono)">'+esc(rw[1])+(PX?'':lrTag(rw[0]===A?'A':'B'))+'</text>';
+      rw[0].forEach(function(r){if(!r.y||r.y%step)return;var v=r[key]||0;
+        strip+='<text x="'+xAt(r.y,Y).toFixed(1)+'" y="'+y+'" text-anchor="middle" font-size="10" font-weight="600" fill="'+(v<0?'var(--rust)':'var(--jade)')+'" font-family="var(--mono)">'+(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+'</text>';});});}
+  function tgt(t,c,left){if(!t)return '';var y=yv(t);return '<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y+'" y2="'+y+'" stroke="'+c+'" stroke-width="1.3" stroke-dasharray="1.5 3.5"/>'+
+    '<text x="'+(left?PL+4:W-PR-4)+'" y="'+(y-5)+'" text-anchor="'+(left?'start':'end')+'" font-size="10.5" font-weight="700" fill="'+c+'" font-family="var(--mono)">'+(PX?'target ':'long-run ')+pct(t,2)+'</text>';}
+  var tg=tgt(tA,B?'var(--jade)':'var(--ink)',false)+(tB&&tB!==tA?tgt(tB,'var(--gold)',true):'');
+  /* div chart: the dividend amount per share ($, right scale) keeps rising while the yearly raise fades;
+     without a stock price the line shows the dividend's growth since today in % */
+  var dl='';
+  if(!PX)sides.forEach(function(sd){var d='',o='';sd[1].forEach(function(r){if(r.dI==null)return;var x=xAt(r.y,Y).toFixed(1),y=yv(dv(sd,r)).toFixed(1);d+=(d?'L':'M')+x+' '+y;o+='<circle cx="'+x+'" cy="'+y+'" r="2.4" fill="'+sd[2]+'"/>';});
+      dl+='<path d="'+d+'" fill="none" stroke="'+sd[2]+'" stroke-width="2.4"/>'+o;});
+  return '<svg viewBox="0 0 '+W+' '+(H+EH)+'" data-pr="'+PR+'" id="'+pre+'Chart" role="img" aria-label="'+(PX?'Yield and price growth by year':'Div growth by year')+'">'+ax+bars+tg+dl+strip+
+    (PX?lines(A,B?'var(--jade)':'var(--ink)')+(B?lines(B,'var(--gold)'):''):'')+crossMark(cx,Y)+
+    '<line id="'+pre+'Cross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
+    '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="'+pre+'Hit"/></svg>';
+}
+/* withdrawal runs: per-month scale, growth (or dividends) as a soft area, the monthly withdrawal as bars;
+   a bar above the area means that year's withdrawals are larger than that year's growth */
+function payChart(A,B,cx){
+  var Y=Math.max(A.length,B?B.length:0)-1,g=function(r){return Math.max(0,r.flow)/12;},w=function(r){return (r.wy||0)/12;};
+  var vals=A.slice(1).map(function(r){return Math.max(g(r),w(r));}).concat(B?B.slice(1).map(function(r){return Math.max(g(r),w(r));}):[]);
+  var max=niceMax(Math.max.apply(null,vals.concat([1]))),slot=(W-PL-PR)/Y,bw=Math.min(B?Math.max(1.5,slot*0.3):Math.max(2,slot*0.5),B?22:40);
+  var ar='M'+xAt(A[1].y,Y).toFixed(1)+' '+yAt(0,max).toFixed(1);
+  A.slice(1).forEach(function(r){ar+='L'+xAt(r.y,Y).toFixed(1)+' '+yAt(g(r),max).toFixed(1);});
+  ar+='L'+xAt(A.length-1,Y).toFixed(1)+' '+yAt(0,max).toFixed(1)+'Z';
+  var bl='';if(B)B.slice(1).forEach(function(r,i){bl+=(i?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(g(r),max).toFixed(1);});
+  function bar(x,v,color){if(!(v>0))return '';var y=yAt(v,max);return '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(yAt(0,max)-y).toFixed(1)+'" rx="1.5" fill="'+color+'" opacity=".72"/>';}
+  var bars='';for(var yy=1;yy<=Y;yy++){var ra=A[yy],rb=B?B[yy]:null,x=Math.min(xAt(yy,Y),W-PR-(B?bw+0.5:bw/2));
+    if(B){if(ra)bars+=bar(x-bw-0.5,w(ra),'var(--jade)');if(rb)bars+=bar(x+0.5,w(rb),'var(--gold)');}
+    else bars+=bar(x-bw/2,w(ra),'var(--jade)');}
+  return '<svg viewBox="0 0 '+W+' '+H+'" id="fChart" role="img" aria-label="Monthly withdrawal and growth per month">'+axes(max,Y)+
+    '<path d="'+ar+'" fill="var(--jade-mid)" opacity=".45"/>'+(bl?'<path d="'+bl+'" fill="none" stroke="var(--gold)" stroke-width="1.6" stroke-dasharray="4 3"/>':'')+
+    bars+setMarks(A,Y)+crossMark(cx,Y)+
+    '<line id="fCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
+    '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="fHit"/></svg>';
+}
+var TIPSIDE='A';
+function wireHover(svgId,crossId,tipId,A,B,fmt){
+  var svg=document.getElementById(svgId),cross=document.getElementById(crossId),tip=document.getElementById(tipId);
+  if(!svg)return;var Y=Math.max(A.length,B?B.length:0)-1,pr=+svg.getAttribute('data-pr')||PR;
+  function move(ev){
+    var r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)/r.width*W;
+    var band=svg.getAttribute('data-band')==='1';
+    var yr=band?Math.max(0,Math.min(Y,Math.floor((sx-PL)/(W-PL-pr)*(Y+1)))):Math.max(0,Math.min(Y,Math.round((sx-PL)/(W-PL-pr)*Y)));
+    var x=band?PL+(W-PL-pr)*(yr+0.5)/(Y+1):PL+(W-PL-pr)*yr/Y;cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('opacity','.35');
+    var ra=A[yr],rb=B?B[yr]:null;TIPSIDE=ra?'A':'B';
+    tip.innerHTML=ra&&rb?fmt(ra,rb):'<span class="tipOnly">'+(ra?'A':'B')+' only</span><br>'+fmt(ra||rb,null);tip.style.opacity=1;
+    var px=x/W*r.width,tw=tip.offsetWidth;tip.style.left=(px>r.width/2?px-tw-12:px+12)+'px';tip.style.top='4px';
+  }
+  function out(){cross.setAttribute('opacity','0');tip.style.opacity=0;}
+  svg.addEventListener('mousemove',move);svg.addEventListener('mouseleave',out);
+  svg.addEventListener('touchstart',function(e){move(e.touches[0]);},{passive:true});
+}
+
+/* ---------------- render ---------------- */
+function render(soft){
+  clearTimeout(softTimer);   /* a full redraw makes any pending typing redraw unnecessary */
+  W=640;
+  if(S.mode==='infl'){renderInfl(soft);return;}
+  shSync();
+  if(S.mode==='fixed'&&window.innerWidth>=900)W=1040;   /* fixed return: charts run the full page width */
+  var sh={wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};
+  var A,B;
+  if(setsOn()){
+    A=chain(S.sets.map(function(x){return {sh:x.sh,r:x.A};}).concat([{sh:sh,r:S.A}]),S.mode,S.infl);
+    B=S.compare?chain(S.sets.map(function(x){return {sh:shB(x.sh,x.B),r:x.B};}).concat([{sh:shB(sh,S.B),r:S.B}]),S.mode,S.infl):null;
+    var lk=A.marks[A.marks.length-1];LOCKVAL=A.filter(function(r){return r.y===lk;})[0].value;
+    LOCKVALB=B?B.filter(function(r){return r.y===lk;})[0].value:null;
+  }else{A=simulate(sh,S.A,S.mode);B=S.compare?simulate(shB(sh,S.B),S.B,S.mode):null;}
+  var a=A[A.length-1],b=B?B[B.length-1]:null,div=S.mode==='div',Y=a.y;
+  /* First year the lead changes hands (year 1 sets who starts ahead). */
+  /* Every year the lead changes hands (year 1 sets who starts ahead). */
+  function crossover(key){
+    var out=[];if(!B)return out;var prev=null;
+    for(var y=1;y<Math.min(A.length,B.length);y++){var dd=B[y][key]-A[y][key],sg=dd>0?1:dd<0?-1:0;if(!sg)continue;
+      if(prev!==null&&sg!==prev)out.push({y:y,lead:sg>0?'B':'A'});prev=sg;}
+    return out;
+  }
+  function leaderAt(key){if(!B)return 'A';var m=Math.min(A.length,B.length)-1;return B[m][key]>A[m][key]?'B':'A';}
+  var cxBal=crossover('value'),cxInc=div?crossover('flow'):null;
+  (cxBal||[]).concat(cxInc||[]).forEach(function(c){c.text=sideLabel(c.lead)+' ahead, yr '+c.y;});
+  var h='<header class="head"><div><h2>Compound Growth Calculator</h2>'+
+    '<div class="sub">Yield Sigma\u2122</div><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
+    '<div class="headR"><div class="tabs" role="tablist"><button type="button" class="tab'+(div?' on':'')+'" data-mode="div">Dividend growth</button>'+
+    '<button type="button" class="tab'+(!div?' on':'')+'" data-mode="fixed">Fixed return</button>'+
+    '<button type="button" class="tab" data-mode="infl">Inflation</button></div><button type="button" class="pctBtn" id="pctBtn" title="Percent calculator" aria-label="Percent calculator"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="2.5" y="1.5" width="11" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="4.5" y="3.5" width="7" height="2.6" rx=".5" fill="currentColor" opacity=".35"/><circle cx="5.5" cy="9" r=".9" fill="currentColor"/><circle cx="8" cy="9" r=".9" fill="currentColor"/><circle cx="10.5" cy="9" r=".9" fill="currentColor"/><circle cx="5.5" cy="11.8" r=".9" fill="currentColor"/><circle cx="8" cy="11.8" r=".9" fill="currentColor"/><circle cx="10.5" cy="11.8" r=".9" fill="currentColor"/></svg><b>%</b></button></div></header>';
+  h+='<div class="body"><div class="inputs" id="inputs">'+inputsHtml()+'</div><div class="out">';
+  /* share counts: the model runs on a 100 index, so real shares = index shares x 100 / today's stock price */
+  function shN(side,v){var p=S[side]&&S[side].price;return div&&p>0&&isFinite(v)?v*100/p:null;}
+  function shF(n){return n.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});}
+  function bigCard(side,row){var n=shN(side,row.sh);
+    return '<div class="bigcard '+side.toLowerCase()+'"><div class="k">'+(S.compare?'<span class="tag '+side.toLowerCase()+'">'+side+'</span>':'')+(S[side].ticker&&div?wlName(side)+(window.YS_WATCH?YS_WATCH.star(S[side].ticker):''):'Balance after '+row.y+' years')+((side==='A'?A:B).dep?' · <b>runs out in year '+(side==='A'?A:B).dep+'</b>':'')+'</div>'+
+      '<div class="vRow"><div class="v">'+money(row.value)+'</div>'+(n!==null?'<div class="shBox" title="Shares owned at the end of year '+row.y+'"><b>'+shF(n)+'</b>shares</div>':'')+'</div><div class="r">'+(S[side].ticker&&div?'after '+row.y+' years \u00b7 ':'')+money(row.real)+' in today’s dollars</div></div>';
+  }
+  h+='<div class="big" style="--n:'+(S.compare?2:1)+'">'+bigCard('A',a)+(b?bigCard('B',b):'')+'</div>';
+  /* fixed return with "None (paid out)": the yearly amounts are payouts, not growth added to the balance */
+  var PO={a:!div&&S.A.comp===0,b:!div&&!!b&&S.B.comp===0};PO.any=PO.a||PO.b;PO.all=PO.a&&(!b||PO.b);PO.mix=PO.any&&!PO.all;
+  PO.word=PO.all?'Paid out':PO.mix?'Earned':'Growth';
+  function st(k,fa,fb,note){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+fa+(b!==null&&fb!==undefined?'<span class="bv">'+fb+'</span>':'')+'</div>'+(note?'<small class="wm">'+note+'</small>':'')+'</div>';}
+  var WD=!!S.wd||A.some(function(r){return r.wy>0;});
+  /* withdrawal mode: growth is what the money earned (balance + withdrawn − starting amount);
+     "covers" = that year's dividends (or return) as a share of that year's withdrawals */
+  function cov(rows){var r1=rows[1],rn=rows[rows.length-1],f=function(r){return r&&r.wy>0?pct(r.flow/r.wy*100,0):'–';};return f(r1)+' → '+f(rn);}
+  /* total return: everything the money made (balance + withdrawn + taken as cash − money put in), as a % of the money put in */
+  function totR(r){return r.contrib>0?pct((r.value+(r.wdr||0)+(r.cash||0)-r.contrib)/r.contrib*100,0):'–';}
+  /* next to the total return: the stock price the run ends at (needs a stock price) */
+  /* under the total return: the stock price the run ends at, from the price growth premises alone (no dividends) */
+  function endPx(side,r){var p=S[side]&&S[side].price;if(!(div&&p>0&&r.pI>0))return null;
+    return '$'+(p*r.pI).toFixed(2)+'<span class="psh">/sh</span>';}
+  function trV(side,r){var t=totR(r),px=endPx(side,r);return px?t+'<span class="trPx" title="Stock price at the end of year '+r.y+'">'+px+'</span>':t;}
+  /* stacked: Total return / the % / the ending stock price / price + dividends (one and two scenarios alike) */
+  var pxA=endPx('A',a),pxB=b?endPx('B',b):null,bvx=function(v){return b!==null&&v!==undefined?'<span class="bv">'+v+'</span>':'';};
+  /* two scenarios: A and B sit in their own columns, so the % and the stock price line up with room between */
+  var TR=(pxA||pxB)?'<div class="stat"><div class="k">Total return</div>'+(b?
+      '<div class="trCols"><div class="v">'+totR(a)+'</div><div class="v"><span class="bv">'+totR(b)+'</span></div>'+
+      '<div class="v" title="Stock price at the end of year '+a.y+'">'+(pxA||'–')+'</div><div class="v"><span class="bv">'+(pxB||'–')+'</span></div></div>'
+     :'<div class="v">'+totR(a)+'</div><div class="v" title="Stock price at the end of year '+a.y+'">'+(pxA||'–')+'</div>')+
+      '</div>'
+    :st('Total return',totR(a),b?totR(b):undefined,div?'price + dividends':undefined);
+  var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
+      st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
+      st(div?'Dividends cover':'Return covers',cov(A),b?cov(B):undefined,'of withdrawals, year 1 → year '+Y)
+    :(function(){var x=shN('A',a.shB),y=b?shN('B',b.shB):null;if(x===null&&y===null)return st('Contribution',money(a.contrib),b?money(b.contrib):undefined);
+      var sx=x!==null?shF(x)+' shares':'–',sy=y!==null?shF(y)+' shares':'–';
+      /* shares sit right under each contribution, in the same columns */
+      return '<div class="stat"><div class="k">Contribution</div>'+(b?
+        '<div class="trCols"><div class="v">'+money(a.contrib)+'</div><div class="v"><span class="bv">'+money(b.contrib)+'</span></div><div class="shN">'+sx+'</div><div class="shN">'+sy+'</div></div>'
+        :'<div class="v">'+money(a.contrib)+'</div><div class="shN">'+sx+'</div>')+'</div>';})()+
+    st(PO.any?'Growth kept in balance':'Growth',money(a.value-a.contrib),b?money(b.value-b.contrib):undefined);
+  if(div){
+    var yocA=a.fwd/a.contrib*100,yocB=b?b.fwd/b.contrib*100:0;
+    stats+=st('Annualized return',pct(A.irr,2),b?pct(B.irr,2):undefined,'IRR · price + dividends')+
+      TR+
+      st(S.A.reinvest?'Yield on cost, with reinvested dividends':'Yield on cost',pct(yocA),b?pct(yocB):undefined)+
+      st('Dividends received, total',money(a.divCum),b?money(b.divCum):undefined);
+    if(!S.A.reinvest||(b&&!S.B.reinvest))stats+=st('Taken as cash (not in balance)',money(a.cash),b?money(b.cash):undefined);
+  }else{
+    stats+=st(PO.word+' in year '+Y,money(a.flow),b?money(b.flow):undefined)+
+      (PO.all?'':st('Growth share of balance',pct((a.value-a.contrib)/a.value*100,0),b?pct((b.value-b.contrib)/b.value*100,0):undefined))+
+      st('Real growth rate',pct(((1+S.A.ret/100)/(1+S.infl/100)-1)*100,2),b?pct(((1+S.B.ret/100)/(1+S.infl/100)-1)*100,2):undefined)+
+      TR;
+    if(S.A.comp===0||(b&&S.B.comp===0))stats+=st('Paid out (not in balance)',money(a.cash),b?money(b.cash):undefined);
+  }
+  h+='<div class="stats">'+stats+'</div>';
+  if(B){
+    var nm=function(sd,bold){return '<'+(bold?'b':'span')+' class="nm'+sd+'">'+esc(sideLabel(sd))+'</'+(bold?'b':'span')+'>';};
+    var other=function(sd){return sd==='A'?'B':'A';};
+    var lines=[];
+    function story(list,what){
+      return list.map(function(c,i){
+        return i===0?nm(c.lead,1)+'’s '+what+' passes '+nm(other(c.lead))+'’s in <b>year '+c.y+'</b>'
+                    :nm(c.lead,1)+' moves back ahead in <b>year '+c.y+'</b>';
+      }).join('; ')+'.';
+    }
+    lines.push(cxBal.length?story(cxBal,'balance')
+      :nm(leaderAt('value'),1)+' has the larger balance in every year shown.');
+    if(div)lines.push(cxInc.length?story(cxInc,'yearly dividend income')
+      :nm(leaderAt('flow'),1)+' pays more dividend income in every year shown.');
+    h+='<div class="cross">'+lines.join('<br>')+'</div>';
+  }
+  /* B running longer than A: its extra years in the table, A's columns empty */
+  function bOnlyRows(n){var o='';if(!B)return o;for(var i=A.length;i<B.length;i++){o+='<tr><td>'+B[i].y+'</td>';for(var k=0;k<n;k++)o+='<td>–</td>';o+='<td class="bcol">'+money(B[i].value)+'</td></tr>';}return o;}
+  var FW=S.mode==='fixed';   /* fixed return: charts run the full page width; dividend growth keeps them in the right column */
+  var cA=B?'var(--jade)':'var(--ink)',lgAB=B?'<span><i style="background:var(--jade)"></i>'+esc(sideLabel('A'))+'</span><span><i style="background:var(--gold)"></i>'+esc(S.B.ticker||'Scenario B')+'</span>':'',
+    ln=function(st,w){return '<i style="background:none;border-top:'+w+'px '+st+' '+cA+';height:0;border-radius:0;vertical-align:3px"></i>';};
+  if(div&&FLIPDIV){
+    h+=(FW?'</div></div><section class="charts">':'')+'<h3 class="hReset">Div growth<button type="button" class="resetBtn divFlip" data-flip="div">Flip back</button></h3><div class="chartWrap">'+rateChart(A,B,cxBal,'div','g')+'<div class="tip" id="gTip"></div></div>'+
+    '<div class="legend"><span>'+ln('solid',2.4)+(((B?S.A.price>0&&S.B.price>0:S.A.price>0))?'Dividend amount, $ per share':'Dividend growth since today')+'</span><span>Div growth %/yr: row under the years</span>'+lgAB+'</div>';
+  }else
+  h+=(FW?'</div></div><section class="charts">':'')+'<h3'+(div?' class="hReset"':'')+'>Balance year by year'+(div?'':'')+'</h3><div class="chartWrap">'+growthChart(A,B,cxBal)+'<div class="tip" id="gTip"></div></div>'+
+    '<div class="legend"><span><i style="background:var(--jade-mid);opacity:.7"></i>'+(setsOn()?'Money put in':S.wd?'Starting amount':'Contribution')+'</span>'+(WD?'<span><i style="background:none;border-top:2px dashed var(--ink);height:0;border-radius:0;vertical-align:3px"></i>Withdrawn so far</span>':'')+'<span><i style="background:var(--jade)"></i>'+(WD?'Growth still in the balance':'Growth')+(div?(S.A.reinvest?' (price + reinvested dividends)':' (price)'):'')+'</span>'+
+    (B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+' balance</span>':'')+'</div>';
+  var PAY=WD&&!PO.any,gW=div?'Dividends':'Growth';
+  if(PAY){
+    h+='<h3>Monthly withdrawal vs '+gW.toLowerCase()+'</h3><div class="chartWrap">'+payChart(A,B,cxInc)+'<div class="tip" id="fTip"></div></div>'+
+    '<div class="legend"><span><i style="background:var(--jade);opacity:.72"></i>Withdrawn per month'+(B?' ('+esc(div?sideLabel('A'):'A')+')':'')+'</span>'+
+      (B?'<span><i style="background:var(--gold)"></i>Withdrawn per month ('+esc(div?sideLabel('B'):'B')+')</span>':'')+
+      '<span><i style="background:var(--jade-mid);opacity:.45"></i>'+gW+' per month'+(B?' ('+esc(div?sideLabel('A'):'A')+')':'')+'</span>'+(B?'<span><i style="background:none;border-top:2px dashed var(--gold);height:0;border-radius:0;vertical-align:3px"></i>'+gW+' per month ('+esc(div?sideLabel('B'):'B')+')</span>':'')+'</div>';
+  }else
+  if(div&&FLIPPX){
+    h+='<h3 class="hReset">Yield and price growth<button type="button" class="resetBtn divFlip" data-flip="px">Flip back</button></h3><div class="chartWrap">'+rateChart(A,B,cxInc,'px','f')+'<div class="tip" id="fTip"></div></div>'+
+    '<div class="legend"><span>'+ln('solid',2.4)+'Yield</span><span>Price growth %/yr: row under the years</span>'+(S.revert?'<span>'+ln('dotted',1.6)+'Target yield</span>':'')+lgAB+'</div>';
+  }else
+  h+='<h3'+(div?' class="hReset"':'')+'>'+(div?'Dividend income each year':PO.word+' each year')+'</h3><div class="chartWrap">'+flowChart(A,B,cxInc)+'<div class="tip" id="fTip"></div></div>'+
+    '<div class="legend"><span><i style="background:var(--jade)"></i>'+(div?'Dividends paid that year':PO.a?'Paid out that year':'Growth earned that year')+(S.compare?' ('+esc(div?sideLabel('A'):'A')+')':'')+'</span>'+(B?'<span><i style="background:var(--gold)"></i>'+(S.B.ticker&&div?esc(S.B.ticker):'Scenario B')+(PO.mix?(PO.b?' (paid out)':' (growth added)'):'')+'</span>':'')+'</div>';
+  if(WD){var tW=0,tF=0,tC=0,showC=setsOn()&&A.some(function(r,i){return i>0&&r.contrib>A[i-1].contrib+0.005;});
+  h+=(FW?'</section>':'</div></div>')+'<section class="yby"><h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th>'+(showC?'<th>Contribution</th>':'')+'<th>Withdrawn</th><th>Per month</th><th>Balance</th><th>'+(div?'Dividends':PO.a?'Paid out':'Growth')+'</th>'+(div?'<th>Yield on cost</th>':'')+(div&&S.fade?'<th>Div growth</th>':'')+(div?'<th>Yield</th><th>Price growth</th>':'')+(B?'<th>'+esc(div?sideLabel('B'):'B')+' balance</th>':'')+'</tr></thead><tbody>';
+  A.forEach(function(r,i){var cy=i?r.contrib-A[i-1].contrib:0,ns=i&&r.seg>0&&A[i-1].seg!==r.seg;if(r.y){tW+=r.wy;tF+=r.flow;tC+=cy;}
+    h+='<tr'+(ns?' class="segStart"':'')+'><td>'+(r.y===0?'Now':r.y)+(ns?' <span class="ptag">P'+(r.seg+1)+'</span>':'')+'</td>'+(showC?'<td>'+(r.y?money(cy):'–')+'</td>':'')+'<td>'+(r.y?money(r.wy):'–')+'</td><td>'+(r.y?money(r.wy/12):'–')+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
+      (div?'<td>'+(r.y?pct(r.fwd/r.contrib*100,2):'–')+'</td>':'')+(div&&S.fade?'<td>'+(r.y?pct(r.g,2):'–')+'</td>':'')+(div?'<td>'+pct(r.yl,2)+'</td><td>'+(r.y?pct(r.pgy,2):'–')+'</td>':'')+(B?'<td class="bcol">'+(B[i]?money(B[i].value):'–')+'</td>':'')+'</tr>';});
+  h+=bOnlyRows(4+(showC?1:0)+(div?1:0)+(div&&S.fade?1:0)+(div?2:0));
+  h+='</tbody><tfoot><tr><td>Total</td>'+(showC?'<td>'+money(tC)+'</td>':'')+'<td>'+money(tW)+'</td><td></td><td></td><td>'+money(tF)+'</td>'+(div?'<td></td>':'')+(div&&S.fade?'<td></td>':'')+(div?'<td></td><td></td>':'')+(B?'<td></td>':'')+'</tr></tfoot></table></div></section>';
+  }else{
+  h+=(FW?'</section>':'</div></div>')+'<section class="yby"><h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th><th>'+(S.wd?'Withdrawn':'Contribution')+'</th><th>Balance</th><th>'+(div?'Dividends':PO.a?'Paid out':'Growth')+'</th>'+(div?'<th>Yield on cost</th>':'')+(div&&S.fade?'<th>Div growth</th>':'')+(div?'<th>Yield</th><th>Price growth</th>':'')+'<th>'+(div||PO.a?'Per month':'Growth per month')+'</th>'+(B?'<th>'+esc(div?sideLabel('B'):'B')+' balance</th>':'')+'</tr></thead><tbody>';
+  A.forEach(function(r,i){
+    var ns2=i&&r.seg>0&&A[i-1].seg!==r.seg;
+    h+='<tr'+(ns2?' class="segStart"':'')+'><td>'+(r.y===0?'Now':r.y)+(ns2?' <span class="ptag">P'+(r.seg+1)+'</span>':'')+'</td><td>'+money(S.wd?r.wdr:r.contrib)+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
+      (div?'<td>'+(r.y?pct(r.fwd/r.contrib*100,2):'–')+'</td>':'')+(div&&S.fade?'<td>'+(r.y?pct(r.g,2):'–')+'</td>':'')+(div?'<td>'+pct(r.yl,2)+'</td><td>'+(r.y?pct(r.pgy,2):'–')+'</td>':'')+'<td>'+(r.y?money(r.flow/12):'–')+'</td>'+(B?'<td class="bcol">'+(B[i]?money(B[i].value):'–')+'</td>':'')+'</tr>';
+  });
+  h+=bOnlyRows(4+(div?1:0)+(div&&S.fade?1:0)+(div?2:0));
+  h+='</tbody></table></div></section>';
+  }
+  h+='<footer class="foot"><span>An illustration, not a forecast: '+((div&&S.fade)?'rates follow the inputs above':'rates are held constant')+' and taxes and fees are ignored. Model output, not investment advice.'+((div&&(S.A.ticker||(S.compare&&S.B.ticker)))?' Picked stocks use their current yield and the dividend growth of the past 3 years (capped at '+trimNum(S.pick.cap)+'%), with the price assumed to grow at that same rate.':'')+((div&&S.fade)?' Normalize div growth: dividend growth moves in a straight line to the long-run rate over the years set, down or up, then holds. The long-run rate starts at the median of all yearly raises by the stock’s group on the list: 8.0% for dividend-growth stocks (2004–2025), 5.6% for REITs (2006–2025).':'')+'</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
+  var focusId=document.activeElement&&(document.activeElement.id||(document.activeElement.dataset&&document.activeElement.dataset.key?document.activeElement.dataset.side+document.activeElement.dataset.key:''));
+  /* keep anything half-typed in a Stock box across the redraw */
+  var typing=(document.activeElement&&/^pick[AB]$/.test(document.activeElement.id))?{id:document.activeElement.id,v:document.activeElement.value}:null;
+  /* keep exactly what is being typed in a number box (e.g. "7.0" on the way to "7.09"), not the redrawn "7" */
+  var ae=document.activeElement,raw=(ae&&ae.tagName==='INPUT'&&ae.type!=='checkbox')?String(ae.value):null;
+  /* while typing (soft redraw): only the results are redrawn; the input boxes stay as they are, so the box
+     being typed in keeps its focus, its cursor and exactly what was typed */
+  var oldOut=soft&&document.querySelector('#calc .out'),oldIn=soft&&document.getElementById('inputs');
+  if(oldOut&&oldIn){var tmp=document.createElement('div');tmp.innerHTML=h;var nOut=tmp.querySelector('.out');
+    if(nOut){oldOut.replaceWith(nOut);['.charts','.yby'].forEach(function(c){var o=document.querySelector('#calc '+c),n=tmp.querySelector(c);if(o&&n)o.replaceWith(n);});focusId=null;}else{$('#calc').innerHTML=h;wire();}}
+  else{$('#calc').innerHTML=h;wire();}
+  if(focusId){var el=document.getElementById(focusId)||document.querySelector('[data-side="'+focusId.charAt(0)+'"][data-key="'+focusId.slice(1)+'"]');
+    if(el){if(raw!==null&&el.tagName==='INPUT'&&raw!==el.value&&parseFloat(String(raw).replace(/[$,\s]/g,''))===parseFloat(String(el.value).replace(/[$,\s]/g,'')))el.value=raw;
+      el.focus();try{if(el.type==='text')el.setSelectionRange(el.value.length,el.value.length);}catch(e){}}}
+  if(typing){var pi=document.getElementById(typing.id);if(pi&&typing.v!==(pi.value||'')){pi.value=typing.v;try{pi.setSelectionRange(typing.v.length,typing.v.length);}catch(e){}pi.dispatchEvent(new Event('input'));}}
+  /* Hover boxes: single scenario unchanged; with a comparison, one line per
+     scenario (A green, B gold) and the shared contribution shown once. */
+  var TIP_A='#86D7A9',TIP_B='#E9C979';
+  var rateTip=function(PX){return function(r,rb){
+      var one=function(R,side){var p=S[side].price>0?S[side].price:null,d=p?p*S[side].yield/100:null;
+        return PX?'<br>Yield '+pct(R.yl,2)+(R.y?'<br>Price growth '+pct(R.pgy,2):'')+(p?'<br>Stock price '+money2(p*R.pI):'')
+                 :(R.y?'<br>Div growth '+pct(R.g,2):'')+(p?'<br>Dividend '+money2(d*R.dI):'');};
+      var when=r.y?'Year '+r.y:'Now';
+      if(!PX&&!r.y)return '<b>Now</b>';
+      if(!rb)return '<b>'+when+'</b>'+one(r,TIPSIDE);
+      return '<b>'+when+'</b><div style="display:flex;gap:16px"><div style="color:'+TIP_A+'"><b>'+esc(sideLabel('A'))+'</b>'+one(r,'A')+'</div><div style="color:'+TIP_B+'"><b>'+esc(sideLabel('B'))+'</b>'+one(rb,'B')+'</div></div>';};};
+  if(div&&FLIPDIV)wireHover('gChart','gCross','gTip',A,B,rateTip(false));else
+  wireHover('gChart','gCross','gTip',A,B,function(r,rb){
+    var when=r.y?'Year '+r.y:'Now';
+    if(!rb)return '<b>'+when+'</b><br>Balance '+money(r.value)+(WD?'':'<br>Contribution '+money(r.contrib))+(PO.a?'<br>Paid out so far '+money(r.cash):'<br>Lifetime growth '+money(r.value+(r.wdr||0)-r.contrib));
+    return '<b>'+when+' balance</b>'+
+      '<br><span style="color:'+TIP_A+'">A  '+money(r.value)+' · lifetime growth '+money(r.value+(r.wdr||0)-r.contrib)+'</span>'+
+      '<br><span style="color:'+TIP_B+'">B  '+money(rb.value)+' · lifetime growth '+money(rb.value+(rb.wdr||0)-rb.contrib)+'</span>'+
+      (WD?'':'<br>Contribution '+money(r.contrib));
+  });
+  if(div&&FLIPPX)wireHover('fChart','fCross','fTip',A,B,rateTip(true));else
+  wireHover('fChart','fCross','fTip',A,B,function(r,rb){
+    if(false){
+      var one=function(R,side){var p=S[side].price>0?S[side].price:null,d=p?p*S[side].yield/100:null;
+        return (R.y?'<br>Div growth '+pct(R.g,2):'')+'<br>Yield '+pct(R.yl,2)+(R.y?'<br>Price growth '+pct(R.pgy,2):'')+
+          (p?'<br>Dividend '+money2(d*R.dI)+'<br>Stock price '+money2(p*R.pI):'');};
+      var when=r.y?'Year '+r.y:'Now';
+      if(!rb)return '<b>'+when+'</b>'+one(r,TIPSIDE);
+      return '<b>'+when+'</b><div style="display:flex;gap:16px"><div style="color:'+TIP_A+'"><b>'+esc(sideLabel('A'))+'</b>'+one(r,'A')+'</div><div style="color:'+TIP_B+'"><b>'+esc(sideLabel('B'))+'</b>'+one(rb,'B')+'</div></div>';}
+    if(!r.y){if(!div||PAY)return '<b>Now</b>';var na=nowFlow(A,'A'),nb=B?nowFlow(B,'B'):0;
+      return '<b>Now</b><br>'+(B?'<span style="color:'+TIP_A+'">'+esc(sideLabel('A'))+' '+money(na)+'</span><br><span style="color:'+TIP_B+'">'+esc(sideLabel('B'))+' '+money(nb)+'</span>':money(na))+'<br><small>a year at today\u2019s yield</small>';}
+    if(PAY){var gl=div?'Dividends':'Growth';
+      /* that year's growth (or dividends) as a % of the balance at the start of the year */
+      var gp=function(R,row){var p=R[R.indexOf(row)-1];return p&&p.value>0?pct(row.flow/p.value*100,2):'–';};
+      if(!rb)return '<b>Year '+r.y+'</b><br>Withdrawn per month '+money((r.wy||0)/12)+'<br>'+gl+' per year '+gp(A,r)+'<br>Withdrawn so far '+money(r.wdr||0);
+      return '<b>Year '+r.y+'</b><br><span style="color:'+TIP_A+'">A  withdrawn per month '+money((r.wy||0)/12)+' · '+gl.toLowerCase()+' per year '+gp(A,r)+'</span>'+
+        '<br><span style="color:'+TIP_B+'">B  withdrawn per month '+money((rb.wy||0)/12)+' · '+gl.toLowerCase()+' per year '+gp(B,rb)+'</span>'+
+        '<br>Withdrawn so far  A '+money(r.wdr||0)+' · B '+money(rb.wdr||0);}
+    var pm=r.wy>0?'<br>Withdrawn per month '+money(r.wy/12):'';
+    if(!rb)return '<b>Year '+r.y+'</b><br>'+(div?'Dividends ':PO.a?'Paid out ':'Growth ')+money(r.flow)+pm;
+    var kA=div?'':PO.a?'paid out ':'growth ',kB=div?'':PO.b?'paid out ':'growth ';
+    return '<b>Year '+r.y+' '+(div?'dividends':PO.word.toLowerCase())+'</b>'+
+      '<br><span style="color:'+TIP_A+'">A  '+(PO.mix?kA:'')+money(r.flow)+'</span>'+
+      '<br><span style="color:'+TIP_B+'">B  '+(PO.mix?kB:'')+money(rb.flow)+'</span>'+pm;
+  });
+}
+/* ---------------- inflation tab ----------------
+   What today's money costs after N years at a constant inflation rate, and what it is worth in today's dollars.
+   Uses the same Starting amount, Years and Inflation boxes as the other tabs. */
+function renderInfl(soft){
+  var P=S.start,i=S.infl/100,Y=S.years,rows=[];
+  for(var y=0;y<=Y;y++){var f=Math.pow(1+i,y);rows.push({y:y,cost:P*f,real:P/f,cum:(f-1)*100,loss:P/f-P});}
+  var z=rows[Y],dbl=S.infl>0?72/S.infl:null;
+  var h='<header class="head"><div><h2>Inflation Calculator</h2>'+
+    '<div class="sub">Yield Sigma™</div><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
+    '<div class="tabs" role="tablist"><button type="button" class="tab" data-mode="div">Dividend growth</button>'+
+    '<button type="button" class="tab" data-mode="fixed">Fixed return</button>'+
+    '<button type="button" class="tab on" data-mode="infl">Inflation</button></div></header>';
+  h+='<div class="body"><div class="inputs" id="inputs"><h3 class="hReset">Your money<button type="button" class="resetBtn" title="Back to the starting settings">Reset</button></h3>'+
+    field('Starting amount','i_start',S.start,'$',false,100)+
+    field('Inflation','i_infl',S.infl,'%/yr',true,0.25)+
+    field('Years','i_years',S.years,'yrs',true,1)+'</div><div class="out">';
+  h+='<div class="big" style="--n:1"><div class="bigcard a"><div class="k">Future cost after '+Y+' years</div>'+
+    '<div class="v">'+money(z.cost)+'</div><div class="r">'+money(P)+' in today’s purchasing power</div></div></div>';
+  function st(k,v,note){return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(note?'<small class="wm">'+note+'</small>':'')+'</div>';}
+  h+='<div class="stats">'+st('Initial value',money(P))+st('Value needed',money(z.cost))+
+    st('Total inflation',(z.cum>=0?'+':'')+pct(z.cum,1),'cumulative increase')+
+    st('Real value',money(z.real),'unadjusted '+money(P)+' after '+Y+' years')+
+    st('Purchasing loss',(z.loss<0?'−':'')+money(Math.abs(z.loss)))+
+    st('Rule of 72 (doubling)',dbl?trimNum(Math.round(dbl*10)/10)+' yrs':'–')+'</div>';
+  /* chart: cost needed (rising) and remaining purchasing power (falling) */
+  var max=niceMax(Math.max(z.cost,P)),up='',dn='';
+  rows.forEach(function(r,k){up+=(k?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(r.cost,max).toFixed(1);dn+=(k?'L':'M')+xAt(r.y,Y).toFixed(1)+' '+yAt(r.real,max).toFixed(1);});
+  var area=dn;for(var k=rows.length-1;k>=0;k--)area+='L'+xAt(rows[k].y,Y).toFixed(1)+' '+yAt(0,max).toFixed(1);
+  h+='<h3>Purchasing power erosion over time</h3><div class="chartWrap"><svg viewBox="0 0 '+W+' '+H+'" id="gChart" role="img" aria-label="Cost and purchasing power year by year">'+axes(max,Y)+
+    '<path d="'+area+'Z" fill="var(--jade-mid)" opacity=".45"/>'+
+    '<path d="'+dn+'" fill="none" stroke="var(--jade)" stroke-width="2"/>'+
+    '<path d="'+up+'" fill="none" stroke="var(--gold)" stroke-width="2.2"/>'+
+    '<line id="gCross" x1="0" x2="0" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" opacity="0"/>'+
+    '<rect x="'+PL+'" y="'+PT+'" width="'+(W-PL-PR)+'" height="'+(H-PT-PB)+'" fill="transparent" id="gHit"/></svg><div class="tip" id="gTip"></div></div>'+
+    '<div class="legend"><span><i style="background:var(--gold)"></i>Nominal cost needed</span><span><i style="background:var(--jade)"></i>Remaining purchasing power</span></div>';
+  h+='<h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th><th>Nominal cost</th><th>Real value</th><th>Inflation %</th><th>Purchasing loss</th></tr></thead><tbody>';
+  rows.forEach(function(r){h+='<tr><td>'+(r.y===0?'Now':r.y)+'</td><td>'+money(r.cost)+'</td><td>'+money(r.real)+'</td><td>'+(r.y?'+'+pct(r.cum,1):'–')+'</td><td>'+(r.y?'−'+money(Math.abs(r.loss)):'–')+'</td></tr>';});
+  h+='</tbody></table></div></div></div>';
+  h+='<footer class="foot"><span>An illustration, not a forecast: the inflation rate is held constant. Model output, not investment advice.</span><span class="footLinks"><a href="'+esc(LINKS.methodology)+'" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="'+esc(LINKS.fieldGuide)+'" target="_blank" rel="noopener">Card field guide</a></span><span><a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></span></footer>';
+  var oldOut=soft&&document.querySelector('#calc .out');
+  if(oldOut){var tmp=document.createElement('div');tmp.innerHTML=h;oldOut.replaceWith(tmp.querySelector('.out'));}
+  else{$('#calc').innerHTML=h;
+    [['i_start','start'],['i_years','years'],['i_infl','infl']].forEach(function(p){
+      var el=document.getElementById(p[0]);
+      el.addEventListener('change',function(){S[p[1]]=floorOf(p[1],num(el.value,S[p[1]]));if(p[1]==='years')S.years=Math.max(1,Math.min(60,Math.round(S.years)));renderSoon();});
+      el.addEventListener('input',function(){var v=parseFloat(el.value);if(isFinite(v)){v=floorOf(p[1],v);S[p[1]]=p[1]==='years'?Math.max(1,Math.min(60,Math.round(v))):v;softRender();}});
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){t.addEventListener('click',function(){S.mode=t.getAttribute('data-mode');render();});});
+  }
+  wireHover('gChart','gCross','gTip',rows,null,function(r){return '<b>'+(r.y?'Year '+r.y:'Now')+'</b><br>Nominal cost '+money(r.cost)+'<br>Real value '+money(r.real)+(r.y?'<br>Inflation +'+pct(r.cum,1):'');});
+}
+/* watchlist stars (result card and ticker box): one listener for the page, so stars drawn by a soft redraw work too */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#calc [data-star]');if(!b||!window.YS_WATCH)return;e.preventDefault();YS_WATCH.toggle(b.getAttribute('data-star'));render();});
+function wire(){
+  var lks=document.getElementById('lockStock');if(lks)lks.addEventListener('click',function(){S.lockStock=!S.lockStock;
+    if(S.lockStock&&S.A.ticker){var u=null;U.forEach(function(x){if(x.ticker===S.A.ticker)u=x;});if(u){applyPick('B',u,false);return;}}render();});
+  var lky=document.getElementById('lockYears');if(lky)lky.addEventListener('click',function(){if(S.B.years==null)S.B.years=S.years;else delete S.B.years;render();});
+  var lkb=document.getElementById('lockStart');if(lkb)lkb.addEventListener('click',function(){
+    if(S.B.start==null){var was=shBLocked();S.B.start=S.start;if(was){S.B.unit='sh';S.B.shN=S.shN;}else S.B.unit='';}
+    else{delete S.B.start;delete S.B.unit;}
+    render();});
+  var sb=document.getElementById('setBtn');if(sb)sb.addEventListener('click',function(){
+    S.sets=S.sets||[];if(S.sets.length>=3)return;
+    S.sets.push({sh:{wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false},A:clone(S.A),B:clone(S.B)});render();});
+  function restore(x){var k=x.sh;S.wd=k.wd;S.monthly=k.monthly;S.raise=k.raise;S.years=k.years;S.fade=k.fade;S.revert=k.revert;S.revLock=k.revLock;S.A=x.A;S.B=x.B;}
+  var su=document.getElementById('setUndo');if(su)su.addEventListener('click',function(){restore(S.sets.pop());render();});
+  var sa=document.getElementById('setAll');if(sa)sa.addEventListener('click',function(){var x=S.sets[0];S.sets=[];restore(x);S.start=x.sh.start;render();});
+  [['i_start','start'],['i_monthly','monthly'],['i_raise','raise'],['i_years','years'],['i_infl','infl']].forEach(function(p){
+    var el=document.getElementById(p[0]);
+    if(p[0]==='i_start'&&shOn()){
+      var shv=function(){var v=parseFloat(el.value);if(isFinite(v)&&v>=0){S.shN=v;shSync();return true;}return false;};
+      el.addEventListener('change',function(){shv();renderSoon();});
+      el.addEventListener('input',function(){if(shv())softRender();});
+      return;
+    }
+    el.addEventListener('change',function(){S[p[1]]=floorOf(p[1],num(el.value,S[p[1]]));if(p[1]==='years')S.years=Math.max(1,Math.min(60,Math.round(S.years)));renderSoon();});
+    el.addEventListener('input',function(){var v=parseFloat(el.value);if(isFinite(v)){v=floorOf(p[1],v);S[p[1]]=p[1]==='years'?Math.max(1,Math.min(60,Math.round(v))):v;softRender();}});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-side]'),function(el){
+    var side=el.getAttribute('data-side'),key=el.getAttribute('data-key');
+    if(el.type==='checkbox'){el.addEventListener('change',function(){S[side][key]=el.checked;render();});return;}
+    if(el.tagName==='SELECT'){el.addEventListener('change',function(){S[side][key]=parseInt(el.value,10);render();});return;}
+    function touched(){if(S[side].ticker&&(key==='yield'||key==='dgr'||key==='pg'||key==='ty'))S[side].edited=true;}
+    function syncPrice(){if(key==='years'&&isFinite(S[side].years))S[side].years=Math.max(1,Math.min(60,Math.round(S[side].years)));if(key==='yield'&&hasPrice(side)&&S[side].yield>0)S[side].price=round2(S[side].div/(S[side].yield/100));}
+    el.addEventListener('input',function(){var v=parseFloat(el.value);if(isFinite(v)){S[side][key]=floorOf(key,v);touched();syncPrice();softRender();}});
+    el.addEventListener('change',function(){S[side][key]=floorOf(key,num(el.value,S[side][key]));touched();syncPrice();renderSoon();});
+  });
+  ['A','B'].forEach(function(side){
+    var el=document.getElementById('price'+side);if(!el)return;
+    function setP(v){if(!(isFinite(v)&&v>0))return false;var r=S[side];if(!r.ticker&&!(r.div>0&&r.custom)){if(!(r.yield>0))return false;r.div=v*r.yield/100;r.custom=true;}r.price=v;r.yield=round2(r.div/v*100);r.edited=true;return true;}
+    /* While typing: only the yield box next to it follows (no redraw, so the field keeps focus and what you typed).
+       The results redraw when you press Enter or leave the box; arrows redraw after a short pause. */
+    var pt=null;
+    var pv=function(){return parseFloat(String(el.value).replace(/[$,\s]/g,''));};
+    el.addEventListener('input',function(){var v=pv();if(!(isFinite(v)&&v>0))return;
+      var r=S[side];if(!(r.div>0))return;var y=round2(r.div/v*100),yb=document.querySelector('input[data-side="'+side+'"][data-key="yield"]');if(yb)yb.value=y;
+      clearTimeout(pt);pt=setTimeout(function(){if(document.activeElement!==el){setP(v);render();}},900);});
+    el.addEventListener('keydown',function(e){if(e.key==='Enter'){el.blur();}});
+    var commit=function(){clearTimeout(pt);if(!String(el.value).trim()&&S[side].custom){var c=S[side];c.custom=false;c.price=null;c.div=null;renderSoon();return;}if(!String(el.value).trim()&&!S[side].ticker)return;var v=pv();if(isFinite(v)&&v>0&&v===S[side].price)return;if(!setP(v))el.value=S[side].price;renderSoon();};
+    el.addEventListener('change',commit);el.addEventListener('blur',commit);
+    /* arrows: 1 cent per click (or up/down arrow key in the box), hold to repeat; the yield box follows at once, the results after a short pause */
+    var st=null,rt=null,lt=null;
+    function step(d){var v=pv();if(!(isFinite(v)&&v>0))v=S[side].price||0;if(!(v>0))return;v=Math.max(0.01,Math.round((v+d*0.01)*100)/100);
+      el.value=v.toFixed(2);var r=S[side],yb=document.querySelector('input[data-side="'+side+'"][data-key="yield"]');if(yb&&r.div>0)yb.value=round2(r.div/v*100);else if(!(r.div>0)&&!(r.yield>0))return;
+      clearTimeout(lt);lt=setTimeout(function(){if(setP(v))render();},600);}
+    function stop(){clearTimeout(st);clearInterval(rt);st=rt=null;}
+    var box=el.parentNode;
+    box.querySelectorAll('[data-step]').forEach(function(b){
+      b.addEventListener('mousedown',function(e){e.preventDefault();var d=+b.getAttribute('data-step');step(d);
+        st=setTimeout(function(){rt=setInterval(function(){step(d);},60);},400);});
+      b.addEventListener('mouseup',stop);b.addEventListener('mouseleave',stop);});
+    el.addEventListener('keydown',function(e){if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();step(e.key==='ArrowUp'?1:-1);}});
+  });
+  $('#i_compare').addEventListener('change',function(e){S.compare=e.target.checked;render();});
+  var fadeEl=document.getElementById('i_fade');if(fadeEl)fadeEl.addEventListener('change',function(e){S.fade=e.target.checked;render();});   /* the fade switch flips the dividend chart; the target yield switch flips the price chart */
+  var revEl=document.getElementById('i_revert');if(revEl)revEl.addEventListener('change',function(e){S.revert=e.target.checked;render();});
+  var lockEl=document.getElementById('i_revlock');if(lockEl)lockEl.addEventListener('change',function(e){S.revLock=e.target.checked;render();});
+  ['A','B'].forEach(function(side){
+    var inp=document.getElementById('pick'+side),list=document.getElementById('pickList'+side);
+    if(!inp||inp.readOnly)return;
+    var hits=[],cur=-1,pressed=null;
+    function draw(){
+      if(!inp.value.trim()){list.hidden=true;return;}
+      if(!hits.length){list.innerHTML='<div class="pickItem none">No match in the universe</div>';list.hidden=false;return;}
+      list.innerHTML=hits.map(function(u,i){
+        return '<div class="pickItem'+(u.open?'':' locked')+(i===cur?' on':'')+'" data-i="'+i+'"><b>'+esc(u.ticker)+'</b><span>'+esc(u.name)+'</span>'+
+          '<small>'+(u.open?(u.kind==='reits'?'REIT · ':'')+pct(u.yield,2):'members')+'</small></div>';
+      }).join('');
+      list.hidden=false;
+      /* mousedown only keeps the cursor in the box; the pick happens on the
+         finished click, so the redraw can't pass the click to whatever sits
+         underneath the list. Hover moves the single highlight. */
+      /* Pressing on a name keeps the cursor in the box; releasing on the same
+         name picks it. The redraw waits a moment so the release can't fall
+         through to whatever sits under the list. Works the same with a mouse,
+         a trackpad or a finger. */
+      Array.prototype.forEach.call(list.querySelectorAll('.pickItem[data-i]'),function(el){
+        var i=+el.getAttribute('data-i');
+        function down(ev){ev.preventDefault();pressed=i;}
+        function up(ev){
+          if(pressed!==i)return;pressed=null;ev.preventDefault();
+          var u=hits[i];if(!u||!u.open)return;
+          list.hidden=true;inp.value=u.ticker;
+          setTimeout(function(){applyPick(side,u,true);},30);
+        }
+        el.addEventListener('pointerdown',down);el.addEventListener('mousedown',function(ev){ev.preventDefault();});
+        el.addEventListener('pointerup',up);
+        el.addEventListener('mouseenter',function(){if(!hits[i].open)return;cur=i;
+          Array.prototype.forEach.call(list.querySelectorAll('.pickItem'),function(x){x.classList.toggle('on',x===el);});});
+      });
+    }
+    inp.addEventListener('input',function(){hits=matches(inp.value);cur=-1;for(var i=0;i<hits.length;i++){if(hits[i].open){cur=i;break;}}draw();});
+    inp.addEventListener('focus',function(){inp.select();});
+    inp.addEventListener('keydown',function(ev){
+      if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();if(!hits.length)return;var d=ev.key==='ArrowDown'?1:-1,n=cur;
+        for(var k=0;k<hits.length;k++){n=(n+d+hits.length)%hits.length;if(hits[n].open){cur=n;break;}}draw();}
+      else if(ev.key==='Enter'){ev.preventDefault();if(!inp.value.trim())unlink(side);else if(cur>=0)applyPick(side,hits[cur],true);}
+      else if(ev.key==='Escape'){inp.value=S[side].ticker||'';list.hidden=true;}
+    });
+    /* Leaving the box empty unlinks the stock (the numbers stay); leaving it
+       half-typed puts back the stock that was there. */
+    inp.addEventListener('blur',function(){setTimeout(function(){
+      if(!document.body.contains(inp))return;
+      list.hidden=true;
+      if(!inp.value.trim()&&S[side].ticker){unlink(side);return;}
+      inp.value=S[side].ticker||'';
+    },150);});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-clear]'),function(btn){
+    btn.addEventListener('click',function(){unlink(btn.getAttribute('data-clear'));});
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-flow]'),function(t){t.addEventListener('click',function(){S.wd=t.getAttribute('data-flow')==='out';render();});});
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){t.addEventListener('click',function(){S.mode=t.getAttribute('data-mode');render();});});
+}
+/* After leaving a box, redraw a moment later, once the click that left it has
+   landed, so the box clicked next keeps the cursor. */
+function renderSoon(){clearTimeout(softTimer);softTimer=setTimeout(render,0);}
+/* While typing, redraw once the keystrokes pause, keeping the cursor where it was. */
+function softRender(){clearTimeout(softTimer);softTimer=setTimeout(function(){
+  var el=document.activeElement,pos=null;try{pos=el&&el.selectionStart;}catch(e){}
+  render(true);
+},350);}
+/* ---------------- Save plan ----------------
+   Signed in, a plan is the whole calculator as it stands (tab, inputs, both scenarios, sets), saved
+   under a name in the visitor's own account: Firestore users/{uid}/plans. Up to 20 per person. */
+var PLAN={cur:null,snap:null,list:null,open:false,busy:false,msg:'',edit:null,del:null},PLAN_MAX=20;
+function planState(){return JSON.stringify(S);}
+function planSummary(){
+  try{if(S.mode==='infl')return {mode:'infl',y:S.years};
+    var sh={wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};
+    var A=setsOn()?chain(S.sets.map(function(x){return {sh:x.sh,r:x.A};}).concat([{sh:sh,r:S.A}]),S.mode,S.infl):simulate(sh,S.A,S.mode);
+    var a=A[A.length-1],p=A[A.length-2]||a,wd=a.wy>0;
+    return {mode:S.mode,sets:setsOn()?S.sets.length:0,y:a.y,bal:a.value,wd:wd,mo:wd?a.wy/12:(a.contrib-p.contrib)/12};}catch(e){return {mode:S.mode};}
+}
+function planCol(){return YS_AUTH.ready().then(function(x){return x.db.collection('users').doc(YS_AUTH.user.uid).collection('plans');});}
+function planLoadList(){
+  if(!window.YS_AUTH||!YS_AUTH.user){PLAN.list=null;planDraw();return;}
+  planCol().then(function(c){return c.orderBy('saved','desc').get();}).then(function(q){
+    PLAN.list=q.docs.map(function(d){var x=d.data();return {id:d.id,name:x.name,saved:x.saved,sum:x.sum||{},state:x.state};});planDraw();
+  }).catch(function(e){console.warn('[plans]',e&&e.code||e);PLAN.msg='Your saved plans could not be loaded.';planDraw();});
+}
+function planFmtDate(t){try{var d=new Date(t);return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}catch(e){return '';}}
+function planLine(s){
+  if(!s||!s.mode)return '';
+  if(s.mode==='infl')return 'Inflation · '+s.y+' years';
+  var tab=s.mode==='div'?'Dividend growth':'Fixed return';
+  return tab+(s.sets?' · P1–P'+(s.sets+1):'')+' · '+s.y+' years';
+}
+function planFigs(s){
+  if(!s||!isFinite(s.bal))return '';
+  return '<b>'+money(s.bal)+'</b> balance · <b>'+money(s.mo)+'/mo</b> '+(s.wd?'withdrawal':'contribution')+', year '+s.y;
+}
+function planSave(name,replaceId){
+  name=String(name||'').trim().slice(0,60);if(!name||PLAN.busy)return;
+  PLAN.busy=true;PLAN.msg='Saving…';planDraw();
+  var doc={name:name,saved:Date.now(),state:planState(),sum:planSummary()};
+  planCol().then(function(c){return replaceId?c.doc(replaceId).set(doc).then(function(){return replaceId;}):c.add(doc).then(function(r){return r.id;});})
+    .then(function(id){PLAN.busy=false;PLAN.cur={id:id,name:name};PLAN.snap=doc.state;PLAN.msg='Saved.';planLoadList();})
+    .catch(function(e){PLAN.busy=false;PLAN.msg='Saving didn’t go through. Please try again.';console.warn('[plans]',e&&e.code||e);planDraw();});
+}
+function planOpen(p){
+  try{var st=JSON.parse(p.state);S=Object.assign(JSON.parse(JSON.stringify(DEFAULTS)),st);
+    ['A','B'].forEach(function(k){S[k]=Object.assign(JSON.parse(JSON.stringify(DEFAULTS[k])),st[k]||{});});
+    if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
+    PLAN.cur={id:p.id,name:p.name};PLAN.open=false;PLAN.msg='';PLAN.snap=null;render();PLAN.snap=planState();planDraw();}catch(e){PLAN.msg='That plan could not be opened.';planDraw();}
+}
+function planDraw(){
+  var anchor=document.querySelector('.ysThemeAnchor');if(!anchor)return;
+  var box=document.getElementById('planBox');
+  if(!box){box=document.createElement('div');box.id='planBox';box.className='planBox';anchor.appendChild(box);
+    box.addEventListener('click',function(e){e.stopPropagation();});
+    document.addEventListener('click',function(){if(PLAN.open){PLAN.open=false;PLAN.edit=null;PLAN.del=null;planDraw();}});}
+  /* sit just left of the sign-in button, whatever its width */
+  var au=anchor.querySelector('.ysAuth');
+  var place=function(){if(au&&window.innerWidth>600)box.style.right=(52+au.offsetWidth+8)+'px';else box.style.right='';};place();
+  /* the sign-in button shrinks to the round initial once signed in: follow its width */
+  if(au&&!box._ro&&window.ResizeObserver){box._ro=new ResizeObserver(place);box._ro.observe(au);}
+  var dirty=PLAN.cur&&PLAN.snap!==planState(),signed=window.YS_AUTH&&YS_AUTH.user;
+  var h='<button type="button" class="planPill'+(PLAN.open?' open':'')+'" id="planPill">Save plan'+(PLAN.cur?' · <span class="nm">'+esc(PLAN.cur.name)+'</span>':'')+(dirty?'<i class="dot" title="Changed since saved"></i>':'')+' ▾</button>';
+  h+='<a class="planPill supPill" href="https://buy.stripe.com/3cIbJ22rN5Ec18e2yUaIM00" target="_blank" rel="noopener" title="The tools are free. If they help you, chip in what you like.">Support</a>';
+  h+='<div class="planPanel'+(PLAN.open?' on':'')+'" id="planPanel">';
+  if(!signed){h+='<div style="font-size:12.5px;line-height:1.5">Sign in to save plans to your account and open them on any device.</div><div class="row" style="margin-top:10px"><button type="button" class="go" id="planSignIn">Sign in</button></div>';}
+  else{
+    var full=PLAN.list&&PLAN.list.length>=PLAN_MAX;
+    var nm=PLAN.cur?PLAN.cur.name:'';
+    h+='<div class="row"><input class="pn" id="planName" maxlength="60" placeholder="Plan name, e.g. John’s 65 play" value="'+esc(nm)+'"><button type="button" class="go" id="planSave">Save</button></div>';
+    h+='<div class="msg" id="planMsg">'+esc(PLAN.msg)+'</div>';
+    h+='<h4>Saved plans'+(PLAN.list?' · '+PLAN.list.length+' of '+PLAN_MAX:'')+'</h4><div class="planList">';
+    if(PLAN.list===null)h+='<div class="msg">Loading…</div>';
+    else if(!PLAN.list.length)h+='<div class="msg">No saved plans yet.</div>';
+    else PLAN.list.forEach(function(p){
+      var cur=PLAN.cur&&PLAN.cur.id===p.id;
+      h+='<div class="planCard'+(cur?' cur':'')+'">'+
+        (PLAN.edit===p.id?'<div class="row"><input class="pn" id="planRen" maxlength="60" value="'+esc(p.name)+'"><button type="button" class="go" data-ren="'+p.id+'">Rename</button></div>':'<div class="t">'+esc(p.name)+'</div>')+
+        '<div class="m">'+esc(planLine(p.sum))+' · saved '+planFmtDate(p.saved)+'</div><div class="f">'+planFigs(p.sum)+'</div>'+
+        '<div class="a">'+(PLAN.del===p.id?'<span style="font-size:11.5px">Delete this plan?</span><button type="button" data-delyes="'+p.id+'">Yes, delete</button><button type="button" data-delno="1">Keep</button>'
+          :'<button type="button" data-open="'+p.id+'">Open</button><button type="button" data-edit="'+p.id+'">Rename</button><button type="button" class="x" data-del="'+p.id+'" title="Delete">×</button>')+'</div></div>';});
+    h+='</div>';
+    if(full)h+='<div class="msg">'+PLAN_MAX+' plans saved, the most for now. Delete one to save another under a new name.</div>';
+  }
+  h+='</div>';
+  var keep=document.activeElement&&document.activeElement.id==='planName'?document.activeElement.value:null;
+  box.innerHTML=h;
+  if(keep!==null){var ni=document.getElementById('planName');ni.value=keep;ni.focus();}
+  document.getElementById('planPill').onclick=function(e){e.stopPropagation();PLAN.open=!PLAN.open;PLAN.msg='';PLAN.edit=null;PLAN.del=null;
+    if(PLAN.open&&window.YS_AUTH&&YS_AUTH.user&&PLAN.list===null)planLoadList();planDraw();};
+  var si=document.getElementById('planSignIn');if(si)si.onclick=function(){if(window.YS_AUTH)YS_AUTH.signIn();};
+  var sv=document.getElementById('planSave'),nmI=document.getElementById('planName');
+  if(sv){
+    function upd(){var v=nmI.value.trim(),hit=(PLAN.list||[]).filter(function(p){return p.name.toLowerCase()===v.toLowerCase();})[0];
+      sv.textContent=hit?'Replace':'Save';sv.disabled=!v||(!hit&&PLAN.list&&PLAN.list.length>=PLAN_MAX);return hit;}
+    upd();nmI.oninput=upd;
+    nmI.onkeydown=function(e){if(e.key==='Enter'&&!sv.disabled)sv.click();};
+    sv.onclick=function(){var hit=upd();planSave(nmI.value,hit&&hit.id);};
+  }
+  box.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){var p=PLAN.list.filter(function(x){return x.id===b.getAttribute('data-open');})[0];if(p)planOpen(p);};});
+  box.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){PLAN.edit=b.getAttribute('data-edit');PLAN.del=null;planDraw();var r=document.getElementById('planRen');if(r){r.focus();r.select();}};});
+  box.querySelectorAll('[data-ren]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-ren'),v=document.getElementById('planRen').value.trim().slice(0,60);if(!v)return;
+    planCol().then(function(c){return c.doc(id).update({name:v});}).then(function(){if(PLAN.cur&&PLAN.cur.id===id)PLAN.cur.name=v;PLAN.edit=null;planLoadList();}).catch(function(){PLAN.msg='Renaming didn’t go through.';planDraw();});};});
+  box.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){PLAN.del=b.getAttribute('data-del');PLAN.edit=null;planDraw();};});
+  box.querySelectorAll('[data-delno]').forEach(function(b){b.onclick=function(){PLAN.del=null;planDraw();};});
+  box.querySelectorAll('[data-delyes]').forEach(function(b){b.onclick=function(){var id=b.getAttribute('data-delyes');
+    planCol().then(function(c){return c.doc(id).delete();}).then(function(){if(PLAN.cur&&PLAN.cur.id===id){PLAN.cur=null;PLAN.snap=null;}PLAN.del=null;planLoadList();}).catch(function(){PLAN.msg='Deleting didn’t go through.';planDraw();});};});
+}
+function splitYby(){
+  var sec=document.querySelector('.yby');if(!sec)return;
+  var tb=sec.querySelector('.tbl'),t1=tb&&tb.querySelector('table');if(!t1)return;
+  var rows=[].slice.call(t1.tBodies[0].rows),n=rows.length;
+  /* long runs: every 2nd year, plus the first year of each period and the last year */
+  if(n>22){var h3=sec.querySelector('h3'),note=document.createElement('div');note.className='ybyNote';
+    note.innerHTML=(S.allYears?'Every year':'Every 2nd year')+' · <button type="button">'+(S.allYears?'Show every 2nd year':'Show every year')+'</button>';
+    note.querySelector('button').onclick=function(){S.allYears=!S.allYears;render();};h3.parentNode.insertBefore(note,h3.nextSibling);
+    if(!S.allYears)rows=rows.filter(function(r,i){var keep=i===0||i%2===0||i===n-1||r.classList.contains('segStart');if(!keep)r.remove();return keep;});}
+  var box=document.createElement('div');box.className='ybyScroll';tb.parentNode.insertBefore(box,tb);box.appendChild(tb);
+  if(window.innerWidth<900||rows.length<12)return;
+  var half=Math.ceil(rows.length/2),t2=t1.cloneNode(false),tb2=tb.cloneNode(false),body2=document.createElement('tbody');
+  t2.appendChild(t1.tHead.cloneNode(true));rows.slice(half).forEach(function(r){body2.appendChild(r);});t2.appendChild(body2);
+  if(t1.tFoot)t2.appendChild(t1.tFoot);tb2.appendChild(t2);
+  var wrap=document.createElement('div');wrap.className='ybySplit';box.appendChild(wrap);wrap.appendChild(tb);wrap.appendChild(tb2);
+}
+(function(){var _r=render;render=function(soft){_r(soft);splitYby();planDraw();};})();
+/* Reset: the starting settings for the tab you're on; any loaded plan is let go (it stays saved) */
+document.addEventListener('click',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('divFlip')){e.stopImmediatePropagation();if(e.target.getAttribute('data-flip')==='px')FLIPPX=!FLIPPX;else FLIPDIV=!FLIPDIV;render();}},true);
+document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.resetBtn'))return;
+  var m=S.mode;S=JSON.parse(JSON.stringify(DEFAULTS));S.mode=m;S.sets=[];S.allYears=false;
+  ['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||((S[k].lr===6||S[k].lr===7.5)&&!S.lr80))S[k].lr=S[k].kind==='reits'?5.6:8;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
+  if(typeof S.revert!=='boolean')S.revert=false;if(typeof S.revLock!=='boolean')S.revLock=true;
+  if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
+  PLAN.cur=null;PLAN.snap=null;render();});
+if(window.YS_AUTH)YS_AUTH.on(function(u){PLAN.list=null;if(!u){PLAN.cur=null;PLAN.snap=null;}else if(PLAN.open)planLoadList();planDraw();});
+window.addEventListener('resize',function(){planDraw();});
+window.__calc={getState:function(){return JSON.parse(JSON.stringify(S));},simulate:simulate,
+  setPick:function(p){S.pick=Object.assign({},S.pick,p);markOpen();render();},
+  counts:function(){var c={stocks:0,reits:0,open:{stocks:0,reits:0},state:dataState};U.forEach(function(u){c[u.kind]++;if(u.open)c.open[u.kind]++;});return c;}};
+['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||((S[k].lr===6||S[k].lr===7.5)&&!S.lr80))S[k].lr=S[k].kind==='reits'?5.6:8;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
+S.lr80=true;   /* old defaults (6%, 7.5%) became the group rate once; a value typed later stays */
+if(typeof S.revert!=='boolean')S.revert=false;
+if(typeof S.revLock!=='boolean')S.revLock=true;
+if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
+if(!isFinite(S.pick.cap))S.pick.cap=15;
+/* Opened from a Yield Sigma card: ?a=TICKER&cmp=1&start=&years=&y=&dg=&pg=&ri=
+   lands on the dividend tab with the comparison on, the card's stock in column A
+   and the visitor's numbers from the card's mini calculator. */
+var URLP=(function(){try{return new URLSearchParams(location.search);}catch(e){return null;}})();
+(function(){
+  if(!URLP||!URLP.get('a'))return;
+  S.mode='div';
+  if(URLP.get('cmp')==='1')S.compare=true;
+  var n=function(k){var v=parseFloat(URLP.get(k));return isFinite(v)?v:null;};
+  if(n('start')!==null&&n('start')>=0)S.start=n('start');
+  if(n('years')!==null&&n('years')>=1)S.years=Math.round(n('years'));
+})();
+/* ?tab=inflation opens on the Inflation tab (used by the Stardust Capital resources page) */
+if(URLP&&URLP.get('tab')==='inflation')S.mode='infl';
+function applyUrlPick(){
+  if(!URLP||!URLP.get('a'))return;
+  var t=URLP.get('a').trim().toUpperCase(),u=null;
+  U.forEach(function(x){if(x.ticker===t)u=x;});
+  if(!u)return;
+  u.open=true;applyPick('A',u);
+  var r=S.A,n=function(k){var v=parseFloat(URLP.get(k));return isFinite(v)?v:null;},ch=false;
+  if(n('y')!==null&&n('y')>0&&Math.abs(n('y')-r.yield)>0.051){r.yield=round2(n('y'));if(r.div)r.price=round2(r.div/(r.yield/100));ch=true;}
+  if(n('dg')!==null&&Math.abs(n('dg')-r.dgr)>0.051){r.dgr=round2(n('dg'));ch=true;}
+  if(n('pg')!==null&&Math.abs(n('pg')-r.pg)>0.051){r.pg=round2(n('pg'));ch=true;}
+  if(URLP.get('ri')==='0'){r.reinvest=false;}
+  if(ch)r.edited=true;
+  render();
+}
+/* Yield Sigma workspace: a stock picked in another tile goes into column A */
+var wsPending=null;
+function wsApply(){
+  if(!wsPending)return;var t=wsPending,u=null;
+  U.forEach(function(x){if(x.ticker===t)u=x;});
+  if(!u)return;
+  wsPending=null;
+  if(S.A&&S.A.ticker===t){if(Date.now()-uLoaded>5*60*1000)loadUniverse();return;}
+  u.open=true;applyPick('A',u);render();
+}
+window.addEventListener('message',function(e){
+  if(window.parent===window||e.source!==window.parent)return;
+  var d=e.data;if(!d||typeof d.ysSelect!=='string')return;
+  wsPending=d.ysSelect.trim().toUpperCase();wsApply();
+});
+render();
+loadUniverse().then(applyUrlPick).then(wsApply);
+})();
+</script>
+<script>
+/* Percent calculator (Dec 2026): from -> to, increase/decrease by %, % of, is what % of */
+(function(){
+  var V={a1:'',a2:'',b1:'',b2:'',c1:'',c2:'',d1:'',d2:''},pop=null;
+  function num(v){v=String(v).replace(/[$,%\s]/g,'');var n=parseFloat(v);return isFinite(n)?n:null;}
+  function f(n,d){return n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});}
+  function calc(){
+    var o={},a1=num(V.a1),a2=num(V.a2),b1=num(V.b1),b2=num(V.b2),c1=num(V.c1),c2=num(V.c2),d1=num(V.d1),d2=num(V.d2);
+    o.a=(a1!==null&&a2!==null&&a1!==0)?(a2/a1-1)*100:null;
+    o.b=(b1!==null&&b2!==null)?b1*(1+b2/100):null;
+    o.c=(c1!==null&&c2!==null)?c1/100*c2:null;
+    o.d=(d1!==null&&d2!==null&&d2!==0)?d1/d2*100:null;
+    var set=function(k,txt,neg){var e=pop.querySelector('[data-eq="'+k+'"]');e.textContent=txt;e.classList.toggle('neg',!!neg);};
+    set('a',o.a===null?'–':(o.a>0?'+':o.a<0?'−':'')+f(Math.abs(o.a),2)+'%',o.a<0);
+    set('b',o.b===null?'–':f(o.b,2));
+    set('c',o.c===null?'–':f(o.c,2));
+    set('d',o.d===null?'–':f(o.d,2)+'%');
+  }
+  function inp(k,ph){return '<input type="text" inputmode="decimal" data-k="'+k+'" placeholder="'+ph+'" value="'+V[k]+'">';}
+  function open(btn){
+    close();pop=document.createElement('div');pop.className='pctPop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Percent calculator');
+    pop.innerHTML='<div class="hd"><span>Percent calculator</span><button type="button" class="x" aria-label="Close">×</button></div>'+
+      '<div class="row"><div class="lb">Change from → to</div><div class="ln">'+inp('a1','from')+'→'+inp('a2','to')+'<span class="eq" data-eq="a"></span></div></div>'+
+      '<div class="row"><div class="lb">Increase or decrease by % (− to decrease)</div><div class="ln">'+inp('b1','amount')+'±'+inp('b2','%')+'<span class="eq" data-eq="b"></span></div></div>'+
+      '<div class="row"><div class="lb">% of an amount</div><div class="ln">'+inp('c1','%')+'of'+inp('c2','amount')+'<span class="eq" data-eq="c"></span></div></div>'+
+      '<div class="row"><div class="lb">Is what % of</div><div class="ln">'+inp('d1','part')+'of'+inp('d2','total')+'<span class="eq" data-eq="d"></span></div></div>';
+    document.body.appendChild(pop);
+    var r=btn.getBoundingClientRect(),left=window.scrollX+r.right-pop.offsetWidth;
+    pop.style.left=Math.max(8,left)+'px';pop.style.top=(window.scrollY+r.bottom+6)+'px';
+    pop.addEventListener('input',function(e){var k=e.target.getAttribute('data-k');if(k){V[k]=e.target.value;calc();}});
+    pop.addEventListener('click',function(e){e.stopPropagation();if(e.target.closest('.x'))close();});
+    calc();var first=pop.querySelector('input');if(first)first.focus();
+  }
+  function close(){if(pop){pop.remove();pop=null;}}
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#pctBtn');
+    if(b){e.preventDefault();if(pop)close();else open(b);return;}
+    if(pop&&!pop.contains(e.target))close();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+})();
+</script>
+</body>
+</html>
