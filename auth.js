@@ -92,6 +92,7 @@
       if(first){base.created=fb.firestore.FieldValue.serverTimestamp();base.newsletter=false;var o={};Object.keys(up).forEach(function(p){o[p.slice(5)]=up[p];});base.data=o;return ref.set(base);}
       Object.keys(up).forEach(function(p){base[p]=up[p];});return ref.update(base);
     }).then(function(){
+      if(PSUB){PSUB=false;A.setNewsletter(true);toast('You’re on the list: new Yield Sigma posts will come to '+A.user.email+'.');}
       if(unsub)unsub();
       unsub=ref.onSnapshot(function(s){if(DBG)DBG.snap++;if(!s.exists)return;var d=s.data(),data=d.data||{};var was=A.profile.proTrial;A.profile=prof(d);
         if(!s.metadata.hasPendingWrites)SYNC.forEach(function(k){if(data[k]!=null&&!dirty[k])setLocal(k,data[k]);});if(was!==A.profile.proTrial)emit();else draw();});
@@ -160,6 +161,14 @@
       a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='yield-sigma-signups-'+new Date().toISOString().slice(0,10)+'.csv';
       document.body.appendChild(a);a.click();a.remove();
     }).catch(function(e){console.warn('[YS_AUTH] export',e&&e.code||e);alert('The download didn’t go through ('+(e&&e.code||'error')+').');});};
+  /* Subscribe (Dec 14 2026): every Subscribe button puts the member on Gabe's own list (newsletter on their account);
+     signed out, the sign-in box opens first. The link's own address is only a fallback when this script can't run. */
+  var PSUB=false;
+  function toast(msg){if(!styled){var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);styled=true;}var t=document.createElement('div');t.className='ysToast';t.textContent=msg;document.body.appendChild(t);
+    setTimeout(function(){t.classList.add('on');},10);setTimeout(function(){t.classList.remove('on');setTimeout(function(){t.remove();},300);},3200);}
+  A.subscribe=function(){
+    if(A.user){A.setNewsletter(true);draw();toast('You’re on the list: new Yield Sigma posts will come to '+A.user.email+'.');return;}
+    PSUB=true;chooser(true,'Sign in to get new Yield Sigma posts by email. Free, and your watchlist and plans follow you to every device.');};
   A.setNewsletter=function(on){if(!A.user||!db)return;A.profile.newsletter=!!on;
     userDoc().update({newsletter:!!on,newsletterAt:fb.firestore.FieldValue.serverTimestamp(),email:A.user.email}).catch(function(e){console.warn('[YS_AUTH] newsletter',e&&e.code||e);});};
 
@@ -188,6 +197,7 @@
     '.ysAuthBox .fine{font-size:11px;color:var(--muted,#5E6F63);margin-top:10px;text-align:center;line-height:1.5}.ysAuthBox .fine a{color:var(--jade,#1F7A52)}'+
     '.ysAuthBox .mail{font-size:30px;line-height:1;margin-bottom:10px;color:var(--jade,#1F7A52)}'+
     '.ysAuthBox .sent{text-align:center;padding:4px 0}.ysAuthBox .ck{font:700 13px/1.3 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#5E6F63)}'+
+    '.ysToast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:1000;background:var(--ink,#132419);color:#fff;font:600 12.5px/1.45 "JetBrains Mono",ui-monospace,monospace;padding:10px 16px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:all .25s;max-width:calc(100vw - 32px)}.ysToast.on{opacity:1;transform:translate(-50%,0)}'+
     '.ysAuthBox .msg{font-size:12px;line-height:1.5;margin-top:10px;min-height:1em}.ysAuthBox .msg.ok{color:var(--jade,#1F7A52)}.ysAuthBox .msg.bad{color:var(--rust,#B54A2C)}';
   var styled=false;
   function html(){
@@ -219,6 +229,8 @@
     if(!styled&&(th.length||document.querySelector('.ysAuthSlot'))){var s=document.createElement('style');s.textContent=css;document.head.appendChild(s);styled=true;}
   }
   document.addEventListener('click',function(e){
+    var sl=e.target.closest&&e.target.closest('a[href*="/subscribe"]');
+    if(sl&&!sl.closest('.ysAuthMenu')){e.preventDefault();e.stopPropagation();A.subscribe();return;}
     var b=e.target.closest&&e.target.closest('.ysAuthBtn');
     if(b){e.preventDefault();e.stopPropagation();if(!A.user){chooser(true);return;}var box=b.parentNode,on=openEl!==box;openEl=on?box:null;menu(on);return;}
     if(e.target.closest&&e.target.closest('.ysAuthMenu .exp')){A.exportSignups();return;}
@@ -235,7 +247,7 @@
   document.addEventListener('keydown',function(e){
     if(e.key==='Escape'){if(openEl)menu(false);chooser(false);}
     if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('em')&&e.target.closest('.ysAuthBox')){e.preventDefault();sendLink();}});
-  function chooser(on){
+  function chooser(on,sub){
     var m=document.querySelector('.ysAuthModal');
     if(!on){if(m)m.remove();return;}
     if(m)return;
@@ -243,7 +255,7 @@
     load();   /* get Firebase ready while the visitor chooses */
     m=document.createElement('div');m.className='ysAuthModal';
     m.innerHTML='<div class="ysAuthBox" role="dialog" aria-modal="true" aria-label="Sign in"><button type="button" class="x" aria-label="Close">×</button>'+
-      '<div class="t">Sign in to Yield Sigma</div><div class="s">Keeps your watchlist, alerts and Paper ETFs on every device. Free.</div>'+
+      '<div class="t">Sign in to Yield Sigma</div><div class="s">'+(sub||'Keeps your watchlist, alerts and Paper ETFs on every device. Free.')+'</div>'+
       '<button type="button" class="g">'+GSVG+'Continue with Google</button>'+
       '<div class="or"><span>or</span></div>'+
       '<input type="email" class="em" placeholder="you@example.com" autocomplete="email" value="'+esc(ls(EMAILKEY)||'')+'">'+
