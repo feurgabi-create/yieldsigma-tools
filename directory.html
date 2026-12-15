@@ -107,7 +107,7 @@ table.dir .num{text-align:right;font-variant-numeric:tabular-nums}
 table.dir th.num{text-align:right}
 table.dir td.tk{font-weight:700;letter-spacing:.02em}
 table.dir td.nm{color:var(--ink)}
-table.dir .cardCol{text-align:center;width:80px}
+table.dir .cardCol{text-align:center;width:56px}
 table.dir tr.free td.tk{color:var(--jade)}
 table.dir a.open{color:var(--jade);font-weight:600;text-decoration:none;font-size:12px}
 table.dir a.open:hover{text-decoration:underline}
@@ -156,7 +156,7 @@ table.dir .mvBtn:hover{border-color:var(--jade);color:var(--jade)}
 .wchip{border:1px solid var(--rule);background:transparent;border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--muted)}
 .wchip.on{border-color:var(--gold);color:var(--gold);background:var(--gold-soft)}
 table.dir td.cardCol{white-space:nowrap;text-align:left}
-table.dir td.cardCol>a:first-child,table.dir td.cardCol>.lock:first-child,table.dir td.cardCol>span:first-child{display:inline-block;min-width:58px;text-align:center}
+table.dir td.cardCol>a:first-child,table.dir td.cardCol>.lock:first-child,table.dir td.cardCol>span:first-child{display:inline-block;min-width:24px;text-align:center}
 table.dir td.cardCol .ysBell,table.dir td.cardCol .bellBtn{display:inline-block;min-width:20px}
 /* the calculator icon (on row hover, like the star) opens the compound calculator on that stock */
 table.dir .calcLk{display:inline-block;color:var(--muted);padding:0 0 0 9px;vertical-align:-2px;line-height:0;visibility:hidden}
@@ -698,6 +698,7 @@ function buildRows(lines,tags){
       ticker:a.ticker.trim().toUpperCase(),
       years:(rec.divGrowthYears!==null&&isFinite(rec.divGrowthYears))?rec.divGrowthYears:null,
       price:(rec.price!==null&&isFinite(rec.price))?rec.price:null,
+      lo:(rec.low52w!==null&&rec.low52w!==undefined&&isFinite(rec.low52w)&&rec.low52w>0)?rec.low52w:null,
       div:(rec.divDollar!==null&&isFinite(rec.divDollar))?rec.divDollar:null,
       sigma:a.sigma,
       sector:kind==='stocks'?(SECTOR_OF[tkKey(a.ticker)]||null):null,
@@ -813,6 +814,7 @@ function render(){
     yld:['Dividend yield',function(r){return fmtPct(r.yld);}],
     avg:['10-yr average yield',function(r){return fmtPct(r.avg);}],
     price:['Stock price',function(r){return fmtMoney(r.price);}],
+    lo:['52-week low',function(r){return r.lo===null||r.lo===undefined?'–':fmtMoney(r.lo);}],
     ma:['vs 200 dma',function(r){if(r.ma===null)return '–';return {v:(r.ma>0?'+':r.ma<0?'−':'')+trimZ(Math.abs(r.ma).toFixed(1))+'%',cls:r.ma<=-15?'dn':''};}],
     div:['Dividend / share',function(r){return fmtMoney(r.div);}],
     years:['Years of growth',function(r){return r.years===null?'–':String(Math.round(r.years));}],
@@ -828,7 +830,7 @@ function render(){
       return {html:esc(f(r.tr))+(r.trY!==null?'<span class="trY">'+esc(f(r.trY))+'/yr</span>':''),cls:r.tr>=0?'up':'dn'};}],
     cs:['Constant Score',function(r){if(CS.state!==2)return {v:'…',cls:'mut'};if(r.cs===null)return {v:'–',cls:'mut'};var b=csBand(r.cs);return {v:r.cs+' · '+b[0],cls:b[1]==='gold'?'':b[1],st:b[1]==='gold'?'color:var(--gold)':''};}]
   };
-  var SETCOLS={valuation:['sigma','trend','yld','avg','price','ma'],dividend:['div','yld','years','g10','payout'],quality:['pe','cs','payout','years'],all:['sigma','trend','yld','avg','price','ma','div','years','g10','payout','pe','cs']};
+  var SETCOLS={valuation:['sigma','trend','yld','avg','price','lo','ma'],dividend:['div','yld','years','g10','payout'],quality:['pe','cs','payout','years'],all:['sigma','trend','yld','avg','price','lo','ma','div','years','g10','payout','pe','cs']};
   var PREV=STATE.watch&&STATE.pre;
   var cols=PREV?['sigma','price','yld','bPx','bDt','yoc','chgB','tr','sigB']:SETCOLS[STATE.set].filter(function(k){return isS||k!=='cs';});
   if(PREV)csLoad();
@@ -844,7 +846,7 @@ function render(){
   }
   h+='<div class="topScroll" id="topScroll"><div></div></div><div class="tblWrap'+(LIST_HEIGHT>0?' fixed" style="height:'+LIST_HEIGHT+'px':'')+'" id="tblWrap"><table class="dir'+(STATE.set==='all'?' all':'')+'"><thead><tr>'+
     (BELLV?'<th class="bellCol" title="Alerts">'+BELL_SVG+'</th>':'')+headCell('name','Company',false).replace('<th class="','<th class="nmCol ')+headCell('ticker','Ticker',false)+(isS?headCell('sector','Sector',false):'')+
-    cols.map(function(k){return headCell(k,C[k][0],true);}).join('')+'<th class="cardCol">'+(isF?'':'Card')+'</th>'+
+    cols.map(function(k){return headCell(k,C[k][0],true);}).join('')+'<th class="cardCol"></th>'+
     '</tr></thead><tbody>';
   if(!rows.length)h+='<tr><td colspan="'+ncol+'" class="none">'+(STATE.watch&&window.YS_WATCH&&!YS_WATCH.list().length?'Your watchlist is empty. Hover over a row and click the ☆ at its end to add that name.':'No names match.')+'</td></tr>';
   rows.forEach(function(r){
@@ -853,7 +855,7 @@ function render(){
     var tg=' target="_blank" rel="noopener"';
     if(!r.etf&&window.parent===window){cu=WS_URL+'?g=1&t='+encodeURIComponent(r.ticker)+'&on=card.dir&card=0_0_50_100&dir=50_0_50_100'+(STATE.watch?'&dv=watch':'')+(STATE.kind!=='stocks'?'&dk='+STATE.kind:'');tg='';}
     var card=r.free
-      ?'<a class="open" href="'+esc(cu)+'"'+tg+'>Open ↗</a>'
+      ?'<a class="open" href="'+esc(cu)+'"'+tg+' title="Open the card" aria-label="Open the card">↗</a>'
       :'<span class="lock" title="Full card for members">'+LOCK_SVG+'</span>';
     var lk=function(txt){return r.free?'<a class="rowLk" href="'+esc(cu)+'"'+tg+'>'+txt+'</a>':txt;};
     if(isF){card='';lk=function(txt){return txt;};}   /* funds have no card */
