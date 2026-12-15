@@ -900,14 +900,14 @@ function qaAns(k,cur,Bz){var r=S.A,t=esc(r.ticker),Y=cur.z.y,u=qaU(),p=function(
       var R=qaRun({dgr:c.dgr,pg:c.pg,ty:c.ty,ry:c.ry,lr:c.lr,fy:c.fy},{});
       return o[1]+': '+money(R.v)+', '+qaP(R.irr)+' a year · div growth '+qaP(c.dgr)+', price growth '+qaP(c.pg)+((r.scn||'mid')===o[0]?' ← now':'');}).join('<br>');
     return p('The same plan run three ways, all with today’s settings:')+m(rows)+p('Lowest and Highest come from '+t+'’s own slowest and fastest 10-year dividend growth and the stock price growth measured for its peers; they also move the target yield and the long-run rate on the side that hurts or helps.');}
-  if(k==='most'){var tests=[['Dividend growth 1 point higher',{dgr:r.dgr+1}],['Price growth 1 point higher',{pg:r.pg+1}]];
-    if(S.revert&&r.ty>0)tests.push(['Target yield 0.25 points higher (stock price, conversely, lower)',{ty:r.ty+0.25}]);
-    if(hasPrice('A'))tests.push(['Stock price 10% lower today (yield '+qaP(r.yield/0.9)+')',{yield:r.yield/0.9}]);
-    var res=tests.map(function(x){var R=qaRun(x[1],{});return [x[0],R.irr-cur.irr,R.v-cur.v];}).sort(function(a,b){return Math.abs(b[1])-Math.abs(a[1]);});
+  if(k==='most'){var tests=[['Dividend growth 1 point higher',{dgr:r.dgr+1},'Dividend growth'],['Price growth 1 point higher',{pg:r.pg+1},'Price growth']];
+    if(S.revert&&r.ty>0)tests.push(['Target yield 0.25 points higher (stock price, conversely, lower)',{ty:r.ty+0.25},'The target yield']);
+    if(hasPrice('A'))tests.push(['Stock price 10% lower today (yield '+qaP(r.yield/0.9)+')',{yield:r.yield/0.9},'Today’s stock price']);
+    var res=tests.map(function(x){var R=qaRun(x[1],{});return [x[0],R.irr-cur.irr,R.v-cur.v,x[2]];}).sort(function(a,b){return Math.abs(b[1])-Math.abs(a[1]);});
     var R5=qaRun({},{years:S.years+5}),e5=R5.irr-cur.irr;
     return p('Each setting moved on its own, everything else as it is now ('+qaP(cur.irr)+' a year):')+
       m(res.map(function(x){return x[0]+': '+(x[1]>=0?'+':'−')+qaPts(x[1])+' a year ('+(x[2]>=0?'+':'−')+money(Math.abs(x[2]))+')';}).join('<br>'))+
-      p('<b>'+res[0][0].replace(/ \(.*\)$/,'')+'</b> moves it most here. Five more years ('+(Y+5)+' in all) would end at '+money(R5.v)+', '+qaP(R5.irr)+' a year.');}
+      p('<b>'+res[0][3]+'</b> moves it most here.'+(res[res.length-1][3]==='Dividend growth'?' Dividend growth on its own changes only the dividends; the stock price keeps its own price growth.':'')+' Five more years ('+(Y+5)+' in all) would end at '+money(R5.v)+', '+qaP(R5.irr)+' a year.');}
   if(k==='drip'){var R=qaRun({reinvest:false},{}),n=function(v){return hasPrice('A')?(v*100/S.A.price):null;},sA=n(cur.z.sh),sB=n(cur.z.shB);
     return p('Over '+Y+' years the dividends pay <b>'+money(cur.z.divCum)+'</b>.'+(sA!==null?' Reinvested, they buy '+(sA-sB).toLocaleString('en-US',{maximumFractionDigits:1})+' more shares: '+sA.toLocaleString('en-US',{maximumFractionDigits:1})+' at the end, against '+sB.toLocaleString('en-US',{maximumFractionDigits:1})+' bought with your own money.':''))+
       p('Taken as cash instead, the plan ends at '+money(R.v)+' plus '+money(R.z.cash)+' in cash, '+money(R.v+R.z.cash)+' in all, against '+money(cur.v)+' reinvested: '+qaPct((cur.v/(R.v+R.z.cash)-1)*100)+' from reinvesting.');}
@@ -915,7 +915,7 @@ function qaAns(k,cur,Bz){var r=S.A,t=esc(r.ticker),Y=cur.z.y,u=qaU(),p=function(
     return p(dep?'Taking '+money(S.monthly)+' a month'+(S.raise?', rising '+qaP(S.raise)+' a year,':'')+' the money runs out in <b>year '+dep+'</b>.':'Taking '+money(S.monthly)+' a month'+(S.raise?', rising '+qaP(S.raise)+' a year,':'')+' the money lasts all '+Y+' years and ends at <b>'+money(cur.v)+'</b>.')+
       p('The most you could take and still last '+Y+' years, starting from '+money(S.start)+': about <b>'+money(lo)+' a month</b>, with the same yearly raise.');}
   if(k==='tr'){var z=cur.z,tot=(z.value+(z.wdr||0)+(z.cash||0)-z.contrib)/z.contrib*100;
-    return p('<b>Total return</b> ('+qaP(tot).replace('.00','')+') is everything the money made over '+Y+' years, as a share of all the money put in. <b>Annualized return</b> ('+qaP(cur.irr)+') is the one yearly rate that gets every dollar to the ending balance.')+
+    return p('<b>Total return</b> ('+pct(tot,0)+') is everything the money made over '+Y+' years, as a share of all the money put in. <b>Annualized return</b> ('+qaP(cur.irr)+') is the one yearly rate that gets every dollar to the ending balance.')+
       p(S.monthly>0?'With monthly additions, later dollars have less time to grow, so the annualized rate counts each one only for the years it was invested.':'Compounding is why they differ: '+qaP(cur.irr)+' a year for '+Y+' years multiplies the money '+(Math.pow(1+cur.irr/100,Y)).toFixed(1)+' times.');}
   if(k==='yoc'){var z=cur.z;
     return p('Yield on cost is the yearly dividend you would receive after year '+Y+' divided by the money you put in.')+m(money(z.fwd)+' a year ÷ '+money(z.contrib)+' put in = <b>'+qaP(z.fwd/z.contrib*100)+'</b>')+
