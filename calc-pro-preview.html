@@ -7,7 +7,7 @@
 <script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
 <script src="https://tools.yieldsigma.com/outclose.js?v=2"></script>
-<script src="https://tools.yieldsigma.com/auth.js?v=14"></script>
+<script src="https://tools.yieldsigma.com/auth.js?v=15"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/dvp.js?v=8"></script>
@@ -136,6 +136,21 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .proPanel .go[disabled]{opacity:.45;cursor:default}
 .proPanel .pf{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
 .chk input:disabled{opacity:.45;cursor:not-allowed}
+.qaBox{margin:12px 0 4px;border:1px solid color-mix(in srgb,var(--jade) 35%,var(--rule));border-radius:10px;background:color-mix(in srgb,var(--jade) 5%,transparent);font-size:12.5px;line-height:1.5}
+.qaHead{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font-weight:700;color:var(--ink)}
+.qaHead .qaChev{margin-left:auto;color:var(--muted);font-size:11px}
+.qaBeta{font:700 9px/1 var(--mono);letter-spacing:.06em;color:var(--jade);border:1px solid color-mix(in srgb,var(--jade) 45%,var(--rule));border-radius:999px;padding:2px 6px}
+.qaList{padding:0 12px 4px;border-top:1px solid color-mix(in srgb,var(--jade) 20%,var(--rule))}
+.qaQ{all:unset;box-sizing:border-box;display:block;width:100%;padding:7px 0;cursor:pointer;color:var(--jade);font-weight:600;border-bottom:1px dotted var(--rule)}
+.qaQ:hover{color:var(--ink)}
+.qaQ::before{content:'▸ ';color:var(--muted)}.qaQ.on::before{content:'▾ '}
+.qaA{padding:8px 0 6px;border-bottom:1px dotted var(--rule)}
+.qaA p{margin:0 0 7px}
+.qaA .pm{font:600 12px/1.55 var(--mono);background:var(--paper,#fff);border:1px solid var(--rule);border-radius:7px;padding:6px 9px;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.qaAsk{display:flex;gap:6px;padding:8px 12px 10px}
+.qaAsk input{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:6px 9px;border:1px solid var(--rule);border-radius:7px;background:var(--paper,#fff);color:var(--ink)}
+.qaAsk button{font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:7px;border:1px solid color-mix(in srgb,var(--jade) 45%,var(--rule));background:color-mix(in srgb,var(--jade) 10%,transparent);color:var(--jade);cursor:pointer}
+.qaSent{padding:0 12px 10px;color:var(--muted);font-size:12px}
 .proDrop{position:relative;margin:2px 0 10px;border:1px solid color-mix(in srgb,var(--jade) 35%,var(--rule));border-radius:10px;background:color-mix(in srgb,var(--jade) 5%,transparent);padding:10px 12px 8px;font-size:12px;line-height:1.5}
 .proDrop .proTag{position:absolute;top:8px;right:10px}
 .proDrop p{margin:0 0 6px;padding-right:34px}
@@ -821,6 +836,114 @@ function proBody(k){
 document.addEventListener('click',function(e){var p=e.target.closest&&e.target.closest('#proPill');if(!p)return;e.preventDefault();e.stopPropagation();
   var st=proState();if(st.ok){PROPANEL=false;proSet(!PRO);return;}if(st.why==='new'||st.why==='wait'){proStart();return;}PROPANEL=!PROPANEL;planDraw();},true);
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.proLk');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.getAttribute('data-pk');PK[k]=!PK[k];render();},true);
+/* ===== Questions about this result (Pro Plus beta, Dec 15 2026) =====
+   Preset questions picked for the current plan; each answer is written from the calculator's own engine,
+   rerun with one setting changed (no AI). Only Gabe's admin account and the testers below see it.
+   Typed questions are saved to the member's account (users/{uid}.questions) for Gabe to read. */
+var QA_TESTERS=[];   /* tester emails, lower case */
+var QA={open:false,q:null,draft:'',sent:''};
+function qaOK(){var A=window.YS_AUTH,u=A&&A.user;if(!u||!proOK()||setsOn())return false;
+  return u.uid===PRO_ADMIN||QA_TESTERS.indexOf(String(u.email||'').toLowerCase())>=0;}
+function qaRun(ro,so){var r=Object.assign({},S.A,ro||{});
+  var sh=Object.assign({wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert},so||{});
+  var R=simulate(sh,r,'div'),z=R[R.length-1];return {v:z.value,irr:R.irr,R:R,z:z};}
+function qaMid(){var r=S.A;if(!r.scn)return {};var o=scnCalc(r,'mid');return o?{dgr:o.dgr,pg:o.pg,ty:o.ty,ry:o.ry,lr:o.lr,fy:o.fy}:{};}
+function qaU(){var r=S.A;for(var i=0;i<U.length;i++)if(U[i].ticker===r.ticker)return U[i];return null;}
+function qaP(v){return isFinite(v)?(Math.round(v*100)/100).toFixed(2)+'%':'–';}
+function qaPts(d){return Math.abs(d).toFixed(2)+(Math.abs(d)>=0.995&&Math.abs(d)<1.005?' point':' points');}
+function qaPct(x){return (x>=0?'+':'−')+Math.abs(x).toFixed(0)+'%';}
+function qaList(cur){var r=S.A,t=r.ticker,L=[],Y=Math.round(S.years);
+  var free=qaRun(qaMid(),{fade:false,revert:false}),d=cur.irr-free.irr;
+  if((S.fade||S.revert||r.scn)&&Math.abs(d)>=0.05)L.push(['why','Why is the Pro result '+(d<0?'lower':'higher')+' than the free one?']);
+  if(S.revert&&hasPrice('A')&&r.ty>0)L.push(['tgt','What does the target yield do to '+t+'’s stock price?']);
+  if(S.revert&&r.ty>0&&Math.abs(r.yield-r.ty)>=0.01)L.push(['stay','What if '+t+'’s yield stays at '+qaP(r.yield)+'?']);
+  if(S.fade&&isFinite(r.lr)&&Math.abs(r.dgr-r.lr)>=0.05)L.push(['fade','What if '+t+'’s dividend growth stays at '+qaP(r.dgr)+'?']);
+  if(S.outc&&scnSeg('A')&&!scnInconclusive(r))L.push(['outc','How far apart are Lowest, Mid and Highest?']);
+  L.push(['most','Which setting moves the result the most?']);
+  if(r.reinvest&&!S.wd)L.push(['drip','How much does reinvesting the dividends add?']);
+  if(S.wd)L.push(['wd','How long does the money last?']);
+  if(!S.wd)L.push(['tr','Why is the total return so much bigger than the annualized return?']);
+  if(!S.wd)L.push(['yoc','What does the yield on cost mean here?']);
+  if(S.compare&&S.B)L.push(['cmp','Why does one scenario end ahead?']);
+  return L;}
+function qaAns(k,cur,Bz){var r=S.A,t=esc(r.ticker),Y=cur.z.y,u=qaU(),p=function(x){return '<p>'+x+'</p>';},m=function(x){return '<div class="pm">'+x+'</div>';};
+  var bal=function(x){return '<b>'+money(x.v)+'</b>, '+qaP(x.irr)+' a year';};
+  var avgWord=function(){return u&&isFinite(u.avg10y)&&Math.abs(u.avg10y-r.ty)<0.006?'its '+qaP(r.ty)+' 10-year average':'the '+qaP(r.ty)+' target';};
+  var tgtLine=function(){var x=tgtPx('A');if(!x)return '';var rep=(r.yield/r.ty-1)*100,ch=(x.end/x.price-1)*100,hi=r.yield<r.ty;
+    return t+'’s dividend yield is '+qaP(r.yield)+' against '+avgWord()+', so the stock price is '+(hi?'high':'low')+' relative to its dividend. '+
+      'Back at '+qaP(r.ty)+' in '+x.ry+' year'+(x.ry>1?'s':'')+', the yield move alone '+(rep<0?'takes '+Math.abs(rep).toFixed(0)+'% off':'adds '+rep.toFixed(0)+'% to')+' the stock price; with price growth on top, it would be <b>$'+x.end.toFixed(2)+'</b>, '+(ch<0?Math.abs(ch).toFixed(0)+'% below':ch.toFixed(0)+'% above')+' today.';};
+  if(k==='why'){var M=qaMid(),free=qaRun(M,{fade:false,revert:false}),o=[];
+    o.push(p('<b>Without the Pro adjustments:</b> '+bal(free)+'.'));
+    var parts=[],M2=function(e){return e<0?' takes '+qaPts(e)+' a year off':' adds '+qaPts(e)+' a year';};
+    if(S.revert){var R1=qaRun(M,{fade:false,revert:true}),e=R1.irr-free.irr;parts.push({e:e,n:'Target yield',x:'. '+(hasPrice('A')?tgtLine():t+'’s dividend yield moves from '+qaP(r.yield)+' to '+qaP(r.ty)+', and the stock price, conversely, moves the other way.')+(Math.abs(e)>=0.3?' The repricing happens once, early, so it weighs on every year after it.':'')});}
+    if(S.fade){var R2=qaRun(M,{fade:true,revert:false}),e2=R2.irr-free.irr,lr=isFinite(M.lr)?M.lr:r.lr,fy=isFinite(M.fy)?M.fy:r.fy,g0=isFinite(M.dgr)?M.dgr:r.dgr;
+      parts.push({e:e2,n:'Normalize div growth',x:': dividend growth moves from '+qaP(g0)+' '+(lr>g0?'up':'down')+' to the list’s '+qaP(lr)+' over '+(fy||10)+' years, then holds.'});}
+    if(r.scn){var R3=qaRun(M,{}),e3=cur.irr-R3.irr;
+      parts.push({e:e3,n:'Outcomes: '+(r.scn==='lo'?'Lowest':'Highest'),x:': dividend growth '+qaP(M.dgr)+' → '+qaP(r.dgr)+', price growth '+qaP(M.pg)+' → '+qaP(r.pg)+(isFinite(r.ty)&&r.ty!==M.ty?', target yield '+qaP(M.ty)+' → '+qaP(r.ty):'')+(r.ry!==M.ry?', target over '+M.ry+' → '+r.ry+' years':'')+'.'});}
+    parts.sort(function(a,b){return Math.abs(b.e)-Math.abs(a.e);});
+    parts.forEach(function(x,i){var v=(i===0&&parts.length>1)?(x.e<0?' takes the most off, '+qaPts(x.e)+' a year':' adds the most, '+qaPts(x.e)+' a year'):M2(x.e);
+      o.push(p('<b>'+x.n+'</b>'+v+x.x));});
+    var net=cur.irr-free.irr;
+    o.push(p('<b>Net:</b> '+bal(cur)+', '+qaPts(net)+' a year '+(net<0?'below':'above')+' the free view.'));
+    return o.join('');}
+  if(k==='tgt'){var x=tgtPx('A');if(!x)return '';var pg=isFinite(r.pg)?r.pg:0,endP=S.A.price*cur.z.pI;
+    return p(tgtLine())+m('$'+x.price.toFixed(2)+' × (1 + '+qaP(pg)+')<sup>'+x.ry+'</sup> × ('+qaP(r.yield)+' ÷ '+qaP(r.ty)+') = <b>$'+x.end.toFixed(2)+'</b>')+
+      p('After year '+x.ry+' the yield holds at '+qaP(r.ty)+' and the stock price grows at its '+qaP(pg)+' price growth again, ending year '+Y+' at <b>$'+endP.toFixed(2)+'</b>. At a '+qaP(r.ty)+' yield today, the stock price would be $'+x.now.toFixed(2)+'.');}
+  if(k==='stay'){var R=qaRun({},{revert:false}),e=cur.irr-R.irr;
+    return p('Then the stock price follows only its '+qaP(r.pg)+' price growth, with no repricing, and the yield stays near '+qaP(r.yield)+'.')+
+      p('The plan would end at '+bal(R)+', against '+bal(cur)+' with the target yield on: '+qaPts(e)+' a year '+(e<0?'less':'more')+' with it.')+
+      p(r.yield<r.ty?'Staying at '+qaP(r.yield)+' means the stock price stays high relative to its dividend, the better case for the balance.':'Staying at '+qaP(r.yield)+' means the stock price stays low relative to its dividend, so the gain from getting back to '+qaP(r.ty)+' is missed.');}
+  if(k==='fade'){var R=qaRun({},{fade:false}),e=cur.irr-R.irr,d1=cur.z.dI,d2=R.z.dI;
+    return p('Then the dividend grows '+qaP(r.dgr)+' a year for all '+Y+' years, instead of moving to the list’s '+qaP(r.lr)+' over '+(r.fy||10)+' years.')+
+      p('The plan would end at '+bal(R)+', against '+bal(cur)+' now. The yearly dividend per share ends '+Math.abs((d1/d2-1)*100).toFixed(0)+'% '+(d1>d2?'higher':'lower')+' with the normalizing on.');}
+  if(k==='outc'){var b=r.base||{},rows=[['lo','▼ Lowest'],['mid','● Mid'],['hi','▲ Highest']].map(function(o){var c=scnCalc(r,o[0]);if(!c)return '';
+      var R=qaRun({dgr:c.dgr,pg:c.pg,ty:c.ty,ry:c.ry,lr:c.lr,fy:c.fy},{});
+      return o[1]+': '+money(R.v)+', '+qaP(R.irr)+' a year · div growth '+qaP(c.dgr)+', price growth '+qaP(c.pg)+((r.scn||'mid')===o[0]?' ← now':'');}).join('<br>');
+    return p('The same plan run three ways, all with today’s settings:')+m(rows)+p('Lowest and Highest come from '+t+'’s own slowest and fastest 10-year dividend growth and the stock price growth measured for its peers; they also move the target yield and the long-run rate on the side that hurts or helps.');}
+  if(k==='most'){var tests=[['Dividend growth 1 point higher',{dgr:r.dgr+1}],['Price growth 1 point higher',{pg:r.pg+1}]];
+    if(S.revert&&r.ty>0)tests.push(['Target yield 0.25 points higher (stock price, conversely, lower)',{ty:r.ty+0.25}]);
+    if(hasPrice('A'))tests.push(['Stock price 10% lower today (yield '+qaP(r.yield/0.9)+')',{yield:r.yield/0.9}]);
+    var res=tests.map(function(x){var R=qaRun(x[1],{});return [x[0],R.irr-cur.irr,R.v-cur.v];}).sort(function(a,b){return Math.abs(b[1])-Math.abs(a[1]);});
+    var R5=qaRun({},{years:S.years+5}),e5=R5.irr-cur.irr;
+    return p('Each setting moved on its own, everything else as it is now ('+qaP(cur.irr)+' a year):')+
+      m(res.map(function(x){return x[0]+': '+(x[1]>=0?'+':'−')+qaPts(x[1])+' a year ('+(x[2]>=0?'+':'−')+money(Math.abs(x[2]))+')';}).join('<br>'))+
+      p('<b>'+res[0][0].replace(/ \(.*\)$/,'')+'</b> moves it most here. Five more years ('+(Y+5)+' in all) would end at '+money(R5.v)+', '+qaP(R5.irr)+' a year.');}
+  if(k==='drip'){var R=qaRun({reinvest:false},{}),n=function(v){return hasPrice('A')?(v*100/S.A.price):null;},sA=n(cur.z.sh),sB=n(cur.z.shB);
+    return p('Over '+Y+' years the dividends pay <b>'+money(cur.z.divCum)+'</b>.'+(sA!==null?' Reinvested, they buy '+(sA-sB).toLocaleString('en-US',{maximumFractionDigits:1})+' more shares: '+sA.toLocaleString('en-US',{maximumFractionDigits:1})+' at the end, against '+sB.toLocaleString('en-US',{maximumFractionDigits:1})+' bought with your own money.':''))+
+      p('Taken as cash instead, the plan ends at '+money(R.v)+' plus '+money(R.z.cash)+' in cash, '+money(R.v+R.z.cash)+' in all, against '+money(cur.v)+' reinvested: '+qaPct((cur.v/(R.v+R.z.cash)-1)*100)+' from reinvesting.');}
+  if(k==='wd'){var dep=cur.R.dep,lo=0,hi=Math.max(S.monthly*4,1000);for(var i=0;i<40;i++){var mid=(lo+hi)/2,R=qaRun({},{monthly:mid});if(R.R.dep)hi=mid;else lo=mid;}
+    return p(dep?'Taking '+money(S.monthly)+' a month'+(S.raise?', rising '+qaP(S.raise)+' a year,':'')+' the money runs out in <b>year '+dep+'</b>.':'Taking '+money(S.monthly)+' a month'+(S.raise?', rising '+qaP(S.raise)+' a year,':'')+' the money lasts all '+Y+' years and ends at <b>'+money(cur.v)+'</b>.')+
+      p('The most you could take and still last '+Y+' years, starting from '+money(S.start)+': about <b>'+money(lo)+' a month</b>, with the same yearly raise.');}
+  if(k==='tr'){var z=cur.z,tot=(z.value+(z.wdr||0)+(z.cash||0)-z.contrib)/z.contrib*100;
+    return p('<b>Total return</b> ('+qaP(tot).replace('.00','')+') is everything the money made over '+Y+' years, as a share of all the money put in. <b>Annualized return</b> ('+qaP(cur.irr)+') is the one yearly rate that gets every dollar to the ending balance.')+
+      p(S.monthly>0?'With monthly additions, later dollars have less time to grow, so the annualized rate counts each one only for the years it was invested.':'Compounding is why they differ: '+qaP(cur.irr)+' a year for '+Y+' years multiplies the money '+(Math.pow(1+cur.irr/100,Y)).toFixed(1)+' times.');}
+  if(k==='yoc'){var z=cur.z;
+    return p('Yield on cost is the yearly dividend you would receive after year '+Y+' divided by the money you put in.')+m(money(z.fwd)+' a year ÷ '+money(z.contrib)+' put in = <b>'+qaP(z.fwd/z.contrib*100)+'</b>')+
+      p('It rises with every dividend raise'+(r.reinvest?' and every share the reinvested dividends buy':'')+', while '+t+'’s own dividend yield depends on the stock price at the time.');}
+  if(k==='cmp'&&Bz){var a=cur,b=Bz,ah=a.v>=b.v,nA=esc(sideLabel('A')),nB=esc(sideLabel('B')),q=S.B,diff=[];
+    [['Starting yield','yield'],['Div growth','dgr'],['Price growth','pg'],['Target yield','ty']].forEach(function(x){var va=S.A[x[1]],vb=q[x[1]];if(isFinite(va)&&isFinite(vb)&&Math.abs(va-vb)>=0.005)diff.push(x[0]+' '+qaP(va)+' vs '+qaP(vb));});
+    return p('<b>'+(ah?nA:nB)+'</b> ends ahead: '+money(ah?a.v:b.v)+', '+qaP(ah?a.irr:b.irr)+' a year, against '+money(ah?b.v:a.v)+', '+qaP(ah?b.irr:a.irr)+' a year.')+
+      (diff.length?p('What differs, '+nA+' vs '+nB+':')+m(diff.join('<br>')):'')+
+      p('The stock price, the starting amount and the years can differ too; the result reflects all of them together.');}
+  return '';}
+function qaBox(A,B){var cur={v:A[A.length-1].value,irr:A.irr,R:A,z:A[A.length-1]},Bz=B?{v:B[B.length-1].value,irr:B.irr}:null,L=qaList(cur);
+  var h='<div class="qaBox'+(QA.open?' on':'')+'"><button type="button" class="qaHead" id="qaHead" aria-expanded="'+QA.open+'"><span>Questions about this result</span><span class="qaBeta">Beta</span><span class="qaChev">'+(QA.open?'▾':'▸')+'</span></button>';
+  if(!QA.open)return h+'</div>';
+  h+='<div class="qaList">';
+  L.forEach(function(x){var on=QA.q===x[0];h+='<button type="button" class="qaQ'+(on?' on':'')+'" data-qa="'+x[0]+'">'+esc(x[1])+'</button>';
+    if(on){var a='';try{a=qaAns(x[0],cur,Bz);}catch(e){console.warn('[qa]',e);}h+='<div class="qaA">'+(a||'<p>No answer for this plan yet.</p>')+'</div>';}});
+  h+='</div><div class="qaAsk"><input type="text" id="qaIn" maxlength="500" placeholder="Didn’t see your question? Type it." value="'+esc(QA.draft)+'"><button type="button" id="qaSend">Send</button></div>'+
+    (QA.sent?'<div class="qaSent">'+esc(QA.sent)+'</div>':'');
+  return h+'</div>';}
+function qaSend(){var v=(QA.draft||'').trim();if(!v)return;var A=window.YS_AUTH;
+  if(!A||!A.askQuestion){QA.sent='Couldn’t save it just now.';render();return;}
+  A.askQuestion(v,(S.A.ticker||'')+' · '+location.pathname.split('/').pop()).then(function(){QA.sent='Thanks, it’s saved.';QA.draft='';render();},function(e){console.warn('[qa] save',e);QA.sent='Couldn’t save it just now.';render();});}
+document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;
+  if(t.closest('#qaHead')){e.preventDefault();QA.open=!QA.open;render();return;}
+  var q=t.closest('[data-qa]');if(q){e.preventDefault();var k=q.getAttribute('data-qa');QA.q=QA.q===k?null:k;render();return;}
+  if(t.closest('#qaSend')){e.preventDefault();qaSend();}},true);
+document.addEventListener('input',function(e){if(e.target&&e.target.id==='qaIn'){QA.draft=e.target.value;QA.sent='';}});
+document.addEventListener('keydown',function(e){if(e.target&&e.target.id==='qaIn'&&e.key==='Enter'){e.preventDefault();qaSend();}});
 function applyPick(side,u,byUser){
   if(!u||!u.open)return;
   /* in the workspace, a stock the visitor picks for A loads in the linked card and history too
@@ -1436,6 +1559,7 @@ function render(soft){
       :nm(leaderAt('flow'),1)+' pays more dividend income in every year shown.');
     h+='<div class="cross">'+lines.join('<br>')+'</div>';
   }
+  if(div&&typeof qaOK==='function'&&qaOK())h+=qaBox(A,B);
   /* B running longer than A: its extra years in the table, A's columns empty */
   function bOnlyRows(n){var o='';if(!B)return o;for(var i=A.length;i<B.length;i++){o+='<tr><td>'+B[i].y+'</td>';for(var k=0;k<n;k++)o+='<td>–</td>';o+='<td class="bcol">'+money(B[i].value)+'</td></tr>';}return o;}
   var FW=S.mode==='fixed';   /* fixed return: charts run the full page width; dividend growth keeps them in the right column */
