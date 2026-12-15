@@ -6,12 +6,12 @@
 <!-- Google Analytics (same property as yieldsigma.com); only on a page opened on its own, not inside the Sites embeds, the workspace tiles or the card's overlays, so nothing is counted twice -->
 <script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
 <script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
-<script src="https://tools.yieldsigma.com/outclose.js?v=1"></script>
-<script src="https://tools.yieldsigma.com/auth.js?v=13"></script>
+<script src="https://tools.yieldsigma.com/outclose.js?v=2"></script>
+<script src="https://tools.yieldsigma.com/auth.js?v=14"></script>
 <script src="https://tools.yieldsigma.com/watchlist.js?v=6"></script>
 <script src="https://tools.yieldsigma.com/funds.js?v=3"></script>
 <script src="https://tools.yieldsigma.com/dvp.js?v=8"></script>
-<script src="https://tools.yieldsigma.com/access.js?v=4"></script>
+<script src="https://tools.yieldsigma.com/access.js?v=5"></script>
 <script src="https://tools.yieldsigma.com/tools-menu.js?v=2"></script>
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
 <style>html.ws body{background:var(--paper)!important}html.ws .stage{padding:0!important}html.ws .sheet{max-width:none!important;box-shadow:none!important;border-radius:0!important;padding:22px 26px 18px!important}html.ws .sheet{max-width:1100px!important;margin-left:auto!important;margin-right:auto!important}
@@ -737,7 +737,7 @@ var PK={},PRO=false;
 var PRO_QS=[{q:'What do you use Pro for most?',o:['Outcomes','Compare','Target yield','The research behind the numbers']},{q:'What would Pro be worth to you a month?',o:['$5','$9','$15','More']}],PRO_ANS='',PRO_NOTIFY=true;
 var PRO_ADMIN='QULEPj9TBqTugCa6OtZC5GSUyqA2',PRO_DAYS=30,PROPANEL=false,PRO_WANT=false,PRO_NL=true,PRO_JUST=0,PRO_AUTO=false;
 function proState(){var A=window.YS_AUTH,u=A&&A.user;
-  if(window.YS_ACCESS&&YS_ACCESS.ok())return {ok:true,why:'member'};
+  if(window.YS_ACCESS&&(YS_ACCESS.code?YS_ACCESS.code():YS_ACCESS.ok()))return {ok:true,why:'member'};
   if(u&&u.uid===PRO_ADMIN)return {ok:true,why:'admin'};
   if(!u)return {ok:false,why:'out'};
   var p=A.profile||{};if(!('proTrial' in p)&&!PRO_JUST)return {ok:false,why:'wait'};

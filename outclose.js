@@ -1,11 +1,11 @@
 /* Yield Sigma(TM) click-outside close (Stardust Capital Labs, Dec 14 2026)
    Small pop-ups (the i notes, Labs notes, Sort by, the PRO hover notes) close when the member clicks anywhere
    else on the page, or presses Esc, the way most sites behave. Clicks inside an open pop-up, or on a toggle,
-   are left to the page. Section folds, flips and the PRO research drops are not pop-ups and stay as they are. */
+   are left to the page. Section folds and flips are not pop-ups and stay as they are; the PRO research drops close too (Dec 15). */
 (function(){
   if(window.YS_OUTCLOSE)return;window.YS_OUTCLOSE=1;
-  var T='.labsPill,.infoPill,.infoI,.labsTag,.nInfo,.pgLabs,.scInfo,.ysSortBtn,#ysFiltBtn';
-  var C='.labsPop,.infoPop,.nNote,.ysHits,.ysMenu,.ysTMMenu,.abPanel,.cShareMenu,.shareMenu,.planPanel,.proPanel,.ysAuthMenu,.ysAuthModal,.ysTip,.sugg,[role=dialog],[role=menu]';
+  var T='.proLk,.labsPill,.infoPill,.infoI,.labsTag,.nInfo,.pgLabs,.scInfo,.ysSortBtn,#ysFiltBtn';
+  var C='.proDrop,.labsPop,.infoPop,.nNote,.ysHits,.ysMenu,.ysTMMenu,.abPanel,.cShareMenu,.shareMenu,.planPanel,.proPanel,.ysAuthMenu,.ysAuthModal,.ysTip,.sugg,[role=dialog],[role=menu]';
   var busy=false;
   function closeAll(){
     busy=true;

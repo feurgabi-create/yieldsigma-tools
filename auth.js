@@ -87,19 +87,19 @@
       var merged=ls(MERGED)===u.uid;
       SYNC.forEach(function(k){var loc=ls(k),cl=data[k]==null?null:data[k],m=merged?(cl!=null?cl:loc):merge(k,loc,cl);if(m==null)return;setLocal(k,m);if(m!==cl)up['data.'+k]=m;});
       ls(MERGED,u.uid);
-      A.profile=prof(d);
+      A.profile=prof(d);proSync();
       var base={email:A.user.email,name:A.user.name,lastSeen:fb.firestore.FieldValue.serverTimestamp()};
       if(first){base.created=fb.firestore.FieldValue.serverTimestamp();base.newsletter=false;var o={};Object.keys(up).forEach(function(p){o[p.slice(5)]=up[p];});base.data=o;return ref.set(base);}
       Object.keys(up).forEach(function(p){base[p]=up[p];});return ref.update(base);
     }).then(function(){
-      if(PSUB){PSUB=false;A.setNewsletter(true);toast('You’re on the list: new Yield Sigma posts will come to '+A.user.email+'.');}
+      if(PSUB){PSUB=false;A.subscribe();}
       if(unsub)unsub();
-      unsub=ref.onSnapshot(function(s){if(DBG)DBG.snap++;if(!s.exists)return;var d=s.data(),data=d.data||{};var was=A.profile.proTrial;A.profile=prof(d);
+      unsub=ref.onSnapshot(function(s){if(DBG)DBG.snap++;if(!s.exists)return;var d=s.data(),data=d.data||{};var was=A.profile.proTrial;A.profile=prof(d);if(was!==A.profile.proTrial)proSync();
         if(!s.metadata.hasPendingWrites)SYNC.forEach(function(k){if(data[k]!=null&&!dirty[k])setLocal(k,data[k]);});if(was!==A.profile.proTrial)emit();else draw();});
     }).catch(function(e){console.warn('[YS_AUTH] sync',e&&e.code||e);});
     emit();
   }
-  function signedOut(){if(unsub){unsub();unsub=null;}A.user=null;A.profile={};flag(false);emit();}
+  function signedOut(){if(unsub){unsub();unsub=null;}A.user=null;A.profile={};flag(false);proSync();emit();}
   function push(){if(DBG)DBG.push++;if(!A.user||!db)return;var up={},ks=Object.keys(dirty);dirty={};if(!ks.length)return;
     ks.forEach(function(k){var v=ls(k);up['data.'+k]=v==null?fb.firestore.FieldValue.delete():v;});
     userDoc().update(up).catch(function(e){console.warn('[YS_AUTH] save',e&&e.code||e);ks.forEach(function(k){dirty[k]=1;});});}
@@ -139,6 +139,16 @@
   A.ready=function(){return load().then(function(){return {fb:fb,db:db};});};
   A.signOut=function(){if(fb)fb.auth().signOut();menu(false);};
   /* Pro preview (Dec 2026): the first time a signed-in member starts it, the 7-day clock starts (users/{uid}.proTrial, server time) */
+  /* Pro access cache (Dec 15 2026): the Pro window (admin always; else the 30-day preview) is mirrored to this browser
+     as ysProUntil, so every page can open its locks at load (access.js reads it). Server time on the account stays the record. */
+  var PRO_ADMIN='QULEPj9TBqTugCa6OtZC5GSUyqA2',PRO_MS=30*864e5;
+  function proSync(){var until=0;
+    if(A.user){if(A.user.uid===PRO_ADMIN)until=4102444800000;else if(A.profile&&A.profile.proTrial)until=A.profile.proTrial+PRO_MS;}
+    var was=0;try{was=+localStorage.getItem('ysProUntil')||0;}catch(e){}
+    try{if(until)localStorage.setItem('ysProUntil',String(until));else localStorage.removeItem('ysProUntil');}catch(e){}
+    var wasOn=was>Date.now(),isOn=until>Date.now();
+    if(wasOn!==isOn&&!/compound-calculator|calc-pro-preview/.test(location.pathname)&&document.readyState!=='loading')setTimeout(function(){location.reload();},isOn?1600:0);}
+  A.isPro=function(){var u=0;try{u=+localStorage.getItem('ysProUntil')||0;}catch(e){}return u>Date.now();};
   A.startTrial=function(newsletter){if(!A.user||!db)return Promise.reject('signed-out');
     var up={proTrial:fb.firestore.FieldValue.serverTimestamp(),email:A.user.email};if(newsletter!==undefined){up.newsletter=!!newsletter;up.newsletterAt=fb.firestore.FieldValue.serverTimestamp();A.profile.newsletter=!!newsletter;}
     if(A.profile.proTrial)delete up.proTrial;
@@ -167,8 +177,11 @@
   function toast(msg){if(!styled){var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);styled=true;}var t=document.createElement('div');t.className='ysToast';t.textContent=msg;document.body.appendChild(t);
     setTimeout(function(){t.classList.add('on');},10);setTimeout(function(){t.classList.remove('on');setTimeout(function(){t.remove();},300);},3200);}
   A.subscribe=function(){
-    if(A.user){A.setNewsletter(true);draw();toast('You’re on the list: new Yield Sigma posts will come to '+A.user.email+'.');return;}
-    PSUB=true;chooser(true,'Sign in to get new Yield Sigma posts by email. Free, and your watchlist and plans follow you to every device.');};
+    if(A.user){var fresh=!(A.profile&&A.profile.proTrial);
+      (fresh?A.startTrial(true):(A.setNewsletter(true),Promise.resolve())).then(function(){},function(){});
+      if(fresh){A.profile.proTrial=Date.now();proSync();}draw();
+      toast(fresh?'You’re in: Pro is open for 30 days, and new Yield Sigma posts will come to '+A.user.email+'.':'You’re on the list: new Yield Sigma posts will come to '+A.user.email+'.');return;}
+    PSUB=true;chooser(true,'Sign in to open everything with Pro, free for 30 days, and get new Yield Sigma posts by email. No credit card needed.');};
   A.setNewsletter=function(on){if(!A.user||!db)return;A.profile.newsletter=!!on;
     userDoc().update({newsletter:!!on,newsletterAt:fb.firestore.FieldValue.serverTimestamp(),email:A.user.email}).catch(function(e){console.warn('[YS_AUTH] newsletter',e&&e.code||e);});};
 

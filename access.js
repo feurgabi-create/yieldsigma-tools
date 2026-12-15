@@ -22,13 +22,15 @@
       history.replaceState(null,'',u);
     }
   }catch(e){}
-  window.YS_ACCESS={ok:function(){return !!CODES[get()];}};
+  /* also open for a signed-in member inside the Pro window (auth.js mirrors it to ysProUntil) */
+  function pro(){try{return (+localStorage.getItem('ysProUntil')||0)>Date.now();}catch(e){return false;}}
+  window.YS_ACCESS={ok:function(){return !!CODES[get()]||pro();},code:function(){return !!CODES[get()];}};
   /* members: every Subscribe pill reads "Member ✓" and the Premium tag on the history page goes away */
   if(window.YS_ACCESS.ok()){
     document.documentElement.classList.add('ysMember');
     var css='html.ysMember .premstack .lock{display:none}html.ysMember .premstack .subpill{position:static;margin-left:6px}';
     function fix(root){(root.querySelectorAll?root:document).querySelectorAll('a[href*="/subscribe"].subpill,a[href*="/subscribe"].subPill').forEach(function(a){
-      a.textContent='Member ✓';a.href='https://yieldsigma.beehiiv.com/';a.title='You have member access';});}
+      a.textContent=CODES[get()]?'Member ✓':'Pro ✓';a.removeAttribute('href');a.removeAttribute('target');a.style.cursor='default';a.title=CODES[get()]?'You have member access':'Pro is open on your account';});}
     function go(){var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);fix(document);
       try{new MutationObserver(function(){fix(document);}).observe(document.body,{childList:true,subtree:true});}catch(e){}}
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
