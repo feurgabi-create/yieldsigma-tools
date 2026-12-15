@@ -875,7 +875,7 @@ function qaAns(k,cur,Bz){var r=S.A,t=esc(r.ticker),Y=cur.z.y,u=qaU(),p=function(
   if(k==='why'){var M=qaMid(),free=qaRun(M,{fade:false,revert:false}),o=[];
     o.push(p('<b>Without the Pro adjustments:</b> '+bal(free)+'.'));
     var parts=[],M2=function(e){return e<0?' takes '+qaPts(e)+' a year off':' adds '+qaPts(e)+' a year';};
-    if(S.revert){var R1=qaRun(M,{fade:false,revert:true}),e=R1.irr-free.irr;parts.push({e:e,n:'Target yield',x:'. '+(hasPrice('A')?tgtLine():t+'’s dividend yield moves from '+qaP(r.yield)+' to '+qaP(r.ty)+', and the stock price, conversely, moves the other way.')+(Math.abs(e)>=0.3?' The repricing happens once, early, so it weighs on every year after it.':'')});}
+    if(S.revert){var R1=qaRun(M,{fade:false,revert:true}),e=R1.irr-free.irr;parts.push({e:e,n:'Target yield',x:'. '+(hasPrice('A')?tgtLine():t+'’s dividend yield moves from '+qaP(r.yield)+' to '+qaP(r.ty)+', and the stock price, conversely, moves the other way.')+(Math.abs(e)>=0.3?' The repricing happens once, early, so it carries into every year after it.':'')});}
     if(S.fade){var R2=qaRun(M,{fade:true,revert:false}),e2=R2.irr-free.irr,lr=isFinite(M.lr)?M.lr:r.lr,fy=isFinite(M.fy)?M.fy:r.fy,g0=isFinite(M.dgr)?M.dgr:r.dgr;
       parts.push({e:e2,n:'Normalize div growth',x:': dividend growth moves from '+qaP(g0)+' '+(lr>g0?'up':'down')+' to the list’s '+qaP(lr)+' over '+(fy||10)+' years, then holds.'});}
     if(r.scn){var R3=qaRun(M,{}),e3=cur.irr-R3.irr;
