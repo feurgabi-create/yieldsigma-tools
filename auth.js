@@ -158,19 +158,15 @@
     var up={proTrial:FV.serverTimestamp(),proExt:FV.increment(1),proAnswers:FV.arrayUnion({q:String(q),a:String(a),at:Date.now()}),email:A.user.email};
     if(notify!==undefined)up.proNotify=!!notify;A.profile.proExt=(A.profile.proExt||0)+1;
     return userDoc().update(up);};
-  /* Questions about this result (calculator, Pro Plus beta, Dec 15 2026): a question the presets didn't cover, kept on the member's account */
-  A.askQuestion=function(q,ctx){if(!A.user||!db)return Promise.reject('signed-out');
-    return userDoc().update({questions:fb.firestore.FieldValue.arrayUnion({q:String(q).slice(0,500),t:String(ctx||'').slice(0,80),at:Date.now()})});};
   /* admin only (Firestore rules let the admin read users): every account as a CSV, for the newsletter list and the Pro preview answers */
   A.exportSignups=function(){if(!A.user||A.user.uid!==ADMIN_UID||!db)return;
     var ms=function(t){return t&&t.toMillis?t.toMillis():(typeof t==='number'?t:null);},day=function(t){t=ms(t);return t?new Date(t).toISOString().slice(0,10):'';};
     var q=function(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
     return db.collection('users').get().then(function(snap){
-      var rows=[['email','name','created','last_seen','newsletter','pro_preview_start','pro_extensions','notify_when_pro_opens','answers','questions']];
+      var rows=[['email','name','created','last_seen','newsletter','pro_preview_start','pro_extensions','notify_when_pro_opens','answers']];
       snap.forEach(function(d){var x=d.data()||{};
         rows.push([x.email||'',x.name||'',day(x.created),day(x.lastSeen),x.newsletter?'yes':'no',day(x.proTrial),x.proExt||0,x.proNotify?'yes':'no',
-          (x.proAnswers||[]).map(function(a){return day(a.at)+' '+a.q+' '+a.a;}).join(' | '),
-          (x.questions||[]).map(function(a){return day(a.at)+' ['+a.t+'] '+a.q;}).join(' | ')]);});
+          (x.proAnswers||[]).map(function(a){return day(a.at)+' '+a.q+' '+a.a;}).join(' | ')]);});
       var csv=rows.map(function(r){return r.map(q).join(',');}).join('\n'),a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='yield-sigma-signups-'+new Date().toISOString().slice(0,10)+'.csv';
       document.body.appendChild(a);a.click();a.remove();
