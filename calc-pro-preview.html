@@ -849,6 +849,10 @@ function qaOK(){var A=window.YS_AUTH,u=A&&A.user;if(!u||!proOK()||setsOn())retur
 function qaRun(ro,so){var r=Object.assign({},S.A,ro||{});
   var sh=Object.assign({wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert},so||{});
   var R=simulate(sh,r,'div'),z=R[R.length-1];return {v:z.value,irr:R.irr,R:R,z:z};}
+function qaRunB(ro,so){var r=Object.assign({},S.B,ro||{});
+  var sh=Object.assign({wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert},so||{});
+  var R=simulate(shB(sh,S.B),r,'div'),z=R[R.length-1];return {v:z.value,irr:R.irr,R:R,z:z};}
+function qaSwapOK(){return S.compare&&S.mode==='div'&&!S.wd&&S.A.ticker&&S.B&&S.B.ticker&&hasPrice('A')&&hasPrice('B')&&S.A.ticker!==S.B.ticker;}
 function qaMid(){var r=S.A;if(!r.scn)return {};var o=scnCalc(r,'mid');return o?{dgr:o.dgr,pg:o.pg,ty:o.ty,ry:o.ry,lr:o.lr,fy:o.fy}:{};}
 function qaU(){var r=S.A;for(var i=0;i<U.length;i++)if(U[i].ticker===r.ticker)return U[i];return null;}
 function qaP(v){return isFinite(v)?(Math.round(v*100)/100).toFixed(2)+'%':'–';}
@@ -866,6 +870,7 @@ function qaList(cur){var r=S.A,t=r.ticker,L=[],Y=Math.round(S.years);
   if(S.wd)L.push(['wd','How long does the money last?']);
   if(!S.wd)L.push(['tr','Why is the total return so much bigger than the annualized return?']);
   if(!S.wd)L.push(['yoc','What does the yield on cost mean here?']);
+  if(qaSwapOK())L.push(['swap','What if I sell '+r.ticker+' and buy '+S.B.ticker+' with the money?']);
   if(S.compare&&S.B)L.push(['cmp','Why does one scenario end ahead?']);
   return L;}
 function qaAns(k,cur,Bz){var r=S.A,t=esc(r.ticker),Y=cur.z.y,u=qaU(),p=function(x){return '<p>'+x+'</p>';},m=function(x){return '<div class="pm">'+x+'</div>';};
@@ -922,6 +927,36 @@ function qaAns(k,cur,Bz){var r=S.A,t=esc(r.ticker),Y=cur.z.y,u=qaU(),p=function(
   if(k==='yoc'){var z=cur.z;
     return p('Yield on cost is the yearly dividend you would receive after year '+Y+' divided by the money you put in.')+m(money(z.fwd)+' a year ÷ '+money(z.contrib)+' put in = <b>'+qaP(z.fwd/z.contrib*100)+'</b>')+
       p('It rises with every dividend raise'+(r.reinvest?' and every share the reinvested dividends buy':'')+', while '+t+'’s own dividend yield depends on the stock price at the time.');}
+  if(k==='swap'){var q=S.B,tA=t,tB=esc(q.ticker),a=cur,b=qaRunB({},{}),Y=a.z.y,o=[];
+    var stA=a.R[0].value,stB=b.R[0].value;
+    o.push(p('Selling '+tA+' and putting the money into '+tB+', with the settings on both sides as they are now'+(Math.abs(stA-stB)>0.5?' (note: the two sides start from different amounts, '+money(stA)+' and '+money(stB)+')':'')+':'));
+    /* 1. income now */
+    var di=(q.yield/r.yield-1)*100;
+    o.push(p('<b>Income now:</b> '+tA+' pays a '+qaP(r.yield)+' dividend yield, '+tB+' pays '+qaP(q.yield)+', so the dividend income '+(di>=0?'starts '+Math.abs(di).toFixed(0)+'% higher':'starts '+Math.abs(di).toFixed(0)+'% lower')+' after the swap.'));
+    /* 2. income crossover, dividends paid each year */
+    var IA=a.R.map(function(x){return x.inc||0;}),IB=b.R.map(function(x){return x.inc||0;}),n=Math.min(IA.length,IB.length),first=0,cross=0;
+    for(var y=1;y<n;y++){var d=IB[y]-IA[y];if(!first&&Math.abs(d)>0.005)first=d>0?1:-1;else if(first&&d*first<0){cross=y;break;}}
+    if(first>0)o.push(p('<b>Income later:</b> '+(cross?tA+'’s dividend income catches up in <b>year '+cross+'</b>; after that, keeping '+tA+' would have paid more each year.':tB+'’s dividend income stays ahead in every one of the '+Y+' years ('+money(IB[n-1])+' against '+money(IA[n-1])+' in year '+Y+').')));
+    else if(first<0)o.push(p('<b>Income later:</b> '+(cross?tB+'’s dividend income catches up in <b>year '+cross+'</b> and stays ahead after that.':tA+'’s dividend income stays ahead in every one of the '+Y+' years.')));
+    /* 3. projected annualized return */
+    var dR=b.irr-a.irr,ah=dR<0;
+    o.push(p('<b>Projected annualized return:</b> '+tA+' '+qaP(a.irr)+', '+tB+' '+qaP(b.irr)+'; '+(Math.abs(dR)<0.05?'about even':'<b>'+(ah?tA:tB)+'</b> ahead by '+qaPts(dR)+' a year')+' ('+money(a.v)+' against '+money(b.v)+' after '+Y+' years).'));
+    /* what drives it */
+    var dr=[];dr.push('Div growth '+qaP(r.dgr)+' vs '+qaP(q.dgr));dr.push('Price growth '+qaP(r.pg)+' vs '+qaP(q.pg));
+    if(S.revert){[['A',tA,r],['B',tB,q]].forEach(function(x){var tp=tgtPx(x[0]);if(tp){var rep2=(x[2].yield/x[2].ty-1)*100;dr.push(x[1]+': yield '+qaP(x[2].yield)+' → '+qaP(x[2].ty)+', stock price, conversely, '+(rep2<0?'−':'+')+Math.abs(rep2).toFixed(0)+'%');}});}
+    o.push(p('What drives it, '+tA+' vs '+tB+':')+m(dr.join('<br>')));
+    /* 4. bad case: B on its Lowest outcome against A as set */
+    var lo=q.base&&!q.custom?scnCalc(q,'lo'):null,bl=null;
+    if(lo&&!scnInconclusive(q)){bl=qaRunB({dgr:lo.dgr,pg:lo.pg,ty:lo.ty,ry:lo.ry,lr:lo.lr,fy:lo.fy},{});
+      o.push(p('<b>Bad case:</b> on '+tB+'’s Lowest outcome (div growth '+qaP(lo.dgr)+', price growth '+qaP(lo.pg)+') it returns '+qaP(bl.irr)+' a year, '+(bl.irr>=a.irr?'still ahead of':'behind')+' '+tA+'’s '+qaP(a.irr)+'.'));}
+    /* verdict */
+    var v;if(dR<=-0.05)v='On these numbers the swap falls behind: '+tB+'’s '+(q.yield>r.yield?'higher income today doesn’t make up for the rest':'projection trails '+tA+'’s')+'.';
+    else if(Math.abs(dR)<0.05)v='On these numbers the swap comes out about even.';
+    else if(bl&&bl.irr>=a.irr)v='The swap comes out ahead, even on '+tB+'’s Lowest outcome.';
+    else if(bl)v='The swap comes out ahead on the middle case only; on '+tB+'’s Lowest outcome it falls behind.';
+    else v='The swap comes out ahead on these numbers.';
+    o.push(p('<b>'+v+'</b>'));
+    return o.join('');}
   if(k==='cmp'&&Bz){var a=cur,b=Bz,ah=a.v>=b.v,nA=esc(sideLabel('A')),nB=esc(sideLabel('B')),q=S.B,diff=[];
     [['Starting yield','yield'],['Div growth','dgr'],['Price growth','pg'],['Target yield','ty']].forEach(function(x){var va=S.A[x[1]],vb=q[x[1]];if(isFinite(va)&&isFinite(vb)&&Math.abs(va-vb)>=0.005)diff.push(x[0]+' '+qaP(va)+' vs '+qaP(vb));});
     return p('<b>'+(ah?nA:nB)+'</b> ends ahead: '+money(ah?a.v:b.v)+', '+qaP(ah?a.irr:b.irr)+' a year, against '+money(ah?b.v:a.v)+', '+qaP(ah?b.irr:a.irr)+' a year.')+
