@@ -152,6 +152,9 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .qaAsk{display:flex;gap:6px;padding:8px 12px 10px}
 .qaAsk input{flex:1;min-width:0;font:inherit;font-size:12.5px;padding:6px 9px;border:1px solid var(--rule);border-radius:7px;background:var(--paper,#fff);color:var(--ink)}
 .qaAsk button{font:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:7px;border:1px solid color-mix(in srgb,var(--jade) 45%,var(--rule));background:color-mix(in srgb,var(--jade) 10%,transparent);color:var(--jade);cursor:pointer}
+.qaLab{display:flex;align-items:center;gap:0}
+.qaLabsBtn{cursor:pointer;background:transparent;display:inline-block;font:600 9px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--jade);border:1px solid var(--jade);border-radius:999px;padding:2px 6px;margin-left:7px}
+.qaLabsTxt{font-size:12px;color:var(--muted);border-left:2px solid color-mix(in srgb,var(--jade) 40%,var(--rule));padding:2px 0 2px 9px;margin:0 0 8px}
 .qaSent{padding:0 12px 10px;color:var(--muted);font-size:12px}
 .proDrop{position:relative;margin:2px 0 10px;border:1px solid color-mix(in srgb,var(--jade) 35%,var(--rule));border-radius:10px;background:color-mix(in srgb,var(--jade) 5%,transparent);padding:10px 12px 8px;font-size:12px;line-height:1.5}
 .proDrop .proTag{position:absolute;top:8px;right:10px}
@@ -843,7 +846,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
    rerun with one setting changed (no AI). Only Gabe's admin account and the testers below see it.
    Typed questions are saved to the member's account (users/{uid}.questions) for Gabe to read. */
 var QA_TESTERS=[];   /* tester emails, lower case */
-var QA={open:false,q:null,draft:'',sent:''};
+var QA={open:false,q:null,draft:'',sent:'',labs:false};
 function qaOK(){var A=window.YS_AUTH,u=A&&A.user;if(!u||!proOK()||setsOn())return false;
   return u.uid===PRO_ADMIN||QA_TESTERS.indexOf(String(u.email||'').toLowerCase())>=0;}
 function qaRun(ro,so){var r=Object.assign({},S.A,ro||{});
@@ -929,6 +932,8 @@ function qaAns(k,cur,Bz){var r=S.A,t=esc(r.ticker),Y=cur.z.y,u=qaU(),p=function(
       p('It rises with every dividend raise'+(r.reinvest?' and every share the reinvested dividends buy':'')+', while '+t+'’s own dividend yield depends on the stock price at the time.');}
   if(k==='swap'){var q=S.B,tA=t,tB=esc(q.ticker),a=cur,b=qaRunB({},{}),Y=a.z.y,o=[];
     var stA=a.R[0].value,stB=b.R[0].value;
+    o.push('<p class="qaLab"><b>Yield replacement</b><button type="button" class="qaLabsBtn" id="qaLabs" aria-expanded="'+QA.labs+'">Labs</button></p>'+
+      (QA.labs?'<div class="qaLabsTxt">Yield replacement, from Stardust Capital Labs: a higher dividend yield replaces a holding only if it also beats the holding’s projected annualized return, judged on each stock’s own σ, dividend growth and price growth.</div>':''));
     o.push(p('Selling '+tA+' and putting the money into '+tB+', with the settings on both sides as they are now'+(Math.abs(stA-stB)>0.5?' (note: the two sides start from different amounts, '+money(stA)+' and '+money(stB)+')':'')+':'));
     /* 1. income now */
     var di=(q.yield/r.yield-1)*100;
@@ -950,11 +955,11 @@ function qaAns(k,cur,Bz){var r=S.A,t=esc(r.ticker),Y=cur.z.y,u=qaU(),p=function(
     if(lo&&!scnInconclusive(q)){bl=qaRunB({dgr:lo.dgr,pg:lo.pg,ty:lo.ty,ry:lo.ry,lr:lo.lr,fy:lo.fy},{});
       o.push(p('<b>Bad case:</b> on '+tB+'’s Lowest outcome (div growth '+qaP(lo.dgr)+', price growth '+qaP(lo.pg)+') it returns '+qaP(bl.irr)+' a year, '+(bl.irr>=a.irr?'still ahead of':'behind')+' '+tA+'’s '+qaP(a.irr)+'.'));}
     /* verdict */
-    var v;if(dR<=-0.05)v='On these numbers the swap falls behind: '+tB+'’s '+(q.yield>r.yield?'higher income today doesn’t make up for the rest':'projection trails '+tA+'’s')+'.';
-    else if(Math.abs(dR)<0.05)v='On these numbers the swap comes out about even.';
-    else if(bl&&bl.irr>=a.irr)v='The swap comes out ahead, even on '+tB+'’s Lowest outcome.';
-    else if(bl)v='The swap comes out ahead on the middle case only; on '+tB+'’s Lowest outcome it falls behind.';
-    else v='The swap comes out ahead on these numbers.';
+    var v;if(dR<=-0.05)v=tA+' comes out ahead'+(q.yield>r.yield?': '+tB+'’s higher yield doesn’t make up for the rest.':'.');
+    else if(Math.abs(dR)<0.05)v='About even: the swap doesn’t change much.';
+    else if(bl&&bl.irr>=a.irr)v=tB+' comes out ahead, even on its Lowest outcome.';
+    else if(bl)v=tB+' comes out ahead on Mid, but not on its Lowest outcome.';
+    else v=tB+' comes out ahead.';
     o.push(p('<b>'+v+'</b>'));
     return o.join('');}
   if(k==='cmp'&&Bz){var a=cur,b=Bz,ah=a.v>=b.v,nA=esc(sideLabel('A')),nB=esc(sideLabel('B')),q=S.B,diff=[];
@@ -978,6 +983,7 @@ function qaSend(){var v=(QA.draft||'').trim();if(!v)return;var A=window.YS_AUTH;
 document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;
   if(t.closest('#qaHead')){e.preventDefault();QA.open=!QA.open;render();return;}
   var q=t.closest('[data-qa]');if(q){e.preventDefault();var k=q.getAttribute('data-qa');QA.q=QA.q===k?null:k;render();return;}
+  if(t.closest('#qaLabs')){e.preventDefault();QA.labs=!QA.labs;render();return;}
   if(t.closest('#qaSend')){e.preventDefault();qaSend();}},true);
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='qaIn'){QA.draft=e.target.value;QA.sent='';}});
 document.addEventListener('keydown',function(e){if(e.target&&e.target.id==='qaIn'&&e.key==='Enter'){e.preventDefault();qaSend();}});
