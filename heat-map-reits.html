@@ -90,6 +90,8 @@ textarea{width:100%;min-height:150px;padding:10px;border:1px solid var(--rule);b
 
 .pageHead{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px 20px;border-bottom:1px solid var(--rule);padding-bottom:16px;margin-bottom:28px}
 .pageHead h2{font:500 clamp(22px,3vw,30px)/1.1 var(--serif);letter-spacing:-.01em;margin:0}
+.pageHead h2 a.fwLink,.pageHead h2 a.fwLink:visited{color:var(--jade);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.pageHead h2 a.fwLink:hover{text-decoration-thickness:2px}
 .pageHead .sub{font-size:12.5px;color:var(--muted);margin-top:4px}
 .pageHead .asof{font-size:11.5px;color:var(--muted);text-align:right}
 .dirPill{display:inline-flex;align-items:center;font:600 10.5px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--jade);border:1px solid var(--jade);border-radius:999px;padding:4px 9px;margin-bottom:22px;text-decoration:none}
@@ -938,7 +940,7 @@ function render(complete){
   var shown=hmBandPick(complete).length;
   var sub=(shown>=complete.length?shown+' REITs from the dividend-growers universe.':shown+' representative REITs from the dividend-growers universe of '+complete.length+'+.');
   if(window.YS_ACCESS&&YS_ACCESS.ok())sub='Member view \u00b7 '+sub;
-  var h='<div class="pageHead"><div><h2>Yield Sigma\u2122 Heat Map — REITs</h2><div class="sub">'+esc(sub)+'<a class="dirPill subPill" href="https://yieldsigma.beehiiv.com/subscribe" target="_blank" rel="noopener">Subscribe</a></div><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
+  var h='<div class="pageHead"><div><h2><a class="fwLink" href="https://www.yieldsigma.com" target="_blank" rel="noopener">Yield Sigma\u2122</a> Heat Map — REITs</h2><div class="sub">'+esc(sub)+'<a class="dirPill subPill" href="https://yieldsigma.beehiiv.com/subscribe" target="_blank" rel="noopener">Subscribe</a></div><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
     '<div class="asof"><div>As of '+esc(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}))+'</div></div></div>';
   h+=legendHtml(sel);
   h+=hmControlsHtml();
