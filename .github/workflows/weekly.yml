@@ -1,0 +1,32 @@
+name: Weekly sigma report
+on:
+  schedule:
+    - cron: '7 13 * * 6'   # Saturdays 13:07 UTC = 8:07 am New York (winter), 9:07 am (summer)
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish (commit) the report; false = build only, for a check'
+        default: 'true'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/weekly.py
+      - name: Keep the build for a check
+        if: ${{ github.event.inputs.publish == 'false' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly
+          path: |
+            weekly.html
+            weekly/
+      - name: Publish
+        if: ${{ github.event.inputs.publish != 'false' }}
+        run: |
+          git config user.name "yieldsigma-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add weekly.html weekly/
+          git diff --cached --quiet || (git commit -m "Weekly sigma report" && git pull --rebase -q && git push)
