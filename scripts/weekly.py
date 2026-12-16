@@ -208,7 +208,7 @@ def dumb(rows, lo=-3, hi=3, lw=150):
         s += '<g class=rw><title>%s</title><rect x="0" y="%.1f" width="%d" height="%d" fill="transparent"/>%s' % (E(tip), y - rh / 2, W, rh, lab_s)
         s += '<line x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f" stroke="%s" stroke-width="2" opacity=".55"/>' % (X(a), X(b), y, y, c)
         s += '<circle cx="%.1f" cy="%.1f" r="5" fill="#fff" stroke="%s" stroke-width="2"/><circle cx="%.1f" cy="%.1f" r="6" fill="%s" stroke="#fff" stroke-width="2"/>' % (X(a), y, GRAY, X(b), y, c)
-        s += '<text x="%.1f" y="%.1f" class=vl text-anchor="%s">%s</text></g>' % (X(b) + (12 if b >= a else -12), y + 4, 'start' if b >= a else 'end', sg(b))
+        s += '<text x="%.1f" y="%.1f" class=vl text-anchor="start">%s</text></g>' % (X(max(a, b)) + 12, y + 4, sg(b))
     return s + '</svg>'
 def rows_for(G):
     return [(o['t'], o['then'], o['now'], '%s %s: %s to %s (%+.2fσ in 30 days)' % (o['t'], o['n'], sg(o['then']), sg(o['now']), o['tr']), 'card.html?ticker=' + o['t']) for o in G]
