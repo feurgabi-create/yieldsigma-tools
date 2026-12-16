@@ -15,14 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/weekly.py
-      - name: Keep the build for a check
+      - name: Keep the build for a check (branch weekly-check, not served)
         if: ${{ github.event.inputs.publish == 'false' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: weekly
-          path: |
-            weekly.html
-            weekly/
+        run: |
+          git config user.name "yieldsigma-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -b weekly-check
+          git add weekly.html weekly/
+          git commit -m "Weekly sigma report: check build" && git push -f origin weekly-check
       - name: Publish
         if: ${{ github.event.inputs.publish != 'false' }}
         run: |
