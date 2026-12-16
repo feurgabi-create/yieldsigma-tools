@@ -74,7 +74,7 @@ ALL, missing, implausible, nosector = [], [], [], []
 for c in rows[1:]:
     if len(c) < 11: continue
     t = c[9].strip().upper()
-    if not t or t in FUNDS: continue
+    if not t or t in FUNDS or t == 'TNX': continue   # TNX: the 10-year Treasury row, not a stock
     sec = SECTOR.get(t)
     sig, tr, avg, sd = num(c[8]), direction(c[10]), num(c[5]), num(c[6])
     if sec is None: nosector.append(t); continue
@@ -285,7 +285,7 @@ page = '''<!doctype html>
 :root{--ink:#132419;--muted:#5d6b62;--jade:#1f7a52;--red:#b3412f;--rule:#d9e0db;--bg:#f4f7f5;--paper:#fff;--tint:#eef5f1}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.55 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 a{color:var(--jade);text-decoration:none}a:hover{text-decoration:underline}
-.wrap{position:relative;max-width:1180px;margin:0 auto;padding:28px 18px 60px}
+.wrap{position:relative;max-width:960px;margin:0 auto;padding:28px 18px 60px}
 h1{font:400 32px/1.2 Georgia,serif;margin:0 0 4px}h1 a{color:var(--jade);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 h2{font:600 16px/1.3 Georgia,serif;margin:32px 0 8px}.sub{color:var(--muted)}.m{color:var(--muted);font-weight:400}
 .find{background:var(--tint);border-radius:10px;padding:12px 18px;margin:18px 0}.find li{margin:6px 0}
@@ -308,10 +308,10 @@ details{border-top:1px solid var(--rule);padding:8px 0}summary{cursor:pointer}.c
 <div class="find"><b>What stands out</b><ul>%(points)s</ul></div>
 <div class="card"><h3>The list, 30 days apart</h3><p class="k">Median σ %(m0)s → %(m1)s. Names above +1σ: %(u0)d → %(u1)d; below −1σ: %(o0)d → %(o1)d.</p>
 <div class="lg"><span><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="#1f7a52"/></svg> Now</span><span><svg width="22" height="14"><line x1="0" x2="22" y1="7" y2="7" stroke="#8f9a93" stroke-width="2" stroke-dasharray="5 4"/></svg> 30 days ago</span><span>Bins of 0.5σ</span></div>%(hist)s</div>
-<div class="grid"><div class="card"><h3>Sectors, median σ 30 days ago and now</h3><p class="k">Sorted by the median of each name’s move.</p>%(leg)s%(secs)s</div>
-<div class="card"><h3>Names in each zone</h3><p class="k">30 days ago (top bar) and now (bottom bar).</p>%(zones)s</div></div>
-<div class="grid"><div class="card"><h3>%(lead)s: the biggest moves</h3><p class="k">The %(nl)d largest σ moves in %(lead)s.</p>%(leg)s%(c3)s</div>
-<div class="card"><h3>%(second)s: the biggest moves</h3><p class="k">The %(ns)d largest σ moves in %(second)s.</p>%(leg)s%(c4)s</div></div>
+<div class="card"><h3>Sectors, median σ 30 days ago and now</h3><p class="k">Sorted by the median of each name’s move.</p>%(leg)s%(secs)s</div>
+<div class="card"><h3>Names in each zone</h3><p class="k">30 days ago (top bar) and now (bottom bar).</p>%(zones)s</div>
+<div class="card"><h3>%(lead)s: the biggest moves</h3><p class="k">The %(nl)d largest σ moves in %(lead)s.</p>%(leg)s%(c3)s</div>
+<div class="card"><h3>%(second)s: the biggest moves</h3><p class="k">The %(ns)d largest σ moves in %(second)s.</p>%(leg)s%(c4)s</div>
 <h2>Sectors, ranked by median σ move</h2><div class="scroll"><table class="t"><thead><tr><th class="l">Sector</th><th>Names</th><th>Median σ move</th><th>Higher / lower</th><th>Median σ 30 days ago</th><th>Median σ now</th><th>Above +1σ</th><th>Below −1σ</th>%(hith)s</tr></thead><tbody>%(sectbl)s</tbody></table></div>
 <h2>Zone crossings, all stocks</h2><div class="scroll"><table class="t"><tbody>%(cross)s</tbody></table></div>
 <h2>Top 10 σ moves, all stocks</h2><div class="scroll">%(top)s</div>
@@ -323,8 +323,8 @@ details{border-top:1px solid var(--rule);padding:8px 0}summary{cursor:pointer}.c
 '''
 ctx = dict(title=E(TITLE), date=DATE_LONG, n=A['n'], points=''.join('<li>%s</li>' % p for p in pts),
            m0=sg(A['medThen']), m1=sg(A['medNow']), u0=A['under0'], u1=A['nUnder'], o0=A['over0'], o1=A['nOver'],
-           hist=hist_svg(), leg=LEG, secs=dumb(sec_rows, -1, 2, 190), zones=zone_svg(), lead=lead, nl=len(fin), c3=dumb(rows_for(fin), -2, 3, 80),
-           second=second, ns=len(sec2), c4=dumb(rows_for(sec2), -2, 3, 80),
+           hist=hist_svg(), leg=LEG, secs=dumb(sec_rows, -1, 2, 190), zones=zone_svg(), lead=lead, nl=len(fin), c3=dumb(rows_for(fin), -3, 3, 80),
+           second=second, ns=len(sec2), c4=dumb(rows_for(sec2), -3, 3, 80),
            hith='<th>Median vs 52-week high</th>' if hi_ok else '', sectbl=sec_tbl, cross=cross, top=tbl(top10, True), bysec=bysec,
            notes=''.join('<li>%s</li>' % n for n in notes), arch=arch)
 for out, canon in [(fname, fname), ('weekly.html', 'weekly.html')]:
