@@ -631,7 +631,7 @@ function hlApply(scroll){
   var rows=document.querySelectorAll('table.dir tbody tr[data-t]'),hit=null;
   Array.prototype.forEach.call(rows,function(tr){var on=!!HL&&tr.getAttribute('data-t')===HL;tr.classList.toggle('hl',on);if(on)hit=tr;});
   if(!hit||!(scroll||HL_SCROLL))return;
-  if(HL_SCROLL){HL_SCROLL=false;scroll='center';}
+  if(HL_SCROLL){HL_SCROLL=false;scroll='center';/* the panel may still be laying out: center again once it has settled */setTimeout(function(){hlApply('center');},500);setTimeout(function(){hlApply('ifneeded');},1500);}
   var wrap=document.getElementById('tblWrap'),inWrap=wrap&&wrap.scrollHeight>wrap.clientHeight+2;
   if(scroll==='ifneeded'){var r=hit.getBoundingClientRect(),top=Math.max(0,inWrap?wrap.getBoundingClientRect().top:0),bot=Math.min(window.innerHeight,inWrap?wrap.getBoundingClientRect().bottom:window.innerHeight);if(r.top>=top+40&&r.bottom<=bot-10)return;}
   /* centers the row in the list box and in the panel (scrolls only this page's own boxes; the workspace page itself does not scroll) */
