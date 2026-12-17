@@ -11,6 +11,7 @@
   <url><loc>https://tools.yieldsigma.com/compound-calculator.html</loc></url>
   <url><loc>https://tools.yieldsigma.com/etf.html</loc></url>
   <url><loc>https://tools.yieldsigma.com/yield-sigma-history.html</loc></url>
+  <url><loc>https://tools.yieldsigma.com/weekly.html</loc></url>
   <url><loc>https://tools.yieldsigma.com/card.html?ticker=AAPL</loc></url>
   <url><loc>https://tools.yieldsigma.com/yield-sigma-history.html?t=AAPL</loc></url>
   <url><loc>https://tools.yieldsigma.com/card.html?ticker=ABBV</loc></url>
@@ -565,6 +566,8 @@
   <url><loc>https://tools.yieldsigma.com/yield-sigma-history.html?t=SYK</loc></url>
   <url><loc>https://tools.yieldsigma.com/card.html?ticker=SYY</loc></url>
   <url><loc>https://tools.yieldsigma.com/yield-sigma-history.html?t=SYY</loc></url>
+  <url><loc>https://tools.yieldsigma.com/card.html?ticker=TDV</loc></url>
+  <url><loc>https://tools.yieldsigma.com/yield-sigma-history.html?t=TDV</loc></url>
   <url><loc>https://tools.yieldsigma.com/card.html?ticker=TGT</loc></url>
   <url><loc>https://tools.yieldsigma.com/yield-sigma-history.html?t=TGT</loc></url>
   <url><loc>https://tools.yieldsigma.com/card.html?ticker=TJX</loc></url>
