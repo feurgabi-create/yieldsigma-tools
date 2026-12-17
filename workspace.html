@@ -173,6 +173,9 @@ if(q&&[...q.keys()].length){
   if(q.get('t'))S.t=q.get('t').trim().toUpperCase().slice(0,12);
   /* from the directory: open its panel on the same list and view (watchlist, REITs, funds) */
   window.DIRQ=(q.get('dv')==='watch'?'&view=watch':'')+(/^(reits|funds)$/.test(q.get('dk')||'')?'&k='+q.get('dk'):'');
+  /* and the same sort, sector, zone and columns, with the stock centered and highlighted (directory checks the values) */
+  ['ds','dd','dz','dset','dsec'].forEach(function(k){var v=q.get(k);if(v)window.DIRQ+='&'+k+'='+encodeURIComponent(v);});
+  if(q.get('t')&&/^(card|calc)\./.test(q.get('on')||''))window.DIRQ+='&hl='+encodeURIComponent(q.get('t').trim().toUpperCase().slice(0,12));
   if(q.get('on'))S.on=q.get('on').split('.');
   else if(IDS.some(function(id){return q.get(id);}))S.on=IDS.filter(function(id){return q.get(id);});
 }
@@ -381,6 +384,7 @@ window.addEventListener('message',function(e){
   place();
   lastPass=Date.now();lastFrom=src;
   linked.forEach(function(id){if(id!==src&&FR[id]){try{FR[id].contentWindow.postMessage({ysSelect:t},'*');}catch(x){}}});
+  if(src!=='dir'&&FR.dir){try{FR.dir.contentWindow.postMessage({ysSelect:t},'*');}catch(x){}}
   if(picker){var shown=linked.filter(function(id){return S.on.indexOf(id)>=0;}).map(function(id){return TOOLS[id].btn.toLowerCase();});
     toast(t+' loaded in the '+(shown.length>1?shown.slice(0,-1).join(', ')+' and '+shown[shown.length-1]:shown[0]));}
 });
