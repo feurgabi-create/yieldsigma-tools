@@ -623,7 +623,7 @@ var HL='',HL_SCROLL=false;
   if(dd==='1'||dd==='-1')STATE.dir=+dd;
   if(dz&&/^(all|under|normal|over)$/.test(dz))STATE.zone=dz;
   if(dset&&/^(valuation|dividend|quality|all)$/.test(dset))STATE.set=dset;
-  if(dsec&&dsec.length<=40)STATE.sector=dsec;
+  if(dsec&&dsec.length<=40&&window.YS_SECTORS&&(YS_SECTORS.groups||[]).some(function(g){return g[0]===dsec;}))STATE.sector=dsec;
   if(hl){HL=hl.trim().toUpperCase().slice(0,12);HL_SCROLL=true;}
 }catch(e){}})();
 function wsView(){return '&ds='+encodeURIComponent(STATE.sort)+'&dd='+STATE.dir+'&dz='+STATE.zone+'&dset='+STATE.set+(STATE.sector?'&dsec='+encodeURIComponent(STATE.sector):'');}
