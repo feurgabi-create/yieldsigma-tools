@@ -602,7 +602,7 @@ function coName(t){ const P=PROFN&&(PROFN[t]||PROFN[t.replace(/[\s.\/]+/g,'-')])
 /* qualifier under the company name, same tiers and wording as the card */
 function streak(y){ if(y==null||!isFinite(y)) return '';
   const tier=y>=50?'Dividend King':y>=25?'Dividend Aristocrat':y>=10?'Dividend Achiever':y>=5?'Dividend Challenger':'';
-  return '<span class="streak">'+(tier?tier+' · '+y+' yrs':y+' yrs of dividend growth')+'</span>'; }
+  return '<span class="streak">'+(tier?tier+' · '+y+' yrs':y+(y===1?' yr':' yrs')+' of dividend growth')+'</span>'; }
 document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a.pxLink'); if(!a||!IN_WS) return;
   e.preventDefault(); try{window.parent.postMessage({ysCard:a.dataset.t},'*');}catch(err){} });
 function strip(t){
