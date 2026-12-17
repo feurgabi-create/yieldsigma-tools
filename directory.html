@@ -633,9 +633,9 @@ function hlApply(scroll){
   if(!hit||!(scroll||HL_SCROLL))return;
   if(HL_SCROLL){HL_SCROLL=false;scroll='center';}
   var wrap=document.getElementById('tblWrap'),inWrap=wrap&&wrap.scrollHeight>wrap.clientHeight+2;
-  if(scroll==='ifneeded'){var r=hit.getBoundingClientRect(),top=inWrap?wrap.getBoundingClientRect().top:0,bot=inWrap?wrap.getBoundingClientRect().bottom:window.innerHeight;if(r.top>=top+40&&r.bottom<=bot-10)return;}
-  try{if(inWrap){wrap.scrollTop=hit.offsetTop-wrap.clientHeight/2+hit.offsetHeight/2;}
-    else{var y=hit.getBoundingClientRect().top+window.pageYOffset-window.innerHeight/2+hit.offsetHeight/2;window.scrollTo(0,Math.max(0,y));}}catch(e){}
+  if(scroll==='ifneeded'){var r=hit.getBoundingClientRect(),top=Math.max(0,inWrap?wrap.getBoundingClientRect().top:0),bot=Math.min(window.innerHeight,inWrap?wrap.getBoundingClientRect().bottom:window.innerHeight);if(r.top>=top+40&&r.bottom<=bot-10)return;}
+  /* centers the row in the list box and in the panel (scrolls only this page's own boxes; the workspace page itself does not scroll) */
+  try{hit.scrollIntoView({block:'center',inline:'nearest'});}catch(e){try{hit.scrollIntoView();}catch(x){}}
 }
 window.addEventListener('message',function(e){var d=e.data;if(!d||typeof d.ysSelect!=='string')return;HL=d.ysSelect.trim().toUpperCase().slice(0,12);hlApply('ifneeded');});
 /* My presets (watchlist view): purchase stock price and purchase month per name, saved in this browser only
