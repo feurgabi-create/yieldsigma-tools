@@ -71,6 +71,7 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .resetBtn{border:1px solid var(--rule);background:none;color:var(--muted);border-radius:20px;padding:3px 11px;font:600 10.5px var(--mono);letter-spacing:.04em;text-transform:none;cursor:pointer}
 .resetBtn:hover{color:var(--jade);border-color:var(--jade)}
 .inputs h3,.out h3,.yby h3,.charts h3{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.inputs h3.daHead{cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}.inputs h3.daHead:hover{color:var(--jade)}.daChev{font-size:10px;width:10px;display:inline-block}
 .inputs h3:first-child{margin-top:0}
 .f{display:grid;grid-template-columns:1fr 132px;align-items:center;gap:10px;margin:7px 0}
 .f.two{grid-template-columns:1fr 112px 112px;gap:8px}
@@ -772,6 +773,7 @@ function proStart(){var A=window.YS_AUTH;if(!A||!A.user)return;
 function proPanelHtml(){var st=proState(),h='<div class="planPanel proPanel'+(PROPANEL?' on':'')+'" id="proPanel">';
   if(st.why==='out')h+='<div class="pt">Use all the presets and projections with Pro</div><div class="ps">30 days free. No credit card needed.</div>'+
     '<label class="pnl"><input type="checkbox" id="proNl"'+(PRO_NL?' checked':'')+'> Email me new Yield Sigma posts</label><button type="button" class="go" id="proSignIn">Sign in</button>';
+  else if(st.ok)h+='<div class="pt">'+(st.why==='trial'?'Pro preview: '+Math.max(1,Math.ceil((st.end-Date.now())/864e5))+' days left':'Pro')+'</div><div class="ps">All presets, projections and the research behind them are open. Use the Dividend assumptions title to open or close them.</div>';
   else if(st.why==='expired'){var ext=(window.YS_AUTH&&YS_AUTH.profile&&YS_AUTH.profile.proExt)||0,Q=PRO_QS[ext%2];
     h+='<div class="pt">Keep Pro for 30 more days</div><div class="ps">One question first: <i>'+Q.q+'</i></div><div class="pq">'+Q.o.map(function(o,i){return '<label><input type="radio" name="proQ" value="'+esc(o)+'"'+(PRO_ANS===o?' checked':'')+'> '+o+'</label>';}).join('')+'</div>'+
       '<label class="pnl"><input type="checkbox" id="proNotify"'+(PRO_NOTIFY?' checked':'')+'> Notify me when Pro membership opens</label><button type="button" class="go" id="proExtend"'+(PRO_ANS?'':' disabled')+'>Extend my preview</button>';}
@@ -839,7 +841,11 @@ function proBody(k){
   return '';
 }
 document.addEventListener('click',function(e){var p=e.target.closest&&e.target.closest('#proPill');if(!p)return;e.preventDefault();e.stopPropagation();
-  var st=proState();if(st.ok){PROPANEL=false;proSet(!PRO);return;}if(st.why==='new'||st.why==='wait'){proStart();return;}PROPANEL=!PROPANEL;planDraw();},true);
+  var st=proState();if(st.why==='new'||st.why==='wait'){proStart();return;}PROPANEL=!PROPANEL;planDraw();},true);
+/* Dividend assumptions title: opens or closes the full assumptions (Pro); without Pro it opens the 30-days-free offer */
+function daToggle(){var st=proState();if(st.ok){PROPANEL=false;proSet(!PRO);return;}if(st.why==='new'||st.why==='wait'){proStart();return;}PROPANEL=true;planDraw();window.scrollTo({top:0,behavior:'smooth'});}
+document.addEventListener('click',function(e){var h=e.target.closest&&e.target.closest('#daHead');if(!h||(e.target.closest&&e.target.closest('.psInfo')))return;e.preventDefault();e.stopPropagation();daToggle();},true);
+document.addEventListener('keydown',function(e){if(e.target&&e.target.id==='daHead'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();daToggle();}});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.proLk');if(!b)return;e.preventDefault();e.stopPropagation();var k=b.getAttribute('data-pk');PK[k]=!PK[k];render();},true);
 /* ===== Questions about this result (Pro Plus beta, Dec 15 2026) =====
    Preset questions picked for the current plan; each answer is written from the calculator's own engine,
@@ -1283,7 +1289,7 @@ function inputsHtml(){
     (S.mode==='fixed'?'<div class="setRow">'+((S.sets||[]).length<3?'<button type="button" id="setBtn" title="Lock the years so far; the next period continues from that balance with new inputs">Set</button>':'')+
       (SO?'<span class="setInfo">P'+np+' from yr '+S.sets.reduce(function(a,x){return a+x.sh.years;},0)+'</span><button type="button" class="lnk" id="setUndo">Clear last</button><button type="button" class="lnk" id="setAll">Clear all</button>':'')+'</div>':'')+
     field('Inflation','i_infl',S.infl,'%/yr',true,0.25);
-  h+='<h3>'+(S.mode==='div'?'Dividend assumptions <button type="button" class="nInfo psInfo" aria-expanded="'+(PSINFO?'true':'false')+'" title="Where the presets come from">ⓘ</button>':'Return assumptions')+'</h3>';
+  h+=(S.mode==='div'?'<h3 class="daHead" id="daHead" role="button" tabindex="0" aria-expanded="'+(PRO?'true':'false')+'" title="'+(PRO?'Close the full dividend assumptions':'Open the full dividend assumptions')+'"><span class="daChev">'+(PRO?'▾':'▸')+'</span>Dividend assumptions <button type="button" class="nInfo psInfo" aria-expanded="'+(PSINFO?'true':'false')+'" title="Where the presets come from">ⓘ</button></h3>':'<h3>Return assumptions</h3>');
   if(S.mode==='div'&&PSINFO)h+='<div class="nNote">Presets by Stardust Capital Labs: every starting value is set by the stock’s own history and studies of the whole list. Change any of them.</div>';
   h+='<label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+(PRO?'':' disabled')+'> '+hov('Compare a second scenario/stock','compare')+bait('compare')+'</label>';
   h+='<div class="rateBox">';
@@ -1946,7 +1952,8 @@ function planDraw(){
   /* the sign-in button shrinks to the round initial once signed in: follow its width */
   if(au&&!box._ro&&window.ResizeObserver){box._ro=new ResizeObserver(place);box._ro.observe(au);}
   var dirty=PLAN.cur&&PLAN.snap!==planState(),signed=window.YS_AUTH&&YS_AUTH.user;
-  var h='<button type="button" class="planPill proPill'+(PRO?' on':'')+'" id="proPill" aria-pressed="'+(PRO?'true':'false')+'" title="'+(function(){var st=proState();return st.why==='trial'?'Pro preview: '+Math.max(1,Math.ceil((st.end-Date.now())/864e5))+' days left':st.ok?'Pro view on / off':'Try Pro free for 30 days';})()+'">PRO</button>'+proPanelHtml()+'<button type="button" class="planPill'+(PLAN.open?' open':'')+'" id="planPill">Save plan'+(PLAN.cur?' · <span class="nm">'+esc(PLAN.cur.name)+'</span>':'')+(dirty?'<i class="dot" title="Changed since saved"></i>':'')+' ▾</button>';
+  var pst=proState();
+  var h='<button type="button" class="planPill proPill'+(pst.ok?' on':'')+'" id="proPill" aria-expanded="'+(PROPANEL?'true':'false')+'" title="'+(pst.why==='trial'?'Pro preview: '+Math.max(1,Math.ceil((pst.end-Date.now())/864e5))+' days left':pst.ok?'Pro':'Try Pro free for 30 days')+'">PRO'+(pst.ok?' ✓':'')+'</button>'+proPanelHtml()+'<button type="button" class="planPill'+(PLAN.open?' open':'')+'" id="planPill">Save plan'+(PLAN.cur?' · <span class="nm">'+esc(PLAN.cur.name)+'</span>':'')+(dirty?'<i class="dot" title="Changed since saved"></i>':'')+' ▾</button>';
   h+='<a class="planPill supPill" href="https://buy.stripe.com/3cIbJ22rN5Ec18e2yUaIM00" target="_blank" rel="noopener" title="The tools are free. If they help you, chip in what you like.">Support</a>';
   h+='<div class="planPanel'+(PLAN.open?' on':'')+'" id="planPanel">';
   if(!signed){h+='<div style="font-size:12.5px;line-height:1.5">Sign in to save plans to your account and open them on any device.</div><div class="row" style="margin-top:10px"><button type="button" class="go" id="planSignIn">Sign in</button></div>';}
