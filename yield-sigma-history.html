@@ -567,12 +567,13 @@ async function loadLive(){
   const got={}, gy={}, gs={}, gyr={};
   const pctN=v=>{ const n=parseFloat(String(v||'').replace(/[^0-9.\-]/g,'')); return isFinite(n)?n:null; };
   for(const [ui,u] of LIVE_URLS.entries()){
-    /* Years of consecutive dividend growth: same column the card reads (stocks.csv 34th, reits.csv 33rd) */
-    const iyr=ui===0?33:32;
+    /* Years of consecutive dividend growth: the "yrs of ..." column (stocks.csv 34th, reits.csv 30th) */
+    let iyr=ui===0?33:29;
     try{ const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) continue;
       const rows=parseCSVLive(await r.text()); if(!rows.length) continue;
       const h=rows[0].map(x=>x.trim().toLowerCase()); const it=h.indexOf('ticker'), ip=h.indexOf('price'); if(it<0||ip<0) continue;
       /* Same columns the card reads: Yield = 5th column, Sigma = 9th column */
+      { const k=h.findIndex(x=>/^yrs of/.test(x)); if(k>=0) iyr=k; }
       const iy=h.indexOf('yield')>=0?h.indexOf('yield'):4, is=h.indexOf('sigma')>=0?h.indexOf('sigma'):8;
       for(const rw of rows.slice(1)){ const t=(rw[it]||'').trim().toUpperCase(); const v=parseFloat((rw[ip]||'').replace(/[$,\s]/g,'')); if(t&&isFinite(v)&&v>0) got[t]=v;
         if(t){ const yv=pctN(rw[iy]), sv=pctN(rw[is]); if(yv!=null&&yv>0) gy[t]=yv; if(sv!=null) gs[t]=sv;
