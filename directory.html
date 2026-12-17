@@ -637,6 +637,7 @@ function hlApply(scroll){
   /* centers the row in the list box and in the panel (scrolls only this page's own boxes; the workspace page itself does not scroll) */
   try{hit.scrollIntoView({block:'center',inline:'nearest'});}catch(e){try{hit.scrollIntoView();}catch(x){}}
 }
+window.YS_DIRHL=function(t){HL=String(t||'').trim().toUpperCase().slice(0,12);hlApply();};
 window.addEventListener('message',function(e){var d=e.data;if(!d||typeof d.ysSelect!=='string')return;HL=d.ysSelect.trim().toUpperCase().slice(0,12);hlApply('ifneeded');});
 /* My presets (watchlist view): purchase stock price and purchase month per name, saved in this browser only
    (never in the shared list link). {TICKER:{p:80.5,d:'2023-05'}} */
@@ -1112,11 +1113,11 @@ setInterval(load,15*60*1000);
   var on=false;try{var q=new URLSearchParams(location.search);on=q.get('ws')==='1';}catch(e){}
   if(!on)return;
   document.addEventListener('click',function(e){
-    var c=e.target.closest&&e.target.closest('a[data-calc]');if(c){e.preventDefault();HL=String(c.getAttribute('data-calc')).trim().toUpperCase();hlApply();window.parent.postMessage({ysCalc:c.getAttribute('data-calc')},'*');return;}
+    var c=e.target.closest&&e.target.closest('a[data-calc]');if(c){e.preventDefault();try{if(window.YS_DIRHL)YS_DIRHL(c.getAttribute('data-calc'));}catch(x){}window.parent.postMessage({ysCalc:c.getAttribute('data-calc')},'*');return;}
     var a=e.target.closest&&e.target.closest('a[href*="ticker="]');if(!a)return;
     var m=a.getAttribute('href').match(/[?&]ticker=([^&#]+)/);if(!m)return;
     e.preventDefault();
-    HL=decodeURIComponent(m[1]).trim().toUpperCase();hlApply();
+    try{if(window.YS_DIRHL)YS_DIRHL(decodeURIComponent(m[1]));}catch(x){}
     window.parent.postMessage({ysPick:decodeURIComponent(m[1])},'*');
   },true);
 })();
