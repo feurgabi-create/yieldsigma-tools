@@ -68,6 +68,7 @@ h1{font:500 30px/1.15 var(--serif);margin:0;text-wrap:balance}
 .stat .v{font:500 22px/1.1 var(--serif);font-variant-numeric:tabular-nums}
 .stat a.pxLink{color:var(--jade,#1f7a52);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .stat a.pxLink:hover{text-decoration-thickness:2px}
+.stat.co{max-width:300px}.stat.co .v{font-size:20px}
 .stat .streak{font-size:11px;color:var(--muted);white-space:nowrap}
 .pos{color:var(--jade)} .neg{color:var(--rust)}
 .controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
@@ -589,7 +590,16 @@ const IN_WS=(()=>{try{return new URLSearchParams(location.search).get('ws')==='1
 const PX_TGT=(()=>{if(window.parent===window)return '';try{if(window.parent===window.top&&window.top.location.host===location.host)return '_top';}catch(e){}return '_blank';})();
 function pxHref(t){return 'https://tools.yieldsigma.com/workspace.html?g=1&t='+encodeURIComponent(t)+'&on=card.history';}
 function pxTgt(){return IN_WS||!PX_TGT?'':' target="'+PX_TGT+'"'+(PX_TGT==='_blank'?' rel="noopener"':'');}
-/* qualifier under the price, same tiers and wording as the card */
+/* company name for the link: profiles.json name (same as the card and page title), cleaned of Inc/Corp */
+let PROFN=null;
+fetch('profiles.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{PROFN=j||{};try{strip(sel.value);}catch(e){}});
+function coName(t){ const P=PROFN&&(PROFN[t]||PROFN[t.replace(/[\s.\/]+/g,'-')]);
+  let n=String((P&&P.name)||NAMES[t]||t).replace(/\s+/g,' ').trim().replace(/^the\s+/i,'');
+  const tail=/[\s,]+(inc\.?|incorporated|corp\.?|corporation|company|co\.?|plc|p\.l\.c\.|ltd\.?|limited|llc|l\.?p\.?|n\.v\.|s\.a\.|&|and)$/i; let prev;
+  do{prev=n;n=n.replace(tail,'').trim();}while(n!==prev&&n);
+  if(n===n.toUpperCase()) n=n.toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase());
+  return (n||t).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+/* qualifier under the company name, same tiers and wording as the card */
 function streak(y){ if(y==null||!isFinite(y)) return '';
   const tier=y>=50?'Dividend King':y>=25?'Dividend Aristocrat':y>=10?'Dividend Achiever':y>=5?'Dividend Challenger':'';
   return '<span class="streak">'+(tier?tier+' · '+y+' yrs':y+' yrs of dividend growth')+'</span>'; }
@@ -602,9 +612,10 @@ function strip(t){
   const zone = z>=1?'undervalued':z<=-1?'overvalued':'normal band';
   document.getElementById('strip').innerHTML =
     `<div class="stat"><span class="k">${t} · ${live?'TODAY':fmtMonth(last[0])}</span><span class="v ${cls}">${sgn(z,2)}σ</span></div>
-     <div class="stat"><span class="k">Stock price</span><a class="v pxLink" href="${pxHref(t)}"${pxTgt()} data-t="${t}" title="Open the ${t} card beside this history">$${(live?LIVE.px[t]:last[3]).toFixed(2)}</a>${streak(LIVE.gy[t])}</div>
+     <div class="stat co"><span class="k">Company</span><a class="v pxLink" href="${pxHref(t)}"${pxTgt()} data-t="${t}" title="Open the ${t} card beside this history">${coName(t)}</a>${streak(LIVE.gy[t])}</div>
      <div class="stat"><span class="k">Zone</span><span class="v">${zone}</span></div>
      <div class="stat"><span class="k">Dividend yield</span><span class="v">${(live?LIVE.y[t]:last[2]).toFixed(2)}%</span></div>
+     <div class="stat"><span class="k">Stock price</span><span class="v">$${(live?LIVE.px[t]:last[3]).toFixed(2)}</span></div>
      <div class="stat prop"><span class="k">Bell curve shape <button type="button" class="labs" data-leg="cs" aria-label="About this proprietary metric">Labs</button></span><span class="v">${NORMS[t]?NORMS[t][1]+' <small>'+NORMS[t][0].toFixed(1)+'</small>':'—'}</span></div>
      <div class="stat prop"><span class="k">Yield Sigma Volatility <button type="button" class="labs" data-leg="vd" aria-label="About this proprietary metric">Labs</button></span><span class="v">${EXTRA[t].vol==null?'—':(EXTRA[t].vol<21?'Low':EXTRA[t].vol<40?'Moderate':'High')+' '+EXTRA[t].vol.toFixed(1)+'%'}</span></div>`;
 }
