@@ -66,6 +66,9 @@ h1{font:500 30px/1.15 var(--serif);margin:0;text-wrap:balance}
 .legend .lg{display:none} .legend .lg.on{display:block} .legend .lgf{font-size:11.5px;color:var(--muted)} .legend a{color:inherit}
 .stat .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .stat .v{font:500 22px/1.1 var(--serif);font-variant-numeric:tabular-nums}
+.stat a.pxLink{color:var(--jade,#1f7a52);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.stat a.pxLink:hover{text-decoration-thickness:2px}
+.stat .streak{font-size:11px;color:var(--muted);white-space:nowrap}
 .pos{color:var(--jade)} .neg{color:var(--rust)}
 .controls{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center}
 label.ctl{display:flex;gap:8px;align-items:center;font-size:12.5px}
@@ -552,7 +555,7 @@ function divGrowth(rows,i){ const y=rows[i][0].slice(0,4); const j=rows.findInde
   const g=rows[j][6]/rows[j-1][6]-1; return ' ('+(g>=0?'+':'−')+Math.abs(g*100).toFixed(1)+'% vs prior year)'; }
 /* Live stock price: same Gist CSV that feeds the card and heat maps. Read once on load,
    then every 15 minutes; if it can't be reached, the cell simply doesn't show. */
-const LIVE={px:{},y:{},sg:{},at:''};
+const LIVE={px:{},y:{},sg:{},gy:{},at:''};
 const LIVE_URLS=['https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/stocks.csv',
                  'https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/reits.csv'];
 function parseCSVLive(text){ const out=[]; let row=[],cur='',q=false;
@@ -561,9 +564,11 @@ function parseCSVLive(text){ const out=[]; let row=[],cur='',q=false;
     else if(c=='"') q=true; else if(c==','){ row.push(cur); cur=''; } else if(c=='\n'||c=='\r'){ if(c=='\r'&&text[i+1]=='\n') i++; row.push(cur); out.push(row); row=[]; cur=''; } else cur+=c; }
   if(cur!==''||row.length){ row.push(cur); out.push(row); } return out; }
 async function loadLive(){
-  const got={}, gy={}, gs={};
+  const got={}, gy={}, gs={}, gyr={};
   const pctN=v=>{ const n=parseFloat(String(v||'').replace(/[^0-9.\-]/g,'')); return isFinite(n)?n:null; };
-  for(const u of LIVE_URLS){
+  for(const [ui,u] of LIVE_URLS.entries()){
+    /* Years of consecutive dividend growth: same column the card reads (stocks.csv 34th, reits.csv 33rd) */
+    const iyr=ui===0?33:32;
     try{ const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) continue;
       const rows=parseCSVLive(await r.text()); if(!rows.length) continue;
       const h=rows[0].map(x=>x.trim().toLowerCase()); const it=h.indexOf('ticker'), ip=h.indexOf('price'); if(it<0||ip<0) continue;
@@ -571,11 +576,24 @@ async function loadLive(){
       const iy=h.indexOf('yield')>=0?h.indexOf('yield'):4, is=h.indexOf('sigma')>=0?h.indexOf('sigma'):8;
       for(const rw of rows.slice(1)){ const t=(rw[it]||'').trim().toUpperCase(); const v=parseFloat((rw[ip]||'').replace(/[$,\s]/g,'')); if(t&&isFinite(v)&&v>0) got[t]=v;
         if(t){ const yv=pctN(rw[iy]), sv=pctN(rw[is]); if(yv!=null&&yv>0) gy[t]=yv; if(sv!=null) gs[t]=sv;
+          { const yr=parseFloat(String(rw[iyr]||'').replace(/[^0-9.\-]/g,'')); if(isFinite(yr)&&yr>=0&&yr<=200) gyr[t]=Math.floor(yr); }
           if(!NAMES[t]&&rw[0]&&typeof histName==='function'){ const nm=histName(rw[0]); if(nm){ NAMES[t]=nm; const op=[...sel.options].find(o=>o.value===t); if(op) op.textContent=t+' · '+nm; } } } }
     }catch(e){}
   }
-  if(Object.keys(got).length){ LIVE.px=got; LIVE.y=gy; LIVE.sg=gs; LIVE.at=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); strip(sel.value); }
+  if(Object.keys(got).length){ LIVE.px=got; LIVE.y=gy; LIVE.sg=gs; LIVE.gy=gyr; LIVE.at=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); strip(sel.value); }
 }
+/* Stock price links to the card: in the workspace it opens the card panel beside this one;
+   on its own page it opens the workspace with the card and this history side by side */
+const IN_WS=(()=>{try{return new URLSearchParams(location.search).get('ws')==='1'&&window.parent!==window;}catch(e){return false;}})();
+const PX_TGT=(()=>{if(window.parent===window)return '';try{if(window.parent===window.top&&window.top.location.host===location.host)return '_top';}catch(e){}return '_blank';})();
+function pxHref(t){return 'https://tools.yieldsigma.com/workspace.html?g=1&t='+encodeURIComponent(t)+'&on=card.history';}
+function pxTgt(){return IN_WS||!PX_TGT?'':' target="'+PX_TGT+'"'+(PX_TGT==='_blank'?' rel="noopener"':'');}
+/* qualifier under the price, same tiers and wording as the card */
+function streak(y){ if(y==null||!isFinite(y)) return '';
+  const tier=y>=50?'Dividend King':y>=25?'Dividend Aristocrat':y>=10?'Dividend Achiever':y>=5?'Dividend Challenger':'';
+  return '<span class="streak">'+(tier?tier+' · '+y+' yrs':y+' yrs of dividend growth')+'</span>'; }
+document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('a.pxLink'); if(!a||!IN_WS) return;
+  e.preventDefault(); try{window.parent.postMessage({ysCard:a.dataset.t},'*');}catch(err){} });
 function strip(t){
   const rows=VIEW(t), last=rows[rows.length-1];
   const live=LIVE.px[t]!=null&&LIVE.sg[t]!=null&&LIVE.y[t]!=null;
@@ -583,9 +601,9 @@ function strip(t){
   const zone = z>=1?'undervalued':z<=-1?'overvalued':'normal band';
   document.getElementById('strip').innerHTML =
     `<div class="stat"><span class="k">${t} · ${live?'TODAY':fmtMonth(last[0])}</span><span class="v ${cls}">${sgn(z,2)}σ</span></div>
+     <div class="stat"><span class="k">Stock price</span><a class="v pxLink" href="${pxHref(t)}"${pxTgt()} data-t="${t}" title="Open the ${t} card beside this history">$${(live?LIVE.px[t]:last[3]).toFixed(2)}</a>${streak(LIVE.gy[t])}</div>
      <div class="stat"><span class="k">Zone</span><span class="v">${zone}</span></div>
      <div class="stat"><span class="k">Dividend yield</span><span class="v">${(live?LIVE.y[t]:last[2]).toFixed(2)}%</span></div>
-     <div class="stat"><span class="k">Stock price</span><span class="v">$${(live?LIVE.px[t]:last[3]).toFixed(2)}</span></div>
      <div class="stat prop"><span class="k">Bell curve shape <button type="button" class="labs" data-leg="cs" aria-label="About this proprietary metric">Labs</button></span><span class="v">${NORMS[t]?NORMS[t][1]+' <small>'+NORMS[t][0].toFixed(1)+'</small>':'—'}</span></div>
      <div class="stat prop"><span class="k">Yield Sigma Volatility <button type="button" class="labs" data-leg="vd" aria-label="About this proprietary metric">Labs</button></span><span class="v">${EXTRA[t].vol==null?'—':(EXTRA[t].vol<21?'Low':EXTRA[t].vol<40?'Moderate':'High')+' '+EXTRA[t].vol.toFixed(1)+'%'}</span></div>`;
 }
