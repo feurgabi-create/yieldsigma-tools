@@ -1934,7 +1934,7 @@ loadUniverse().then(applyUrlPick).then(wsApply);
       '<div class="row"><div class="lb">Change from → to</div><div class="ln">'+inp('a1','from')+'→'+inp('a2','to')+'<span class="eq" data-eq="a"></span></div></div>'+
       '<div class="row"><div class="lb">Increase or decrease by % (− to decrease)</div><div class="ln">'+inp('b1','amount')+'±'+inp('b2','%')+'<span class="eq" data-eq="b"></span></div></div>'+
       '<div class="row"><div class="lb">% of an amount</div><div class="ln">'+inp('c1','%')+'of'+inp('c2','amount')+'<span class="eq" data-eq="c"></span></div></div>'+
-      '<div class="row"><div class="lb">Is what % of</div><div class="ln">'+inp('d1','part')+'of'+inp('d2','total')+'<span class="eq" data-eq="d"></span></div></div>';
+      '<div class="row"><div class="lb">Is what % of</div><div class="ln">'+inp('d1','$ part')+'of'+inp('d2','$ total')+'<span class="eq" data-eq="d"></span></div></div>';
     document.body.appendChild(pop);
     var r=btn.getBoundingClientRect(),left=window.scrollX+r.right-pop.offsetWidth;
     pop.style.left=Math.max(8,left)+'px';pop.style.top=(window.scrollY+r.bottom+6)+'px';
