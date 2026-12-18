@@ -415,7 +415,7 @@ function shareUrl(){
 (function(){
   var menu=document.getElementById('shareMenu');if(!menu)return;
   menu.innerHTML=[['copy','Copy text and link'],['x','X'],['linkedin','LinkedIn'],['facebook','Facebook'],['reddit','Reddit'],['email','Email']].concat(navigator.share?[['more','More\u2026']]:[]).map(function(o){return '<button type="button" role="menuitem" data-csh="'+o[0]+'">'+o[1]+'</button>';}).join('');
-  function data(){var t=S.t?String(S.t).trim().toUpperCase():'';return {url:shareUrl(),text:(t?t+' ':'')+'workspace by Yield Sigma:',title:(t?t+' ':'')+'workspace by Yield Sigma'};}
+  function data(){var t=S.t?String(S.t).trim().toUpperCase():'';return {url:shareUrl(),text:(t?t+': r':'R')+'un your analysis side by side on Yield Sigma:',title:(t?t+': r':'R')+'un your analysis side by side on Yield Sigma'};}
   function close(){menu.classList.remove('on');var b=document.querySelector('[data-cshare]');if(b)b.setAttribute('aria-expanded','false');}
   function act(how,btn){
     var d=data(),u=encodeURIComponent(d.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
