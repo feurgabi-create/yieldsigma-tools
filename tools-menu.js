@@ -15,7 +15,7 @@
     ['heat-map-stocks.html','Heat map','Stocks'],
     ['heat-map-reits.html','Heat map','REITs'],
     ['card-macro.html','Macro','Universe stats'],
-    ['weekly.html','Weekly \u03c3 report','Every Saturday'],
+    ['weekly.html','Weekly \u03c3 report','Updated weekly'],
     ['directory.html','Directory','All names'],
     ['etf.html','Paper ETFs','Build your own'],
     ['workspace.html'+(t?'?t='+encodeURIComponent(t):''),'Workspace','All tools, one screen']
