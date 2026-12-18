@@ -28,7 +28,7 @@
    - drag a tile by its title bar to move it; drag any edge or corner to resize it (snaps to the screen and other tiles)
    - − / 100% / + in each tile scales its content; ⤢ expands it to the full screen
    - the card, history and calculator follow the same stock
-   - "Copy link" copies a link that opens this exact view (positions, sizes, scales, stock, heat map tab)
+   - "Share" (same menu as the card) shares a link that opens this exact view (positions, sizes, scales, stock, heat map tab)
    Each visitor's layout is kept in their own browser; a link someone sends overrides it. */
 :root{
   --bg:#FFFFFF; --panel:#EEF2ED; --ink:#13241A; --muted:#5E6F63; --rule:#D2DBD1; --jade:#1F7A52; --jade-soft:#E2EFE7;
@@ -47,6 +47,15 @@ a{color:var(--jade)}
 .top .sp{flex:1}
 .pill{font:600 11.5px/1 var(--mono);color:var(--jade);background:transparent;border:1px solid var(--jade);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
 .pill:hover{background:var(--jade);color:var(--bg)}
+/* Share (Dec 18, 2026): same pill and menu as the card; the link opens this exact view */
+.abPill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 10px;border:1px solid var(--jade);border-radius:999px;background:transparent;color:var(--jade);font:600 11.5px/1.5 var(--mono);cursor:pointer;white-space:nowrap}
+.abPill:hover,.abPill[aria-expanded="true"]{background:var(--jade-soft)}
+.abPill.shareChip{gap:5px;padding:2px 10px}
+.cShare{position:relative;display:inline-flex;align-items:center;flex:none}
+.cShareMenu{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:200;min-width:170px;background:var(--bg);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:6px;text-align:left}
+.cShareMenu.on{display:block}
+.cShareMenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font-family:inherit;font-size:12.5px;font-weight:600;line-height:1.2;color:var(--ink);cursor:pointer;white-space:nowrap}
+.cShareMenu button:hover{background:color-mix(in srgb,var(--jade) 12%,transparent)}
 .link{font:500 11.5px/1 var(--mono);color:var(--muted);background:none;border:0;cursor:pointer;padding:6px 4px;text-decoration:underline;text-underline-offset:3px}
 .desk{position:absolute;left:0;right:0;top:var(--bar);bottom:0}
 .tile{position:absolute;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg);border:1px solid var(--rule);border-radius:10px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.03)}
@@ -113,7 +122,7 @@ body.moving{user-select:none}
   <span class="sp"></span>
   <button type="button" class="link" id="reset" title="Lay the open tools out evenly again">Reset layout</button>
   <script>document.write(window.YS_THEME?YS_THEME.button():"")</script>
-  <button type="button" class="pill" id="share">Copy link<span class="lg"> to this view</span></button>
+  <span class="cShare"><button type="button" class="abPill shareChip" data-cshare aria-haspopup="true" aria-expanded="false" aria-label="Share this view"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 13.3l7.2 4.3M15.6 6.4L8.4 10.7"/></svg>Share</button><span class="cShareMenu" role="menu" id="shareMenu"></span></span>
 </div>
 <div class="desk" id="desk"></div>
 <div class="toast" id="toast"></div>
@@ -402,11 +411,40 @@ function shareUrl(){
   if(S.hm!=='stocks')p.set('hm',S.hm);
   return 'https://tools.yieldsigma.com/workspace.html?'+p.toString();
 }
-document.getElementById('share').addEventListener('click',function(){
-  var u=shareUrl();
-  function fb(){var ta=document.createElement('textarea');ta.value=u;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Link copied');}catch(x){toast(u);}document.body.removeChild(ta);}
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(function(){toast('Link copied');},fb);else fb();
-});
+/* Share: same menu as the card; the link is always this exact view (tools, positions, sizes, scales, stock, heat map tab) */
+(function(){
+  var menu=document.getElementById('shareMenu');if(!menu)return;
+  menu.innerHTML=[['copy','Copy text and link'],['x','X'],['linkedin','LinkedIn'],['facebook','Facebook'],['reddit','Reddit'],['email','Email']].concat(navigator.share?[['more','More\u2026']]:[]).map(function(o){return '<button type="button" role="menuitem" data-csh="'+o[0]+'">'+o[1]+'</button>';}).join('');
+  function data(){var t=S.t?String(S.t).trim().toUpperCase():'';return {url:shareUrl(),text:(t?t+' ':'')+'workspace by Yield Sigma:',title:(t?t+' ':'')+'workspace by Yield Sigma'};}
+  function close(){menu.classList.remove('on');var b=document.querySelector('[data-cshare]');if(b)b.setAttribute('aria-expanded','false');}
+  function act(how,btn){
+    var d=data(),u=encodeURIComponent(d.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
+    try{if(window.gtag)gtag('event','share',{method:how,content_type:'workspace',item_id:S.t||''});}catch(e){}
+    if(how==='copy'){
+      var full=d.text+' '+d.url,done=function(){if(btn){btn.textContent='Copied \u2713';setTimeout(function(){btn.textContent='Copy text and link';close();},1200);}};
+      (navigator.clipboard?navigator.clipboard.writeText(full):Promise.reject()).then(done,function(){
+        var a=document.createElement('textarea');a.value=full;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();});
+      return;
+    }
+    close();
+    if(how==='x')go('https://twitter.com/intent/tweet?text='+encodeURIComponent(d.text)+'&url='+u);
+    else if(how==='linkedin')go('https://www.linkedin.com/sharing/share-offsite/?url='+u);
+    else if(how==='facebook')go('https://www.facebook.com/sharer/sharer.php?u='+u);
+    else if(how==='reddit')go('https://www.reddit.com/submit?url='+u+'&title='+encodeURIComponent(d.title));
+    else if(how==='email')location.href='mailto:?subject='+encodeURIComponent(d.title)+'&body='+encodeURIComponent(d.text+' '+d.url);
+    else if(how==='more'&&navigator.share)navigator.share({title:d.title,text:d.text,url:d.url}).catch(function(){});
+  }
+  document.addEventListener('click',function(e){
+    var it=e.target.closest&&e.target.closest('[data-csh]');
+    if(it){e.preventDefault();act(it.getAttribute('data-csh'),it);return;}
+    var b=e.target.closest&&e.target.closest('[data-cshare]');
+    if(b){e.preventDefault();var on=!menu.classList.contains('on');close();if(on){menu.classList.add('on');b.setAttribute('aria-expanded','true');}return;}
+    if(!(e.target.closest&&e.target.closest('.cShareMenu')))close();
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+  /* a click inside a tool's frame doesn't reach this page: close the menu when the page loses focus to a frame */
+  window.addEventListener('blur',close);
+})();
 document.getElementById('reset').addEventListener('click',function(){
   S.max='';autoLayout(S.on);place();toast('Layout reset');
 });
