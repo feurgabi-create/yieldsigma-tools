@@ -170,9 +170,9 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .pgLabs,.labsPill{cursor:pointer;background:transparent;display:inline-block;font:600 9px/1 var(--mono);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:var(--jade);border:1px solid var(--jade);border-radius:999px;padding:2px 6px;margin-left:7px;vertical-align:1px}
 .presetNote{font-size:11.5px;line-height:1.45;color:var(--muted);margin:-2px 0 12px}
 .pgLabs:hover,.pgLabs[aria-expanded=true],.labsPill:hover,.labsPill[aria-expanded=true]{background:var(--jade-soft)}
-.rateBox{border-top:1px dashed var(--rule);padding-top:4px}
+.rateBox{padding-top:4px}
 /* the yield, the dividend amount and the stock price each get their own zone */
-.zoneSep{border-top:1.5px dotted #B9C6BC;margin:14px 0 12px}
+.zoneSep{height:3px;border-top:1.5px dotted #B9C6BC;border-bottom:1.5px dotted #B9C6BC;margin:14px 0 12px}
 .big{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:12px;position:relative}
 /* percent calculator: small button in the result box, popup square */
 .trPx{margin-left:7px}.trGrid{display:grid;grid-template-columns:max-content max-content;column-gap:8px;align-items:baseline}.trGrid .wm{margin:0}
@@ -767,7 +767,7 @@ function proState(){var A=window.YS_AUTH,u=A&&A.user;
   var p=A.profile||{};if(!('proTrial' in p)&&!PRO_JUST)return {ok:false,why:'wait'};
   var t0=p.proTrial||PRO_JUST;if(!t0)return {ok:false,why:'new'};
   var end=t0+PRO_DAYS*864e5;return Date.now()<end?{ok:true,why:'trial',end:end}:{ok:false,why:'expired',end:end};}
-function proSet(on){PRO=!!on;PK={};S.fade=PRO;S.revert=PRO;S.outc=PRO;if(!PRO)S.compare=false;
+function proSet(on){PRO=!!on;PK={};S.fade=PRO;S.revert=PRO;S.outc=PRO;if(!proState().ok)S.compare=false;
   if(!PRO)['A','B'].forEach(function(k){var r=S[k];if(r&&r.scn){delete r.scn;var o=scnCalc(r,'mid');if(o){r.dgr=o.dgr;r.pg=o.pg;r.ty=o.ty;r.ry=o.ry;r.lr=o.lr;r.fy=o.fy;}}});
   render();planDraw();}
 function proStart(){var A=window.YS_AUTH;if(!A||!A.user)return;
@@ -1293,7 +1293,8 @@ function inputsHtml(){
       (SO?'<span class="setInfo">P'+np+' from yr '+S.sets.reduce(function(a,x){return a+x.sh.years;},0)+'</span><button type="button" class="lnk" id="setUndo">Clear last</button><button type="button" class="lnk" id="setAll">Clear all</button>':'')+'</div>':'')+
     field('Inflation','i_infl',S.infl,'%/yr',true,0.25);
   if(S.mode!=='div')h+='<h3>Return assumptions</h3>';
-  h+='<label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+(PRO?'':' disabled')+'> '+hov('Compare a second scenario/stock','compare')+bait('compare')+'</label>';
+  /* Compare (Dec 19, 2026): open to members and trials whether or not the full assumptions are open; non-members keep the PRO tag */
+  h+='<div class="zoneSep"></div><label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+(proState().ok?'':' disabled')+'> '+(proState().ok?'Compare a second scenario/stock':hov('Compare a second scenario/stock','compare')+bait('compare'))+'</label>';
   h+='<div class="rateBox">';
   if(S.compare)h+='<div class="colhead"><span></span><b>A</b><b>B</b></div>';
   if(S.mode==='div'){
