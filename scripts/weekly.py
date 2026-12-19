@@ -274,9 +274,8 @@ if left: notes.append('Left out this week (no σ or no 30-day move on file, an i
 TITLE = 'Weekly σ report · %s' % DATE_LONG
 # ---------- share text: one-sentence take (Dec 19, 2026)
 _upw = A['medTr'] > 0
-TAKE = 'Yield Sigma weekly, %s %d: σ %s for %d of %d dividend growers over 30 days (dividend yields %s, stock prices conversely %s); %s led%s.' % (
-    TODAY.strftime('%b'), TODAY.day, 'rose' if _upw else 'fell', A['up'] if _upw else A['dn'], A['n'],
-    'up' if _upw else 'down', 'lower' if _upw else 'higher', lead,
+TAKE = 'Yield Sigma weekly, %s %d: σ %s across the board. %s led%s.' % (
+    TODAY.strftime('%b'), TODAY.day, 'rose' if _upw else 'fell', lead,
     (', and %s is the most undervalued sector' % cheap) if cheap != lead else ' and is the most undervalued sector')
 SHARE_URL = 'https://tools.yieldsigma.com/' + fname
 page = '''<!doctype html>
