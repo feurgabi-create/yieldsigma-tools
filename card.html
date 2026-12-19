@@ -573,6 +573,8 @@ html.tiles .cShare{display:none}
 .ysRes{font:600 13px/1.5 var(--mono);color:var(--c-ink)}
 .ysNote{font:11px/1.3 var(--mono);color:var(--c-muted);margin-top:8px}
 </style>
+<script>/* Dec 19, 2026: canonical address = the card for this ticker, without share labels, so search engines index one address per stock */
+(function(){try{var t=new URLSearchParams(location.search).get('ticker');if(!t)return;var l=document.createElement('link');l.rel='canonical';l.href='https://tools.yieldsigma.com/card.html?ticker='+encodeURIComponent(t.trim().toUpperCase());document.head.appendChild(l);}catch(e){}})();</script>
 </head>
 <body>
 <div class="app">
@@ -3281,6 +3283,8 @@ function ysShareData(){
 function ysShareClose(){document.querySelectorAll('.cShareMenu.on').forEach(function(m){m.classList.remove('on');var b=m.parentNode.querySelector('[data-cshare]');if(b)b.setAttribute('aria-expanded','false');});}
 function ysShareDo(how,btn){
   var d=ysShareData();if(!d.t)return;
+  /* Dec 19, 2026: label each shared link with where it was shared (Analytics: Traffic acquisition, session source) */
+  d.url+='&utm_source='+({copy:'copy',x:'x',linkedin:'linkedin',facebook:'facebook',reddit:'reddit',email:'email',more:'share'}[how]||'share');
   var u=encodeURIComponent(d.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
   try{if(window.gtag)gtag('event','share',{method:how,content_type:'card',item_id:d.t});}catch(e){}
   if(how==='copy'){

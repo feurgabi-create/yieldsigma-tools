@@ -336,10 +336,10 @@ details{border-top:1px solid var(--rule);padding:8px 0}summary{cursor:pointer}.c
 <div class="foot">Yield Sigma™ from Stardust Capital Labs. For information only, not investment advice. <a href="https://www.stardustcapital.net/resources/methodology" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="https://www.stardustcapital.net/resources/card-field-guide" target="_blank" rel="noopener">Card field guide</a></div>
 </div>
 <script>
-(function(){var D=%(share)s,menu=document.getElementById('shareMenu');if(!menu)return;
+(function(){var D0=%(share)s,D=D0,menu=document.getElementById('shareMenu');if(!menu)return;
 menu.innerHTML=[['copy','Copy text and link'],['x','X'],['linkedin','LinkedIn'],['facebook','Facebook'],['reddit','Reddit'],['email','Email']].concat(navigator.share?[['more','More\u2026']]:[]).map(function(o){return '<button type="button" role="menuitem" data-csh="'+o[0]+'">'+o[1]+'</button>';}).join('');
 function close(){menu.classList.remove('on');var b=document.querySelector('[data-cshare]');if(b)b.setAttribute('aria-expanded','false');}
-function act(how,btn){var u=encodeURIComponent(D.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
+function act(how,btn){D=Object.assign({},D0,{url:D0.url+'?utm_source='+({copy:'copy',x:'x',linkedin:'linkedin',facebook:'facebook',reddit:'reddit',email:'email',more:'share'}[how]||'share')});var u=encodeURIComponent(D.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
 try{if(window.gtag)gtag('event','share',{method:how,content_type:'weekly',item_id:D.url});}catch(e){}
 if(how==='copy'){var full=D.text+' '+D.url,done=function(){btn.textContent='Copied \u2713';setTimeout(function(){btn.textContent='Copy text and link';close();},1200);};
 (navigator.clipboard?navigator.clipboard.writeText(full):Promise.reject()).then(done,function(){var a=document.createElement('textarea');a.value=full;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();});return;}

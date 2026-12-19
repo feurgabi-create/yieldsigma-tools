@@ -418,7 +418,8 @@ function shareUrl(){
   function data(){var t=S.t?String(S.t).trim().toUpperCase():'';return {url:shareUrl(),text:(t?t+': r':'R')+'un your analysis side by side on Yield Sigma:',title:(t?t+': r':'R')+'un your analysis side by side on Yield Sigma'};}
   function close(){menu.classList.remove('on');var b=document.querySelector('[data-cshare]');if(b)b.setAttribute('aria-expanded','false');}
   function act(how,btn){
-    var d=data(),u=encodeURIComponent(d.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
+    var d=data();d.url+=(d.url.indexOf('?')<0?'?':'&')+'utm_source='+({copy:'copy',x:'x',linkedin:'linkedin',facebook:'facebook',reddit:'reddit',email:'email',more:'share'}[how]||'share');
+    var u=encodeURIComponent(d.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
     try{if(window.gtag)gtag('event','share',{method:how,content_type:'workspace',item_id:S.t||''});}catch(e){}
     if(how==='copy'){
       var full=d.text+' '+d.url,done=function(){if(btn){btn.textContent='Copied \u2713';setTimeout(function(){btn.textContent='Copy text and link';close();},1200);}};
