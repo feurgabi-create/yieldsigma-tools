@@ -272,6 +272,13 @@ left = missing + implausible + nosector
 if left: notes.append('Left out this week (no σ or no 30-day move on file, an implausible figure, or no sector): %s.' % ', '.join(sorted(left)))
 
 TITLE = 'Weekly σ report · %s' % DATE_LONG
+# ---------- share text: one-sentence take (Dec 19, 2026)
+_upw = A['medTr'] > 0
+TAKE = 'Yield Sigma weekly, %s %d: σ %s for %d of %d dividend growers over 30 days (dividend yields %s, stock prices conversely %s); %s led%s.' % (
+    TODAY.strftime('%b'), TODAY.day, 'rose' if _upw else 'fell', A['up'] if _upw else A['dn'], A['n'],
+    'up' if _upw else 'down', 'lower' if _upw else 'higher', lead,
+    (', and %s is the most undervalued sector' % cheap) if cheap != lead else ' and is the most undervalued sector')
+SHARE_URL = 'https://tools.yieldsigma.com/' + fname
 page = '''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){try{if(window.top!==window.self)return;}catch(e){return;}var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=G-1RSYCK579K';document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());gtag('config','G-1RSYCK579K');})();</script>
@@ -302,7 +309,16 @@ table.t{border-collapse:collapse;width:100%%;font-variant-numeric:tabular-nums}
 details{border-top:1px solid var(--rule);padding:8px 0}summary{cursor:pointer}.cr{margin:8px 0;color:var(--muted)}
 .scroll{overflow-x:auto}.note{color:var(--muted);font-size:12px}.note li{margin:4px 0}.arch{color:var(--muted);font-size:12px;margin-top:26px}
 .foot{color:var(--muted);font-size:12px;border-top:1px solid var(--rule);margin-top:26px;padding-top:12px}
+.shTop{position:absolute;top:28px;right:18px}
+.abPill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border:1px solid var(--jade);border-radius:999px;background:transparent;color:var(--jade);font:600 11.5px/1.5 inherit;cursor:pointer;white-space:nowrap}
+.abPill:hover,.abPill[aria-expanded="true"]{background:rgba(31,122,82,.10)}
+.cShare{position:relative;display:inline-flex}
+.cShareMenu{display:none;position:absolute;top:calc(100%% + 6px);right:0;z-index:200;min-width:170px;background:var(--paper);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:6px}
+.cShareMenu.on{display:block}
+.cShareMenu button{display:block;width:100%%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font:600 12.5px/1.2 inherit;color:var(--ink);cursor:pointer;white-space:nowrap}
+.cShareMenu button:hover{background:rgba(31,122,82,.12)}
 </style></head><body><div class="wrap"><div id="ysToolsSlot" class="ysTSlot"></div>
+<div class="shTop"><span class="cShare"><button type="button" class="abPill" data-cshare aria-haspopup="true" aria-expanded="false" aria-label="Share this report"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 13.3l7.2 4.3M15.6 6.4L8.4 10.7"/></svg>Share</button><span class="cShareMenu" id="shareMenu" role="menu"></span></span></div>
 <h1><a href="https://www.yieldsigma.com" target="_blank" rel="noopener">Yield Sigma™</a> weekly σ report</h1>
 <div class="sub">σ moves over the past 30 days, as of %(date)s · %(n)d stocks · from Stardust Capital Labs</div>
 <div class="find"><b>What stands out</b><ul>%(points)s</ul></div>
@@ -319,14 +335,36 @@ details{border-top:1px solid var(--rule);padding:8px 0}summary{cursor:pointer}.c
 <h2>Data notes</h2><ul class="note">%(notes)s</ul>
 <div class="arch">Past weeks: %(arch)s</div>
 <div class="foot">Yield Sigma™ from Stardust Capital Labs. For information only, not investment advice. <a href="https://www.stardustcapital.net/resources/methodology" target="_blank" rel="noopener">Yield Sigma methodology</a> · <a href="https://www.stardustcapital.net/resources/card-field-guide" target="_blank" rel="noopener">Card field guide</a></div>
-</div></body></html>
+</div>
+<script>
+(function(){var D=%(share)s,menu=document.getElementById('shareMenu');if(!menu)return;
+menu.innerHTML=[['copy','Copy text and link'],['x','X'],['linkedin','LinkedIn'],['facebook','Facebook'],['reddit','Reddit'],['email','Email']].concat(navigator.share?[['more','More\u2026']]:[]).map(function(o){return '<button type="button" role="menuitem" data-csh="'+o[0]+'">'+o[1]+'</button>';}).join('');
+function close(){menu.classList.remove('on');var b=document.querySelector('[data-cshare]');if(b)b.setAttribute('aria-expanded','false');}
+function act(how,btn){var u=encodeURIComponent(D.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
+try{if(window.gtag)gtag('event','share',{method:how,content_type:'weekly',item_id:D.url});}catch(e){}
+if(how==='copy'){var full=D.text+' '+D.url,done=function(){btn.textContent='Copied \u2713';setTimeout(function(){btn.textContent='Copy text and link';close();},1200);};
+(navigator.clipboard?navigator.clipboard.writeText(full):Promise.reject()).then(done,function(){var a=document.createElement('textarea');a.value=full;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();});return;}
+close();
+if(how==='x')go('https://twitter.com/intent/tweet?text='+encodeURIComponent(D.text)+'&url='+u);
+else if(how==='linkedin')go('https://www.linkedin.com/sharing/share-offsite/?url='+u);
+else if(how==='facebook')go('https://www.facebook.com/sharer/sharer.php?u='+u);
+else if(how==='reddit')go('https://www.reddit.com/submit?url='+u+'&title='+encodeURIComponent(D.title));
+else if(how==='email')location.href='mailto:?subject='+encodeURIComponent(D.title)+'&body='+encodeURIComponent(D.text+' '+D.url);
+else if(how==='more'&&navigator.share)navigator.share({title:D.title,text:D.text,url:D.url}).catch(function(){});}
+document.addEventListener('click',function(e){var it=e.target.closest&&e.target.closest('[data-csh]');if(it){e.preventDefault();act(it.getAttribute('data-csh'),it);return;}
+var b=e.target.closest&&e.target.closest('[data-cshare]');if(b){e.preventDefault();var on=!menu.classList.contains('on');close();if(on){menu.classList.add('on');b.setAttribute('aria-expanded','true');}return;}
+if(!(e.target.closest&&e.target.closest('.cShareMenu')))close();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});})();
+</script>
+</body></html>
 '''
 ctx = dict(title=E(TITLE), date=DATE_LONG, n=A['n'], points=''.join('<li>%s</li>' % p for p in pts),
            m0=sg(A['medThen']), m1=sg(A['medNow']), u0=A['under0'], u1=A['nUnder'], o0=A['over0'], o1=A['nOver'],
            hist=hist_svg(), leg=LEG, secs=dumb(sec_rows, -1, 2, 190), zones=zone_svg(), lead=lead, nl=len(fin), c3=dumb(rows_for(fin), -3, 3, 80),
            second=second, ns=len(sec2), c4=dumb(rows_for(sec2), -3, 3, 80),
            hith='<th>Median vs 52-week high</th>' if hi_ok else '', sectbl=sec_tbl, cross=cross, top=tbl(top10, True), bysec=bysec,
-           notes=''.join('<li>%s</li>' % n for n in notes), arch=arch)
+           notes=''.join('<li>%s</li>' % n for n in notes), arch=arch,
+           share=json.dumps({'text': TAKE, 'url': SHARE_URL, 'title': TITLE}, ensure_ascii=False).replace('</', '<\\/'))
 for out, canon in [(fname, fname), ('weekly.html', 'weekly.html')]:
     open(out, 'w', encoding='utf-8').write(page % dict(ctx, canon=canon))
 print('weekly report %s: %d stocks, lead %s, 52-week high %s, left out %d' % (TODAY, A['n'], lead, 'on' if hi_ok else 'off', len(left)))
