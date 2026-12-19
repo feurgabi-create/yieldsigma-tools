@@ -1,7 +1,15 @@
 name: Weekly sigma report
 on:
   schedule:
-    - cron: '7 13 * * 6'   # Saturdays 13:07 UTC = 8:07 am New York (winter), 9:07 am (summer)
+    # GitHub sometimes drops a scheduled start when its servers are busy, and never retries it.
+    # Six starts across the weekend; each one stops if this weekend's issue is already published.
+    # Times are UTC; New York winter time in brackets (one hour later in summer).
+    - cron: '7 10 * * 6'    # Sat 5:07 am
+    - cron: '7 13 * * 6'    # Sat 8:07 am
+    - cron: '37 18 * * 6'   # Sat 1:37 pm
+    - cron: '7 10 * * 0'    # Sun 5:07 am
+    - cron: '37 14 * * 0'   # Sun 9:37 am
+    - cron: '37 20 * * 0'   # Sun 3:37 pm
   workflow_dispatch:
     inputs:
       publish:
@@ -14,9 +22,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/weekly.py
+      - name: Stop if this weekend's issue is already out (scheduled starts only)
+        id: g
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "$(TZ=America/New_York date +%u)" = "7" ]; then sat=$(TZ=America/New_York date -d yesterday +%F); else sat=$(TZ=America/New_York date +%F); fi
+            sun=$(date -d "$sat +1 day" +%F)
+            if [ -f "weekly/$sat.html" ] || [ -f "weekly/$sun.html" ]; then echo "Issue for the weekend of $sat already published: nothing to do."; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+          fi
+      - if: ${{ steps.g.outputs.skip != '1' }}
+        run: python3 scripts/weekly.py
       - name: Keep the build for a check (branch weekly-check, not served)
-        if: ${{ github.event.inputs.publish == 'false' }}
+        if: ${{ steps.g.outputs.skip != '1' && github.event.inputs.publish == 'false' }}
         run: |
           git config user.name "yieldsigma-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -24,7 +41,7 @@ jobs:
           git add weekly.html weekly/
           git commit -m "Weekly sigma report: check build" && git push -f origin weekly-check
       - name: Publish
-        if: ${{ github.event.inputs.publish != 'false' }}
+        if: ${{ steps.g.outputs.skip != '1' && github.event.inputs.publish != 'false' }}
         run: |
           git config user.name "yieldsigma-bot"
           git config user.email "actions@users.noreply.github.com"
