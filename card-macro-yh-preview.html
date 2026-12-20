@@ -1216,10 +1216,10 @@ function yhHtml(U,ay){
   var spLow=SP.length&&L.s!==null&&SP.every(function(d){return d.s>=L.s;});
   YH={S:S,avg:avg,ay:ay};
   var f=function(v){return v.toFixed(2)+'%';},yr0=Math.floor(S[0].m/12),yr1=Math.floor(L.m/12);
-  var F=[[f(L.y),'list average yield, '+mLabel(L.m)+(avg!==null?' (10-year average: '+f(avg)+', '+(L.y>=avg?'+':'−')+Math.abs((L.y/avg-1)*100).toFixed(1)+'%)':'')],
+  var F=[[f(L.y),'list average yield, '+mLabel(L.m)+(avg!==null?' (10-year average: '+f(avg)+', '+(L.y>=avg?'+':'−')+Math.abs(Math.round((L.y-avg)*100))+' bps)':'')],
     [f(hi.y),'list peak, '+mLabel(hi.m)+' (low: '+f(lo.y)+', '+mLabel(lo.m)+')']];
   if(L.s!==null)F.push([f(L.s),'S&amp;P 500 yield (SPY), '+mLabel(L.m)+(spLow?', lowest since '+yr0:'')]);
-  if(gapL!==null)F.push([gapL.toFixed(2)+' pts','list minus S&amp;P 500, '+mLabel(L.m)+(gapHi===L?', widest since '+yr0:' (widest: '+(gapHi.y-gapHi.s).toFixed(2)+' pts, '+mLabel(gapHi.m)+')')]);
+  if(gapL!==null)F.push([Math.round(gapL*100)+' bps','list minus S&amp;P 500, '+mLabel(L.m)+(gapHi===L?', widest since '+yr0:' (widest: '+Math.round((gapHi.y-gapHi.s)*100)+' bps, '+mLabel(gapHi.m)+')')]);
   return '<section class="sec" id="yldhist"><h3>Dividend yield, '+yr0+'–'+yr1+'</h3>'+
     '<p class="descData">Average dividend yield of the list and the S&amp;P 500, at the end of every month.</p>'+
     '<p class="desc">Each month: the average dividend yield of the names on today’s list that have history that month ('+S[0].n+' names in '+yr0+', '+L.n+' in '+mLabel(L.m)+'), and the dividend yield of the S&amp;P 500 through SPY. Both are rebuilt the same way: the dividend amount paid that calendar year divided by the month-end stock price. Yields of 25% or more are left out. The dashed line is the list’s 10-year average yield at each month: the average of the past 120 months, the same window as the 10-year average yield behind every σ, so it starts in '+(S.length>=120?mLabel(S[119].m):'–')+'. The list changes over time, as names are added. The live figure at the right end ('+(ay!==null?f(ay):'–')+') is today’s average from current dividend amounts and stock prices, the same as the top tile.</p>'+
@@ -1252,7 +1252,7 @@ function yhDraw(){
   hit.addEventListener('mousemove',function(e){var r=box.getBoundingClientRect(),x=e.clientX-r.left,m=Math.floor(a+(x-mL)/iw*(b-a)),d=null;
     for(var i=0;i<S.length;i++)if(S[i].m===m){d=S[i];break;}if(!d){tip.style.opacity=0;ln.setAttribute('opacity',0);return;}
     var xx=X(d.m+0.5);ln.setAttribute('x1',xx);ln.setAttribute('x2',xx);ln.setAttribute('opacity',.35);
-    tip.innerHTML='<b>'+mLabel(d.m)+'</b><br>List '+d.y.toFixed(2)+'% · '+d.n+' names'+(d.a!==null?'<br>10-year average '+d.a.toFixed(2)+'%':'')+(d.s!==null?'<br>S&amp;P 500 '+d.s.toFixed(2)+'%<br>Gap '+(d.y-d.s).toFixed(2)+' pts':'');
+    tip.innerHTML='<b>'+mLabel(d.m)+'</b><br>List '+d.y.toFixed(2)+'% · '+d.n+' names'+(d.a!==null?'<br>10-year average '+d.a.toFixed(2)+'%':'')+(d.s!==null?'<br>S&amp;P 500 '+d.s.toFixed(2)+'%<br>Gap '+Math.round((d.y-d.s)*100)+' bps':'');
     tip.style.opacity=1;tip.style.left=(xx>W/2?xx-tip.offsetWidth-10:xx+10)+'px';tip.style.top='10px';});
   hit.addEventListener('mouseleave',function(){tip.style.opacity=0;ln.setAttribute('opacity',0);});
 }
