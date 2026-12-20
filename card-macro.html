@@ -1150,7 +1150,7 @@ function dgHtml(U){
 function dgFigs(S){
   var L=S[S.length-1],y9=S.filter(function(d){return d.y===2009;})[0],pk=S.filter(function(d){return d.y>=2005&&d.y<=2015;}),f=function(v,d){return v.toFixed(d===undefined?1:d)+'%';};
   var pkBig=pk.length?pk.reduce(function(a,d){return a+d.big;},0)/pk.length:null;
-  var F=[[f(L.med),'median raise, '+L.y+(y9?' ('+f(y9.med)+' in 2009)':'')],[f(S.allMed),'average of the yearly medians, '+S[0].y+'–'+L.y],
+  var F=[[f(L.med),'median raise, '+L.y+(y9?' ('+f(y9.med)+' in 2009)':'')],[f(S.allMed),'average of the yearly medians, '+S[0].y+'–'+L.y+(S.length>=10?' (past 10 years: '+f(S.slice(-10).reduce(function(t,d){return t+d.med;},0)/10)+')':'')],   /* rolling 10-year added in parentheses, Dec 20, 2026 */
     [f(L.big,0),'raised 10% or more in '+L.y+(pkBig!==null?' (about '+f(pkBig,0)+' in 2005–15)':'')],[f(L.small,0),'held or raised under 3% in '+L.y],[f(L.p75),'top-quarter raise, '+L.y]];
   return '<div class="dgFigs">'+F.map(function(x){return '<div><b>'+x[0]+'</b><span>'+esc(x[1])+'</span></div>';}).join('')+'</div>';
 }
@@ -1269,7 +1269,7 @@ function dsHtml(U){
   var low=Z.slice().sort(function(a,b){return a.z-b.z;}),rk=low.indexOf(L)+1;
   DS={Z:Z,q:q};
   var f=function(v){return v.toFixed(1)+'%';};
-  var F=[[sg(L.z,1),'median raise, '+L.y+', against the '+S[0].y+'–'+L.y+' average'],[f(q.m),'average of the yearly medians, '+S[0].y+'–'+L.y],[q.sd.toFixed(1)+' pts','standard deviation of the yearly medians'],
+  var F=[[sg(L.z,1),'median raise, '+L.y+', against the '+S[0].y+'–'+L.y+' average'],[f(q.m),'average of the yearly medians, '+S[0].y+'–'+L.y+(S.length>=10?' (past 10 years: '+f(S.slice(-10).reduce(function(t,d){return t+d.med;},0)/10)+')':'')],[q.sd.toFixed(1)+' pts','standard deviation of the yearly medians'],
     [rk===1?'lowest':(rk===2?'2nd lowest':rk+'th lowest'),'of '+Z.length+' years'+(rk>1?' (lowest: '+low[0].y+', '+sg(low[0].z,1)+')':'')]];
   return '<section class="sec" id="divsigma"><h3>Dividend growth σ, '+S[0].y+'–'+L.y+'</h3>'+
     '<p class="descData">Each year’s median raise against its own '+Z.length+'-year average, in standard deviations.</p>'+
