@@ -1197,36 +1197,23 @@ document.addEventListener('mousemove',function(e){
 
 /* PREVIEW (Dec 20, 2026): dividend growth sigma. The Yield Sigma method applied to dividend raises.
    Universe: each year's median raise (from dgStats) against the average of all years' median raises, in sample
-   standard deviations. Per name: the name's latest raise against the average of its own raises since 2004
-   (at least 10 raises on file; cuts and 50%+ jumps left out, as in the median chart). */
+   standard deviations. */
 var DS=null;
 function sdS(a){var m=a.reduce(function(s,v){return s+v;},0)/a.length;return {m:m,sd:Math.sqrt(a.reduce(function(s,v){return s+(v-m)*(v-m);},0)/(a.length-1))};}
-function dsNames(U){
-  var last=new Date().getFullYear()-1,out=[];
-  withHist(U).forEach(function(x){var h=D.hist[x.k];if(!h.dy)return;var g=[],gl=null;
-    for(var y=2004;y<=last;y++){var a=h.dy[y-1],b=h.dy[y];if(!(a>0&&b>0))continue;var v=b/a-1;if(v<-0.005||v>=0.5)continue;v=Math.max(0,v)*100;g.push(v);if(y===last)gl=v;}
-    if(g.length<10||gl===null)return;var q=sdS(g);if(!(q.sd>0.25))return;
-    out.push({t:x.a.ticker,z:(gl-q.m)/q.sd,g:gl,m:q.m});});
-  return out;
-}
 function dsHtml(U){
   var S=DGS;if(!S||S.length<10){DS=null;return '';}
   var q=sdS(S.map(function(d){return d.med;})),Z=S.map(function(d){return {y:d.y,med:d.med,z:(d.med-q.m)/q.sd};}),L=Z[Z.length-1];
-  var N=dsNames(U),lo=N.filter(function(n){return n.z<=-1;}).length,hi=N.filter(function(n){return n.z>=1;}).length;
   var low=Z.slice().sort(function(a,b){return a.z-b.z;}),rk=low.indexOf(L)+1;
-  DS={Z:Z,N:N,q:q};
+  DS={Z:Z,q:q};
   var f=function(v){return v.toFixed(1)+'%';};
   var F=[[sg(L.z,1),'median raise, '+L.y+', against the '+S[0].y+'–'+L.y+' average'],[f(q.m),'average median raise, '+S[0].y+'–'+L.y],[q.sd.toFixed(1)+' pts','standard deviation of the yearly median raise'],
-    [rk===1?'lowest':(rk===2?'2nd lowest':rk+'th lowest'),'of '+Z.length+' years'+(rk>1?' (lowest: '+low[0].y+', '+sg(low[0].z,1)+')':'')],
-    [lo+' of '+N.length,'names with their '+L.y+' raise at −1σ or lower against their own raises']];
+    [rk===1?'lowest':(rk===2?'2nd lowest':rk+'th lowest'),'of '+Z.length+' years'+(rk>1?' (lowest: '+low[0].y+', '+sg(low[0].z,1)+')':'')]];
   return '<section class="sec" id="divsigma"><h3>Dividend growth σ, '+S[0].y+'–'+L.y+'</h3>'+
     '<p class="descData">Each year’s median raise against its own '+Z.length+'-year average, in standard deviations.</p>'+
-    '<p class="desc">The Yield Sigma method applied to dividend raises. Top chart: the median raise each year (from the median dividend growth chart) minus the average of all years’ median raises ('+f(q.m)+'), divided by their sample standard deviation ('+q.sd.toFixed(2)+' points). 0σ is the average year; −1σ is a year one standard deviation slower than average. Bottom chart: every name’s '+L.y+' raise against the average and standard deviation of its own raises since 2004, counting names with at least 10 raises on file. Years with a cut and changes of 50% or more are left out, as in the median chart.</p>'+
+    '<p class="desc">The Yield Sigma method applied to dividend raises. The median raise each year (from the median dividend growth chart) minus the average of all years’ median raises ('+f(q.m)+'), divided by their sample standard deviation ('+q.sd.toFixed(2)+' points). 0σ is the average year; −1σ is a year one standard deviation slower than average. Years with a cut and changes of 50% or more are left out, as in the median chart.</p>'+
     '<div class="dgFigs">'+F.map(function(x){return '<div><b>'+x[0]+'</b><span>'+esc(x[1])+'</span></div>';}).join('')+'</div>'+
     '<div class="chart" id="dsBox" style="height:240px;margin-bottom:6px"></div>'+
     '<div class="dgKey"><span><i style="background:var(--jade)"></i>Raise above the average year</span><span><i style="background:var(--rust)"></i>Raise below the average year</span><span><i style="background:color-mix(in srgb,var(--ink) 6%,var(--paper))"></i>−1σ to +1σ</span></div>'+
-    '<h4 style="font:500 15px/1.2 var(--serif);margin:18px 0 4px">Names by '+L.y+' dividend growth σ</h4><p class="descData">'+N.length+' names, each '+L.y+' raise against its own raises since 2004: '+lo+' at −1σ or lower, '+(N.length-lo-hi)+' in between, '+hi+' at +1σ or higher.</p>'+
-    '<div class="chart" id="dsBox2" style="height:200px;margin-bottom:6px"></div>'+
     '</section>';
 }
 function dsDraw(){
@@ -1242,16 +1229,6 @@ function dsDraw(){
         if(i%(W<520?4:2)===0||i===Z.length-1)g+='<text x="'+(x+(bw-4)/2)+'" y="'+(H-6)+'" text-anchor="middle" '+T+'>'+d.y+'</text>';});
       var Lz=Z[Z.length-1];g+='<text x="'+(mL+(Z.length-1)*bw+bw/2)+'" y="'+(Y(Lz.z)+(Lz.z<0?14:-6))+'" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)" font-family="var(--mono)">'+sg(Lz.z,1)+'</text>';
       box.innerHTML=g+'</svg><div class="tip" id="dsTip"></div>';}}
-  var b2=document.getElementById('dsBox2');if(b2){
-    var W2=b2.clientWidth,H2=b2.clientHeight;if(W2>0&&H2>0){
-      var c=[],k;for(k=0;k<12;k++)c.push([]);DS.N.forEach(function(n){var v=Math.max(-2.999,Math.min(2.999,n.z));c[Math.floor((v+3)/0.5)].push(n);});
-      var mx=Math.max.apply(null,c.map(function(a){return a.length;}))||1,mL2=38,mB2=24,mT2=10,iw2=W2-mL2-14,ih2=H2-mT2-mB2,bw2=iw2/12;
-      var g2='<svg id="dsChart2" width="'+W2+'" height="'+H2+'" style="display:block" role="img" aria-label="Names by dividend growth sigma">';
-      for(k=0;k<12;k++){var lo=-3+k*0.5,hh=c[k].length/mx*ih2,col=lo>=1?'var(--jade)':(lo+0.5<=-1?'var(--rust)':'color-mix(in srgb,var(--ink) 35%,var(--paper))');
-        g2+='<rect class="dsh" data-k="'+k+'" x="'+(mL2+k*bw2+2)+'" y="'+(mT2+ih2-hh)+'" width="'+(bw2-4)+'" height="'+Math.max(1,hh)+'" rx="3" fill="'+col+'"/>';
-        if(c[k].length)g2+='<text x="'+(mL2+k*bw2+bw2/2)+'" y="'+(mT2+ih2-hh-4)+'" text-anchor="middle" '+T+'>'+c[k].length+'</text>';}
-      for(k=-3;k<=3;k++)g2+='<text x="'+(mL2+(k+3)*2*bw2)+'" y="'+(H2-6)+'" text-anchor="middle" '+T+'>'+(k>0?'+':k<0?'−':'')+Math.abs(k)+'σ</text>';
-      b2.innerHTML=g2+'</svg><div class="tip" id="dsTip2"></div>';DS.c=c;}}
 }
 window.addEventListener('resize',function(){clearTimeout(window.__dsT);window.__dsT=setTimeout(dsDraw,140);});
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#divsigma'))setTimeout(dsDraw,60);});
