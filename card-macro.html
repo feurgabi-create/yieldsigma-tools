@@ -126,6 +126,7 @@ html.ws .ysCornerR>.tvBtn,html.ws .ysCornerR>.ysThemeBtn{display:none}
     background:color-mix(in srgb,var(--shell) 35%,var(--paper))}
   .sheet.tiles .tc .sec:first-child{margin-top:26px}
   .sheet.tiles .tcols{gap:0 28px}
+  .sheet.tiles .tcols.trow{align-items:stretch}.sheet.tiles .tcols.trow .tc{display:flex;flex-direction:column}.sheet.tiles .tcols.trow .tc>.sec{flex:1}
   .sheet.tiles .sec h3{color:var(--ink);font-size:14.5px;margin-bottom:10px}
   .sheet.tiles .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
   .sheet.tiles .zdef{margin-bottom:4px}
@@ -1424,11 +1425,14 @@ function render(){
   sheet.classList.toggle('tiles',tiles);
   document.documentElement.classList.toggle('mTiles',tiles);
   if(tiles){
-    /* Tile view: the month-by-month chart full width, then two columns, then the averages table full width */
+    /* Tile view (Dec 20, 2026): the month-by-month chart and the dividend yield history side by side, same height; then two
+       columns balanced by height (left: today and the sigma studies; right: the universe, sectors and dividend growth);
+       then the averages table full width */
     var YHA=avgOf(U,function(rec){return rec.yield;}).avg;
-    sheet.innerHTML=headHtml(U)+breadthHtml()+yhHtml(U,YHA)+
-      '<div class="tcols"><div class="tc"><section class="sec" id="today"><h3>Today</h3>'+todayHtml(U,LT)+'</section>'+pvHtml(U)+btHtml(U)+healthHtml(U)+'</div>'+
-      '<div class="tc">'+normHtml(U,LT)+spreadHtml(U)+sectorHtml(U)+dgHtml(U)+dsHtml(U)+dvpHtml(U)+'</div></div>'+matrixHtml(U)+footHtml();
+    sheet.innerHTML=headHtml(U)+
+      '<div class="tcols trow"><div class="tc">'+breadthHtml()+'</div><div class="tc">'+yhHtml(U,YHA)+'</div></div>'+
+      '<div class="tcols"><div class="tc"><section class="sec" id="today"><h3>Today</h3>'+todayHtml(U,LT)+'</section>'+normHtml(U,LT)+pvHtml(U)+btHtml(U)+healthHtml(U)+'</div>'+
+      '<div class="tc">'+spreadHtml(U)+sectorHtml(U)+dgHtml(U)+dsHtml(U)+dvpHtml(U)+'</div></div>'+matrixHtml(U)+footHtml();
   }else{
     sheet.innerHTML=headHtml(U)+todayHtml(U,LT)+'<button type="button" class="detToggle" data-foldall="x" aria-expanded="true">Close detailed view \u25b4</button>'+
       yhHtml(U,avgOf(U,function(rec){return rec.yield;}).avg)+breadthHtml()+spreadHtml(U)+normHtml(U,LT)+pvHtml(U)+btHtml(U)+sectorHtml(U)+healthHtml(U)+dgHtml(U)+dsHtml(U)+dvpHtml(U)+matrixHtml(U)+footHtml();
