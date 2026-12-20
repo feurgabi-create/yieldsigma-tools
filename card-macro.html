@@ -1195,6 +1195,69 @@ document.addEventListener('mousemove',function(e){
   tip.style.opacity=1;var lx=x/DG.W*r.width,tw=tip.offsetWidth;tip.style.left=(lx>r.width/2?lx-tw-12:lx+12)+'px';tip.style.top='8px';
 });
 
+
+/* Dividend yield history (Dec 20, 2026). Each month since 2003: the average dividend yield of today's list
+   (names with history that month) and the S&P 500's, through SPY. Both rebuilt the same way: the yearly dividend amount
+   over the month-end stock price; yields of 25% or more left out; months with fewer than 20 names skipped. */
+var YH=null;
+function yhOf(h,m){var i=m-h.st;if(!h.p||!h.dy||i<0||i>=h.p.length)return null;var p=h.p[i];if(!(p>0))return null;
+  var yr=Math.floor(m/12),d=h.dy[yr]||h.dy[yr-1];if(!(d>0))return null;var v=d/p*100;return v<25?v:null;}
+function yhHtml(U,ay){
+  var H=withHist(U),spy=D.hist[key('SPY')],now=new Date(),cur=now.getFullYear()*12+now.getMonth(),m0=2003*12,S=[];
+  if(H.length<20){YH=null;return '';}
+  for(var m=m0;m<cur;m++){var s=0,c=0;H.forEach(function(x){var v=yhOf(D.hist[x.k],m);if(v!==null){s+=v;c++;}});
+    if(c<20)continue;S.push({m:m,y:s/c,n:c,s:spy?yhOf(spy,m):null});}
+  if(S.length<24){YH=null;return '';}
+  /* rolling 10-year average (Dec 20, 2026): each month, the average of the list's yield over the past 120 months, the same
+     window as the 10-year average yield behind every σ; starts once 120 months are on file */
+  S.forEach(function(d,i){if(i>=119){var t=0;for(var j=i-119;j<=i;j++)t+=S[j].y;d.a=t/120;}else d.a=null;});
+  var avg=S[S.length-1].a,L=S[S.length-1],hi=S.reduce(function(a,d){return d.y>a.y?d:a;}),lo=S.reduce(function(a,d){return d.y<a.y?d:a;});
+  var SP=S.filter(function(d){return d.s!==null;}),gapL=L.s!==null?L.y-L.s:null,gapHi=SP.reduce(function(a,d){return (d.y-d.s)>(a.y-a.s)?d:a;},SP[0]);
+  var spLow=SP.length&&L.s!==null&&SP.every(function(d){return d.s>=L.s;});
+  YH={S:S,avg:avg,ay:ay};
+  var f=function(v){return v.toFixed(2)+'%';},yr0=Math.floor(S[0].m/12),yr1=Math.floor(L.m/12);
+  var F=[[f(L.y),'list average yield, '+mLabel(L.m)+(avg!==null?' (10-year average: '+f(avg)+', '+(L.y>=avg?'+':'−')+Math.abs(Math.round((L.y-avg)*100))+' bps)':'')],
+    [f(hi.y),'list peak, '+mLabel(hi.m)+' (low: '+f(lo.y)+', '+mLabel(lo.m)+')']];
+  if(L.s!==null)F.push([f(L.s),'S&amp;P 500 yield (SPY), '+mLabel(L.m)+(spLow?', lowest since '+yr0:'')]);
+  if(gapL!==null)F.push([Math.round(gapL*100)+' bps','list minus S&amp;P 500, '+mLabel(L.m)+(gapHi===L?', widest since '+yr0:' (widest: '+Math.round((gapHi.y-gapHi.s)*100)+' bps, '+mLabel(gapHi.m)+')')]);
+  return '<section class="sec" id="yldhist"><h3>Dividend yield, '+yr0+'–'+yr1+'</h3>'+
+    '<p class="descData">Average dividend yield of the list and the S&amp;P 500, at the end of every month.</p>'+
+    '<p class="desc">Each month: the average dividend yield of the names on today’s list that have history that month ('+S[0].n+' names in '+yr0+', '+L.n+' in '+mLabel(L.m)+'), and the dividend yield of the S&amp;P 500 through SPY. Both are rebuilt the same way: the dividend amount paid that calendar year divided by the month-end stock price. Yields of 25% or more are left out. The dashed line is the list’s 10-year average yield at each month: the average of the past 120 months, the same window as the 10-year average yield behind every σ, so it starts in '+(S.length>=120?mLabel(S[119].m):'–')+'. The list changes over time, as names are added. The live figure at the right end ('+(ay!==null?f(ay):'–')+') is today’s average from current dividend amounts and stock prices, the same as the top tile.</p>'+
+    '<div class="dgFigs">'+F.map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>'+
+    '<div class="chart" id="yhBox" style="height:260px;margin-bottom:6px"></div>'+
+    '<div class="dgKey"><span><i style="background:var(--jade);height:3px;vertical-align:3px"></i>List average yield</span><span><i style="background:var(--muted);height:3px;vertical-align:3px"></i>S&amp;P 500 yield (SPY)</span><span><i style="background:color-mix(in srgb,var(--gold) 12%,var(--paper))"></i>Recessions (NBER)</span></div>'+
+    '<div class="dgKey"><span><i style="background:none;border-top:2px dashed var(--gold);height:0;vertical-align:3px"></i>List 10-year average yield (rolling)</span></div></section>';
+}
+function yhDraw(){
+  var box=document.getElementById('yhBox');if(!box||!YH)return;var W=box.clientWidth,H=box.clientHeight;if(!(W>0&&H>0))return;
+  var S=YH.S,narrow=W<520,mL=38,mR=narrow?44:60,mT=12,mB=24,iw=W-mL-mR,ih=H-mT-mB,a=S[0].m,b=S[S.length-1].m+1;
+  var top=Math.ceil(Math.max(YH.ay||0,Math.max.apply(null,S.map(function(d){return Math.max(d.y,d.s||0);})))+0.5);
+  var X=function(m){return mL+(m-a)/(b-a)*iw;},Y=function(v){return mT+(top-v)/top*ih;},T='font-size="11" fill="var(--muted)" font-family="var(--mono)"';
+  var g='<svg id="yhChart" width="'+W+'" height="'+H+'" style="display:block" role="img" aria-label="Dividend yield history">';
+  [[2007*12+11,2009*12+5],[2020*12+1,2020*12+3]].forEach(function(r){if(r[0]<a)return;   /* NBER recessions: Dec 2007–Jun 2009, Feb–Apr 2020 */
+  g+='<rect x="'+X(r[0])+'" y="'+mT+'" width="'+(X(r[1]+1)-X(r[0]))+'" height="'+ih+'" fill="color-mix(in srgb,var(--gold) 12%,var(--paper))"/>';});
+  for(var v=0;v<=top;v++)g+='<line x1="'+mL+'" x2="'+(mL+iw)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--rule)"/><text x="'+(mL-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" '+T+'>'+v+'%</text>';
+  var y0=Math.floor(a/12),y1=Math.floor((b-1)/12),st=narrow?6:3;for(var yy=Math.ceil(y0/st)*st;yy<=y1;yy+=st)g+='<text x="'+X(yy*12)+'" y="'+(H-6)+'" text-anchor="middle" '+T+'>'+yy+'</text>';
+  var ra=S.filter(function(d){return d.a!==null;});if(ra.length)g+='<path d="M'+ra.map(function(d){return X(d.m+0.5)+' '+Y(d.a);}).join('L')+'" fill="none" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="6 5"/>';
+  var sp=S.filter(function(d){return d.s!==null;});
+  if(sp.length)g+='<path d="M'+sp.map(function(d){return X(d.m+0.5)+' '+Y(d.s);}).join('L')+'" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linejoin="round"/>';
+  g+='<path d="M'+S.map(function(d){return X(d.m+0.5)+' '+Y(d.y);}).join('L')+'" fill="none" stroke="var(--jade)" stroke-width="2" stroke-linejoin="round"/>';
+  var L=S[S.length-1],xe=X(L.m+0.5);
+  g+='<text x="'+(xe+6)+'" y="'+(Y(L.y)+4)+'" font-size="11.5" font-weight="700" fill="var(--ink)" font-family="var(--mono)">'+L.y.toFixed(2)+'%</text>';
+  if(L.s!==null)g+='<text x="'+(xe+6)+'" y="'+(Y(L.s)+4)+'" '+T+'>'+L.s.toFixed(2)+'%</text>';
+  if(YH.ay!==null){g+='<circle cx="'+(mL+iw+4)+'" cy="'+Y(YH.ay)+'" r="4" fill="var(--paper)" stroke="var(--jade)" stroke-width="2"/><text x="'+(mL+iw+4)+'" y="'+(Y(YH.ay)-8)+'" text-anchor="middle" font-size="10.5" fill="var(--jade)" font-family="var(--mono)">live '+YH.ay.toFixed(2)+'%</text>';}
+  g+='<line id="yhX" x1="0" x2="0" y1="'+mT+'" y2="'+(mT+ih)+'" stroke="var(--ink)" opacity="0"/><rect id="yhHit" x="'+mL+'" y="'+mT+'" width="'+iw+'" height="'+ih+'" fill="transparent"/>';
+  box.innerHTML=g+'</svg><div class="tip" id="yhTip"></div>';
+  var hit=document.getElementById('yhHit'),tip=document.getElementById('yhTip'),ln=document.getElementById('yhX');
+  hit.addEventListener('mousemove',function(e){var r=box.getBoundingClientRect(),x=e.clientX-r.left,m=Math.floor(a+(x-mL)/iw*(b-a)),d=null;
+    for(var i=0;i<S.length;i++)if(S[i].m===m){d=S[i];break;}if(!d){tip.style.opacity=0;ln.setAttribute('opacity',0);return;}
+    var xx=X(d.m+0.5);ln.setAttribute('x1',xx);ln.setAttribute('x2',xx);ln.setAttribute('opacity',.35);
+    tip.innerHTML='<b>'+mLabel(d.m)+'</b><br>List '+d.y.toFixed(2)+'% · '+d.n+' names'+(d.a!==null?'<br>10-year average '+d.a.toFixed(2)+'%':'')+(d.s!==null?'<br>S&amp;P 500 '+d.s.toFixed(2)+'%<br>Gap '+Math.round((d.y-d.s)*100)+' bps':'');
+    tip.style.opacity=1;tip.style.left=(xx>W/2?xx-tip.offsetWidth-10:xx+10)+'px';tip.style.top='10px';});
+  hit.addEventListener('mouseleave',function(){tip.style.opacity=0;ln.setAttribute('opacity',0);});
+}
+window.addEventListener('resize',function(){clearTimeout(window.__yhT);window.__yhT=setTimeout(yhDraw,140);});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#yldhist'))setTimeout(yhDraw,60);});
 /* Dividend growth sigma (Dec 20, 2026). The Yield Sigma method applied to dividend raises.
    Universe: each year's median raise (from dgStats) against the average of the yearly medians, in sample
    standard deviations. */
@@ -1362,12 +1425,13 @@ function render(){
   document.documentElement.classList.toggle('mTiles',tiles);
   if(tiles){
     /* Tile view: the month-by-month chart full width, then two columns, then the averages table full width */
-    sheet.innerHTML=headHtml(U)+breadthHtml()+
+    var YHA=avgOf(U,function(rec){return rec.yield;}).avg;
+    sheet.innerHTML=headHtml(U)+breadthHtml()+yhHtml(U,YHA)+
       '<div class="tcols"><div class="tc"><section class="sec" id="today"><h3>Today</h3>'+todayHtml(U,LT)+'</section>'+pvHtml(U)+btHtml(U)+healthHtml(U)+'</div>'+
       '<div class="tc">'+normHtml(U,LT)+spreadHtml(U)+sectorHtml(U)+dgHtml(U)+dsHtml(U)+dvpHtml(U)+'</div></div>'+matrixHtml(U)+footHtml();
   }else{
     sheet.innerHTML=headHtml(U)+todayHtml(U,LT)+'<button type="button" class="detToggle" data-foldall="x" aria-expanded="true">Close detailed view \u25b4</button>'+
-      breadthHtml()+spreadHtml(U)+normHtml(U,LT)+pvHtml(U)+btHtml(U)+sectorHtml(U)+healthHtml(U)+dgHtml(U)+dsHtml(U)+dvpHtml(U)+matrixHtml(U)+footHtml();
+      yhHtml(U,avgOf(U,function(rec){return rec.yield;}).avg)+breadthHtml()+spreadHtml(U)+normHtml(U,LT)+pvHtml(U)+btHtml(U)+sectorHtml(U)+healthHtml(U)+dgHtml(U)+dsHtml(U)+dvpHtml(U)+matrixHtml(U)+footHtml();
   }
   /* folding: every section heading gets an arrow; folded sections are remembered */
   sheet.querySelectorAll('section.sec').forEach(function(sec){
@@ -1390,7 +1454,7 @@ function render(){
     sec.insertAdjacentHTML('afterbegin','<button type="button" class="xpand" title="Open large" aria-label="Open this section large"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>');
   });
   detSync();
-  dgDraw();dsDraw();dvpWatch();
+  dgDraw();dsDraw();yhDraw();dvpWatch();
   /* a link to #divgrowth (e.g. from the calculator) lands on the chart once it is drawn */
   if(/^#divgrowth/.test(location.hash)&&!window.__dgJump){var dg=document.getElementById('divgrowth');if(dg){window.__dgJump=1;if(dg.classList.contains('folded')){var fb=dg.querySelector('.fold');if(fb)fb.click();}setTimeout(function(){dg.scrollIntoView({block:'start'});},50);}}
   if(/^#dvp/.test(location.hash)&&!window.__dvpJump){var dv=document.getElementById('dvp');if(dv){window.__dvpJump=1;if(dv.classList.contains('folded')){var fb2=dv.querySelector('.fold');if(fb2)fb2.click();}setTimeout(function(){dv.scrollIntoView({block:'start'});},50);}}
