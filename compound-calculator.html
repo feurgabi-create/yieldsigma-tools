@@ -775,8 +775,16 @@ document.addEventListener('click',function(e){var t=e.target;
     A.profile.proTrial=null;PRO_JUST=Date.now();PRO_ANS='';PROPANEL=false;proSet(true);return;}
   if(PROPANEL&&!(t.closest&&t.closest('#proPanel'))&&t.id!=='proPill'){PROPANEL=false;planDraw();}
 },true);
-if(window.YS_AUTH)YS_AUTH.on(function(u){if(u&&PRO_WANT)proStart();var st=proState();
-  if(!u&&PRO)proSet(false);else if(st.ok&&!PRO&&!PRO_AUTO){PRO_AUTO=true;proSet(true);}else planDraw();});
+/* Pro on by itself for every member (Dec 20, 2026): auth.js says "signed in" before the account's details load, so a
+   trial member first reads as 'wait'; check again every 250 ms (up to 12 s) until the trial shows, then switch Pro on */
+var PRO_POLL=0;
+function proAuto(){var st=proState();
+  if(st.ok&&!PRO&&!PRO_AUTO){PRO_AUTO=true;proSet(true);return;}
+  if(st.why==='wait'&&window.YS_AUTH&&YS_AUTH.user&&PRO_POLL<48){PRO_POLL++;setTimeout(proAuto,250);return;}
+  planDraw();}
+if(window.YS_AUTH)YS_AUTH.on(function(u){if(u&&PRO_WANT)proStart();
+  if(!u){PRO_AUTO=false;PRO_POLL=0;if(PRO)proSet(false);else planDraw();return;}
+  PRO_POLL=0;proAuto();});
 
 var PROTIP={"compare": "Run two scenarios side by side: two stocks, or the same stock with different prices or assumptions.", "outc": "Returns ranked by outcome: Lowest, Mid and Highest for this stock, built from its own history and the Labs studies.", "fade": "Adjust the dividend growth toward the list’s long-run rate over the years you choose.", "revert": "Set the yield the stock returns to and how fast, and see the stock price when it gets there."};
 function hov(t,k){return PRO?t:'<span class="proHov" tabindex="-1" data-tip="'+esc(PROTIP[k]+' A Pro feature: click to try it free for 30 days.')+'">'+t+'</span>';}
@@ -1861,7 +1869,7 @@ document.addEventListener('click',function(e){if(!e.target.closest||!e.target.cl
   ['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||((S[k].lr===6||S[k].lr===7.5)&&!S.lr80))S[k].lr=S[k].kind==='reits'?5.6:8;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
   if(typeof S.revert!=='boolean')S.revert=false;if(typeof S.revLock!=='boolean')S.revLock=true;
   if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
-  PLAN.cur=null;PLAN.snap=null;render();});
+  PLAN.cur=null;PLAN.snap=null;if(PRO){S.fade=true;S.revert=true;S.outc=true;}render();});   /* Reset keeps a member's Pro fields on */
 if(window.YS_AUTH)YS_AUTH.on(function(u){PLAN.list=null;if(!u){PLAN.cur=null;PLAN.snap=null;}else if(PLAN.open)planLoadList();planDraw();});
 window.addEventListener('resize',function(){planDraw();});
 window.__calc={getState:function(){return JSON.parse(JSON.stringify(S));},simulate:simulate,
