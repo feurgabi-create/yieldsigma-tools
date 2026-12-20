@@ -1222,7 +1222,7 @@ function yhHtml(U,ay){
     '<p class="desc">Each month: the average dividend yield of the names on today’s list that have history that month ('+S[0].n+' names in '+yr0+', '+L.n+' in '+mLabel(L.m)+'), and the dividend yield of the S&amp;P 500 through SPY. Both are rebuilt the same way: the dividend amount paid that calendar year divided by the month-end stock price. Yields of 25% or more are left out. The list changes over time, as names are added. The live figure at the right end ('+(ay!==null?f(ay):'–')+') is today’s average from current dividend amounts and stock prices, the same as the top tile.</p>'+
     '<div class="dgFigs">'+F.map(function(x){return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join('')+'</div>'+
     '<div class="chart" id="yhBox" style="height:260px;margin-bottom:6px"></div>'+
-    '<div class="dgKey"><span><i style="background:var(--jade);height:3px;vertical-align:3px"></i>List average yield</span><span><i style="background:var(--muted);height:3px;vertical-align:3px"></i>S&amp;P 500 yield (SPY)</span><span><i style="background:color-mix(in srgb,var(--gold) 12%,var(--paper))"></i>Recession years</span></div>'+
+    '<div class="dgKey"><span><i style="background:var(--jade);height:3px;vertical-align:3px"></i>List average yield</span><span><i style="background:var(--muted);height:3px;vertical-align:3px"></i>S&amp;P 500 yield (SPY)</span><span><i style="background:color-mix(in srgb,var(--gold) 12%,var(--paper))"></i>Recessions (NBER)</span></div>'+
     '<div class="dgKey"><span><i style="background:none;border-top:2px dashed var(--gold);height:0;vertical-align:3px"></i>List average, '+yr0+'–'+yr1+'</span></div></section>';
 }
 function yhDraw(){
@@ -1231,7 +1231,8 @@ function yhDraw(){
   var top=Math.ceil(Math.max(YH.ay||0,Math.max.apply(null,S.map(function(d){return Math.max(d.y,d.s||0);})))+0.5);
   var X=function(m){return mL+(m-a)/(b-a)*iw;},Y=function(v){return mT+(top-v)/top*ih;},T='font-size="11" fill="var(--muted)" font-family="var(--mono)"';
   var g='<svg id="yhChart" width="'+W+'" height="'+H+'" style="display:block" role="img" aria-label="Dividend yield history">';
-  [[2008*12,2009*12+11],[2020*12,2021*12+11]].forEach(function(r){if(r[0]<a)return;g+='<rect x="'+X(r[0])+'" y="'+mT+'" width="'+(X(r[1]+1)-X(r[0]))+'" height="'+ih+'" fill="color-mix(in srgb,var(--gold) 12%,var(--paper))"/>';});
+  [[2007*12+11,2009*12+5],[2020*12+1,2020*12+3]].forEach(function(r){if(r[0]<a)return;   /* NBER recessions: Dec 2007–Jun 2009, Feb–Apr 2020 */
+  g+='<rect x="'+X(r[0])+'" y="'+mT+'" width="'+(X(r[1]+1)-X(r[0]))+'" height="'+ih+'" fill="color-mix(in srgb,var(--gold) 12%,var(--paper))"/>';});
   for(var v=0;v<=top;v++)g+='<line x1="'+mL+'" x2="'+(mL+iw)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--rule)"/><text x="'+(mL-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" '+T+'>'+v+'%</text>';
   var y0=Math.floor(a/12),y1=Math.floor((b-1)/12),st=narrow?6:3;for(var yy=Math.ceil(y0/st)*st;yy<=y1;yy+=st)g+='<text x="'+X(yy*12)+'" y="'+(H-6)+'" text-anchor="middle" '+T+'>'+yy+'</text>';
   g+='<line x1="'+mL+'" x2="'+(mL+iw)+'" y1="'+Y(YH.avg)+'" y2="'+Y(YH.avg)+'" stroke="var(--gold)" stroke-width="1.5" stroke-dasharray="6 5"/>';
