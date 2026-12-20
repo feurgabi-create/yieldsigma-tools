@@ -84,6 +84,30 @@ for c in rows[1:]:
                     px=num(c[1]), lo=num(c[2]), div=num(c[3])))
 if len(ALL) < 150: stop('only %d stocks with a sigma and a 30-day move' % len(ALL))
 
+# ---------- history.csv: dividend yield 6 months ago (Dec 20, 2026)
+# Rebuilt as the yearly dividend amount over the stock price at the end of the month 6 months back (the same way
+# the Macro card rebuilds past yields). If the file can't be read, the dividend yield point leaves out the 6-month part.
+Y6, Y6_LABEL = {}, None
+try:
+    HL = get('history.csv').split('\n'); HH = HL[0].rstrip('\r').split('\t')
+    iT, iF, iP, iD = HH.index('ticker'), HH.index('first'), HH.index('p'), HH.index('d')
+    m6 = TODAY.year * 12 + TODAY.month - 1 - 6
+    Y6_LABEL = '%s %d' % (dt.date(m6 // 12, m6 % 12 + 1, 1).strftime('%b'), m6 // 12)
+    for line in HL[1:]:
+        f_ = line.rstrip('\r').split('\t')
+        if len(f_) <= iD or not f_[iT]: continue
+        st0 = int(f_[iF][:4]) * 12 + int(f_[iF][5:7]) - 1
+        p_ = f_[iP].split(','); i6 = m6 - st0
+        if i6 < 0 or i6 >= len(p_): continue
+        pv = num(p_[i6]); dy = {}
+        for kv in f_[iD].split(','):
+            k_ = kv.split(':')
+            if len(k_) == 2 and num(k_[1]) is not None: dy[int(k_[0])] = num(k_[1])
+        dv = dy.get(m6 // 12) or dy.get(m6 // 12 - 1)
+        if pv and pv > 0 and dv and dv > 0 and dv / pv * 100 < 25: Y6[f_[iT].strip().upper()] = dv / pv * 100
+except Exception:
+    Y6 = {}
+
 # ---------- prices.csv: 52-week high
 hi_ok, px_last = False, None
 try:
@@ -149,6 +173,18 @@ pts.append('<b>%s:</b> %d of %d stocks saw their σ %s; median move %s. The medi
     'rise' if A['medTr'] > 0 else 'fall', mv(A['medTr']), sg(A['medThen']), sg(A['medNow']),
     'up' if A['medTr'] > 0 else 'down', 'lower' if A['medTr'] > 0 else 'higher',
     (' The median stock sits %.0f%% below its 52-week high.' % abs(A['offHi'])) if A['offHi'] is not None and A['offHi'] < 0 else ''))
+# dividend yield point: list average now vs its 10-year average, and vs 6 months ago (same names)
+YL = [o for o in ALL if o['y'] is not None and 0 < o['y'] < 25 and o['avg'] is not None]
+if len(YL) >= 150:
+    yN = sum(o['y'] for o in YL) / len(YL); yA = sum(o['avg'] for o in YL) / len(YL); yd = (yN / yA - 1) * 100
+    tY = '<b>Dividend yield:</b> the list averages %.2f%% across %d stocks, against a 10-year average yield of %.2f%%: %.1f%% %s income per dollar invested than the 10-year norm.' % (
+        yN, len(YL), yA, abs(yd), 'more' if yd >= 0 else 'less')
+    Y6L = [o for o in YL if o['t'] in Y6]
+    if len(Y6L) >= 150:
+        y0 = sum(Y6[o['t']] for o in Y6L) / len(Y6L); y1 = sum(o['y'] for o in Y6L) / len(Y6L); d6 = (y1 / y0 - 1) * 100
+        tY += ' Six months ago, at the end of %s, the same %d names averaged %.2f%%: dividend yields %s %.1f%% since, stock prices conversely %s against their dividends.' % (
+            Y6_LABEL, len(Y6L), y0, 'up' if d6 >= 0 else 'down', abs(d6), 'lower' if d6 >= 0 else 'higher')
+    pts.append(tY)
 t2 = '<b>%s led:</b> median move %s, %d of %d %s.' % (lead, mv(L['medTr']), L['up'] if L['medTr'] > 0 else L['dn'], L['n'], 'higher' if L['medTr'] > 0 else 'lower')
 if L['intoUnder']: t2 += ' %d crossed into undervalued (%s%s).' % (len(L['intoUnder']), tl(L['intoUnder'], 6), ', …' if len(L['intoUnder']) > 6 else '')
 if L['leftOver']: t2 += ' %d left overvalued (%s%s).' % (len(L['leftOver']), tl(L['leftOver'], 4), ', …' if len(L['leftOver']) > 4 else '')
@@ -266,6 +302,7 @@ arch = ' · '.join(('<b>%s</b>' % plabel(d)) if d == TODAY.isoformat() else '<a 
 
 notes = ['σ move: the 30-day change in each stock’s σ (Yield Sigma workbook); σ 30 days ago = σ now minus that move. Moves ranked by size, up or down. Sectors ranked by the median of their names’ moves. Zones: undervalued above +1σ, overvalued below −1σ.',
          'Stock prices, dividend yields, 10-year average yields and 52-week lows: the directory’s data on the day of the report.' + (' 52-week high: the highest daily close over the past year.' if hi_ok else ''),
+         'Dividend yield 6 months ago: the yearly dividend amount over the stock price at that month’s end (history file); the list averages are plain averages of the names with both figures.',
          'Stocks only; REITs and funds are not included.']
 if not hi_ok: notes.append('52-week high figures are left out this week: the daily price file was not up to date (last day %s).' % (px_last.isoformat() if px_last else 'unknown'))
 left = missing + implausible + nosector

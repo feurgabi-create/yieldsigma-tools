@@ -807,7 +807,11 @@ function todayHtml(U,LT){
   var avg=U.reduce(function(s,x){return s+x.a.sigma;},0)/(N||1);
   var lu=BR&&BR.length?BR.reduce(function(s,p){return s+p.u;},0)/BR.length:null;
   var row=LT.filter(function(r){return r.T===2;})[0];
-  var t='<div class="stats">'+
+  var ay=avgOf(U,function(rec){return rec.yield;}).avg,a10=avgOf(U,function(rec){return rec.avg10y;}).avg;
+  var t='<div class="stats">';
+  if(ay!==null&&a10!==null&&a10>0&&ay>0&&ay<25){var yd=(ay/a10-1)*100;   /* average yield tile; hidden if the data fails */
+    t+='<div class="st"><div class="v">'+fmtPct(ay)+'<small>'+(yd>=0?'+':'−')+Math.abs(yd).toFixed(1)+'%</small></div><div class="l">average yield across all '+N+' names, vs '+fmtPct(a10)+' 10-year average</div></div>';}
+  t+=
     '<div class="st u"><div class="v">'+u+'<small>'+pctOf(u,N)+'%</small></div><div class="l">names undervalued today (+1σ or higher)</div></div>'+
     '<div class="st o"><div class="v">'+o+'<small>'+pctOf(o,N)+'%</small></div><div class="l">names overvalued today (−1σ or lower)</div></div>'+
     '<div class="st"><div class="v">'+sg(avg)+'</div><div class="l">average sigma across all '+N+' names</div></div>';
