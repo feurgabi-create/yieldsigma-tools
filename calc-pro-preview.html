@@ -215,7 +215,8 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .flowTog button.on{background:var(--jade);color:#fff}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:4px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;white-space:nowrap;opacity:0;transition:opacity .1s}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;white-space:nowrap;opacity:0;transition:opacity .12s,left .16s ease-out}
+#gCross,#fCross,svg line[id$="Cross"]{transition:transform .16s ease-out}
 .tip b{font-weight:700}
 .tip span{white-space:pre}
 .tbl{max-height:300px;overflow:auto;border:1px solid var(--rule);border-radius:8px;margin-top:6px}
@@ -1207,11 +1208,10 @@ function editList(side){   /* the chain while a period is being edited: that per
 function setMarks(A,Y){
   if(!A.marks||!A.marks.length)return '';
   var pl=function(i){var on=EDIT&&EDIT.k===i,ed=setsOn()&&i<S.sets.length;return ed?' class="pLab'+(on?' pOn':'')+'" data-pk="'+i+'"':'';};
-  var t='<text'+pl(0)+' x="'+(PL+3)+'" y="'+(PT+8)+'" font-size="9.5" font-weight="700" fill="var(--muted)" font-family="var(--mono)">'+(setsOn()?'<title>Click to edit P1</title>':'')+'P1</text>';
+  var t='<text'+pl(0)+' x="'+(PL+3)+'" y="'+(PT-10)+'" font-size="10.5" font-weight="700" fill="var(--muted)" font-family="var(--mono)">'+(setsOn()?'<title>Click to edit P1</title>':'')+'P1</text>';
   A.marks.forEach(function(y,i){var x=xAt(y,Y);
-    t+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>'+
-      '<text'+pl(i+1)+' x="'+(x+3).toFixed(1)+'" y="'+(PT+8)+'" font-size="9.5" font-weight="700" fill="var(--ink)" font-family="var(--mono)">'+(i+1<S.sets.length?'<title>Click to edit P'+(i+2)+'</title>':'')+'P'+(i+2)+'</text>'+
-      '<text x="'+(x+3).toFixed(1)+'" y="'+(PT+18)+'" font-size="9" fill="var(--muted)" font-family="var(--mono)">yr '+y+'</text>';});
+    t+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+(PT-6)+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>'+
+      '<text'+pl(i+1)+' x="'+(x+3).toFixed(1)+'" y="'+(PT-10)+'" font-size="10.5" font-weight="700" fill="var(--ink)" font-family="var(--mono)">'+(i+1<S.sets.length?'<title>Click to edit P'+(i+2)+'</title>':'')+'P'+(i+2)+'<tspan font-size="9" font-weight="400" fill="var(--muted)"> yr '+y+'</tspan></text>';});
   return t;
 }
 
@@ -1521,13 +1521,16 @@ function wireHover(svgId,crossId,tipId,A,B,fmt){
   var svg=document.getElementById(svgId),cross=document.getElementById(crossId),tip=document.getElementById(tipId);
   if(!svg)return;var Y=Math.max(A.length,B?B.length:0)-1,pr=+svg.getAttribute('data-pr')||PR;
   function move(ev){
-    var r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)/r.width*W;
+    var r=svg.getBoundingClientRect(),sx=(ev.clientX-r.left)/r.width*W,sy=(ev.clientY-r.top)/r.height*H;
+    if(PT>12&&sy<PT-2){out();return;}   /* the P-label strip above the plot: no tip, labels stay clickable */
     var band=svg.getAttribute('data-band')==='1';
     var yr=band?Math.max(0,Math.min(Y,Math.floor((sx-PL)/(W-PL-pr)*(Y+1)))):Math.max(0,Math.min(Y,Math.round((sx-PL)/(W-PL-pr)*Y)));
-    var x=band?PL+(W-PL-pr)*(yr+0.5)/(Y+1):PL+(W-PL-pr)*yr/Y;cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('opacity','.35');
+    var x=band?PL+(W-PL-pr)*(yr+0.5)/(Y+1):PL+(W-PL-pr)*yr/Y;var fresh=cross.getAttribute('opacity')==='0';if(fresh){cross.style.transition='none';tip.style.transition='none';}   /* first touch: jump into place, then glide */
+    cross.setAttribute('x1',0);cross.setAttribute('x2',0);cross.style.transform='translateX('+x+'px)';cross.setAttribute('opacity','.35');
     var ra=A[yr],rb=B?B[yr]:null;TIPSIDE=ra?'A':'B';
     tip.innerHTML=ra&&rb?fmt(ra,rb):'<span class="tipOnly">'+(ra?'A':'B')+' only</span><br>'+fmt(ra||rb,null);tip.style.opacity=1;
     var px=x/W*r.width,tw=tip.offsetWidth;tip.style.left=(px>r.width/2?px-tw-12:px+12)+'px';tip.style.top='4px';
+    if(fresh){void tip.offsetWidth;cross.getBBox&&cross.getBBox();cross.style.transition='';tip.style.transition='';}
   }
   function out(){cross.setAttribute('opacity','0');tip.style.opacity=0;}
   svg.addEventListener('mousemove',move);svg.addEventListener('mouseleave',out);
@@ -1537,7 +1540,7 @@ function wireHover(svgId,crossId,tipId,A,B,fmt){
 /* ---------------- render ---------------- */
 function render(soft){
   clearTimeout(softTimer);   /* a full redraw makes any pending typing redraw unnecessary */
-  W=640;
+  W=640;PT=(S.mode==='fixed'&&S.sets&&S.sets.length)?30:12;   /* periods: room above the plot for the P labels */
   if(S.mode==='infl'){renderInfl(soft);return;}
   shSync();
   if(S.mode==='fixed'&&window.innerWidth>=900)W=1040;   /* fixed return: charts run the full page width */
