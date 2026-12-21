@@ -2067,7 +2067,14 @@ document.addEventListener('click',function(e){if(!e.target.closest||!e.target.cl
   PLAN.cur=null;PLAN.snap=null;if(PRO){S.fade=true;S.revert=true;S.outc=true;}render();});   /* Reset keeps a member's Pro fields on */
 if(window.YS_AUTH)YS_AUTH.on(function(u){PLAN.list=null;if(!u){PLAN.cur=null;PLAN.snap=null;}else if(PLAN.open)planLoadList();planDraw();});
 window.addEventListener('resize',function(){planDraw();});
-document.addEventListener('click',function(e){var p=e.target.closest&&e.target.closest('.pLab[data-pk]');if(p){e.preventDefault();editBegin(+p.getAttribute('data-pk'));}});
+/* period labels sit under the chart's hover layer, so find them by position; over a label the hover tip steps aside */
+function labAt(x,y){var L=document.querySelectorAll('text.pLab[data-pk]');for(var i=0;i<L.length;i++){var r=L[i].getBoundingClientRect();
+  if(x>=r.left-6&&x<=r.right+6&&y>=r.top-6&&y<=r.bottom+6)return L[i];}return null;}
+document.addEventListener('click',function(e){var p=(e.target.closest&&e.target.closest('.pLab[data-pk]'))||labAt(e.clientX,e.clientY);
+  if(p){e.preventDefault();editBegin(+p.getAttribute('data-pk'));}});
+document.addEventListener('mousemove',function(e){var p=labAt(e.clientX,e.clientY),t=e.target;
+  if(t&&t.id&&/Hit$/.test(t.id))t.style.cursor=p?'pointer':'';
+  if(p){var sv=p.ownerSVGElement,box=sv&&sv.parentNode;if(box)box.querySelectorAll('.tip').forEach(function(x){x.style.opacity=0;});}});
 window.__calc={getState:function(){return JSON.parse(JSON.stringify(S));},simulate:simulate,
   setPick:function(p){S.pick=Object.assign({},S.pick,p);markOpen();render();},
   counts:function(){var c={stocks:0,reits:0,open:{stocks:0,reits:0},state:dataState};U.forEach(function(u){c[u.kind]++;if(u.open)c.open[u.kind]++;});return c;}};
