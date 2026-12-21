@@ -265,6 +265,8 @@ a.planPill.supPill{text-decoration:none}
 @media (max-width:600px){.planBox{top:52px;right:12px}}
 tr.segStart>td{background:rgba(98,190,149,.13)}
 .ptag{font-size:9.5px;font-weight:700;color:var(--jade);margin-left:4px}
+.pLab{cursor:pointer}.pLab:hover{text-decoration:underline}text.pLab:hover{fill:var(--jade)}text.pOn{fill:var(--jade)}span.pOn{background:color-mix(in srgb,var(--jade) 14%,transparent);border-radius:4px;padding:0 3px}
+#setDone{margin-right:10px}
 .setRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 10px}
 #setBtn{border:1px solid var(--jade);background:var(--jade);color:#fff;border-radius:20px;padding:4px 16px;font:600 12px var(--mono);cursor:pointer}
 .setInfo{font-size:11.5px;color:var(--muted)}
@@ -1185,13 +1187,29 @@ function chain(list,mode,infl){
 }
 var LOCKVAL=null,LOCKVALB=null;   /* the locked balance the current period starts from */
 function setsOn(){return S.mode==='fixed'&&S.sets&&S.sets.length>0;}
+/* Edit a locked period (Dec 21, 2026, preview): click P1, P2… on the chart or in the table; the form loads that period's
+   own settings, everything after it recalculates live from its new ending balance (later periods keep their own
+   settings and lengths, so a longer or shorter period shifts them later or earlier). Done keeps it, Cancel restores. */
+var EDIT=null;
+function liveSh(){return {wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};}
+function liveSet(){return {sh:liveSh(),A:clone(S.A),B:clone(S.B)};}
+function loadSet(x,withStart){var k=x.sh;S.wd=k.wd;S.monthly=k.monthly;S.raise=k.raise;S.years=k.years;S.fade=k.fade;S.revert=k.revert;S.revLock=k.revLock;S.A=clone(x.A);S.B=clone(x.B);if(withStart)S.start=k.start;}
+function editBegin(k){if(!setsOn()||!(k>=0&&k<S.sets.length))return;if(EDIT){if(EDIT.k===k)return;editDone(true);}
+  EDIT={k:k,open:liveSet(),orig:clone(S.sets[k])};loadSet(S.sets[k],true);render();}
+function editDone(noRender){if(!EDIT)return;var x=liveSet();if(EDIT.k>0)x.sh.start=EDIT.orig.sh.start;S.sets[EDIT.k]=x;
+  loadSet(EDIT.open,true);EDIT=null;if(!noRender)render();}
+function editCancel(){if(!EDIT)return;loadSet(EDIT.open,true);EDIT=null;render();}
+function editList(side){   /* the chain while a period is being edited: that period from the form, the open period from storage */
+  return S.sets.map(function(x,i){var t=i===EDIT.k?liveSet():x;return side==='A'?{sh:t.sh,r:t.A}:{sh:shB(t.sh,t.B),r:t.B};})
+    .concat([side==='A'?{sh:EDIT.open.sh,r:EDIT.open.A}:{sh:shB(EDIT.open.sh,EDIT.open.B),r:EDIT.open.B}]);}
 /* P1, P2… markers: a dashed line at each set, label stacked above it */
 function setMarks(A,Y){
   if(!A.marks||!A.marks.length)return '';
-  var t='<text x="'+(PL+3)+'" y="'+(PT+8)+'" font-size="9.5" font-weight="700" fill="var(--muted)" font-family="var(--mono)">P1</text>';
+  var pl=function(i){var on=EDIT&&EDIT.k===i,ed=setsOn()&&i<S.sets.length;return ed?' class="pLab'+(on?' pOn':'')+'" data-pk="'+i+'"':'';};
+  var t='<text'+pl(0)+' x="'+(PL+3)+'" y="'+(PT+8)+'" font-size="9.5" font-weight="700" fill="var(--muted)" font-family="var(--mono)">'+(setsOn()?'<title>Click to edit P1</title>':'')+'P1</text>';
   A.marks.forEach(function(y,i){var x=xAt(y,Y);
     t+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+PT+'" y2="'+(H-PB)+'" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" opacity=".5"/>'+
-      '<text x="'+(x+3).toFixed(1)+'" y="'+(PT+8)+'" font-size="9.5" font-weight="700" fill="var(--ink)" font-family="var(--mono)">P'+(i+2)+'</text>'+
+      '<text'+pl(i+1)+' x="'+(x+3).toFixed(1)+'" y="'+(PT+8)+'" font-size="9.5" font-weight="700" fill="var(--ink)" font-family="var(--mono)">'+(i+1<S.sets.length?'<title>Click to edit P'+(i+2)+'</title>':'')+'P'+(i+2)+'</text>'+
       '<text x="'+(x+3).toFixed(1)+'" y="'+(PT+18)+'" font-size="9" fill="var(--muted)" font-family="var(--mono)">yr '+y+'</text>';});
   return t;
 }
@@ -1288,17 +1306,18 @@ function srcLine(side){
     (r.note?' · '+esc(r.note):'')+'<button type="button" data-clear="'+side+'" title="Unlink this stock (keeps the numbers)">×</button></div>';
 }
 function inputsHtml(){
-  var SO=setsOn(),np=SO?S.sets.length+1:1;
+  var SO=setsOn(),np=SO?(EDIT?EDIT.k+1:S.sets.length+1):1,SL=SO&&!(EDIT&&EDIT.k===0);   /* SL: starting amount locked */
   var h='<h3 class="hReset">Your money<button type="button" class="resetBtn" title="Back to the starting settings">Reset</button></h3>'+
     (S.compare?'<div class="colhead"><span></span><b>A</b><b>B</b></div>':'')+
-    (SO?'<div class="f'+(S.compare?' two':'')+'"><label for="i_start">Starting amount <small class="wm">P'+np+', locked</small></label><div class="unit pre"><input type="text" id="i_start" readonly tabindex="-1" class="locked" value="'+Math.round(LOCKVAL||0).toLocaleString('en-US')+'"><span>$</span></div>'+
+    (SL?'<div class="f'+(S.compare?' two':'')+'"><label for="i_start">Starting amount <small class="wm">P'+np+', locked</small></label><div class="unit pre"><input type="text" id="i_start" readonly tabindex="-1" class="locked" value="'+Math.round(LOCKVAL||0).toLocaleString('en-US')+'"><span>$</span></div>'+
         (S.compare?'<div class="unit pre"><input type="text" readonly tabindex="-1" class="locked" value="'+Math.round(LOCKVALB||0).toLocaleString('en-US')+'"><span>$</span></div>':'')+'</div>'
       :S.compare?startAB():'<div class="f"><label for="i_start">Starting amount</label>'+startBox()+'</div>')+
     '<div class="flowTog" role="group" aria-label="Money in or out"><button type="button" data-flow="in" class="'+(S.wd?'':'on')+'">Contribution</button><button type="button" data-flow="out" class="'+(S.wd?'on':'')+'">Withdrawal</button></div>'+
     fieldAB(S.wd?'Monthly withdrawal':'Monthly contribution','i_monthly','monthly','$',false,50)+
     fieldAB(S.wd?'Raise withdrawals by':'Raise contributions by','i_raise','raise','%/yr',true,0.5)+
     (S.compare&&S.mode==='div'&&!SO?yearsAB():field(SO?'Years, P'+np:'Years','i_years',S.years,'yrs',true,1))+
-    (S.mode==='fixed'?'<div class="setRow">'+((S.sets||[]).length<3?'<button type="button" id="setBtn" title="Lock the years so far; the next period continues from that balance with new inputs">Set</button>':'')+
+    (S.mode==='fixed'&&EDIT?'<div class="setRow"><span class="setInfo">Editing P'+np+(EDIT.k>0?' from yr '+S.sets.slice(0,EDIT.k).reduce(function(a,x){return a+x.sh.years;},0):'')+'</span><button type="button" id="setDone">Done</button><button type="button" class="lnk" id="setCancel">Cancel</button></div>':'')+
+    (S.mode==='fixed'&&!EDIT?'<div class="setRow">'+((S.sets||[]).length<3?'<button type="button" id="setBtn" title="Lock the years so far; the next period continues from that balance with new inputs">Set</button>':'')+
       (SO?'<span class="setInfo">P'+np+' from yr '+S.sets.reduce(function(a,x){return a+x.sh.years;},0)+'</span><button type="button" class="lnk" id="setUndo">Clear last</button><button type="button" class="lnk" id="setAll">Clear all</button>':'')+'</div>':'')+
     field('Inflation','i_infl',S.infl,'%/yr',true,0.25);
   if(S.mode!=='div')h+='<h3>Return assumptions</h3>';
@@ -1523,7 +1542,12 @@ function render(soft){
   if(S.mode==='fixed'&&window.innerWidth>=900)W=1040;   /* fixed return: charts run the full page width */
   var sh={wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};
   var A,B;
-  if(setsOn()){
+  if(EDIT&&!setsOn()){loadSet(EDIT.open,true);EDIT=null;}   /* left fixed mode mid-edit: back to the open period */
+  if(setsOn()&&EDIT){
+    A=chain(editList('A'),S.mode,S.infl);B=S.compare?chain(editList('B'),S.mode,S.infl):null;
+    var lk=EDIT.k>0?A.marks[EDIT.k-1]:null;
+    LOCKVAL=lk!==null?A.filter(function(r){return r.y===lk;})[0].value:null;LOCKVALB=(B&&lk!==null)?B.filter(function(r){return r.y===lk;})[0].value:null;
+  }else if(setsOn()){
     A=chain(S.sets.map(function(x){return {sh:x.sh,r:x.A};}).concat([{sh:sh,r:S.A}]),S.mode,S.infl);
     B=S.compare?chain(S.sets.map(function(x){return {sh:shB(x.sh,x.B),r:x.B};}).concat([{sh:shB(sh,S.B),r:S.B}]),S.mode,S.infl):null;
     var lk=A.marks[A.marks.length-1];LOCKVAL=A.filter(function(r){return r.y===lk;})[0].value;
@@ -1649,7 +1673,7 @@ function render(soft){
   if(WD){var tW=0,tF=0,tC=0,showC=setsOn()&&A.some(function(r,i){return i>0&&r.contrib>A[i-1].contrib+0.005;});
   h+=(FW?'</section>':'</div></div>')+'<section class="yby"><h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th>'+(showC?'<th>Contribution</th>':'')+'<th>Withdrawn</th><th>Per month</th><th>Balance</th><th>'+(div?'Dividends':PO.a?'Paid out':'Growth')+'</th>'+(div?'<th>Yield on cost</th>':'')+(div&&S.fade?'<th>Div growth</th>':'')+(div?'<th>Yield</th><th>Price growth</th>':'')+(B?'<th>'+esc(div?sideLabel('B'):'B')+' balance</th>':'')+'</tr></thead><tbody>';
   A.forEach(function(r,i){var cy=i?r.contrib-A[i-1].contrib:0,ns=i&&r.seg>0&&A[i-1].seg!==r.seg;if(r.y){tW+=r.wy;tF+=r.flow;tC+=cy;}
-    h+='<tr'+(ns?' class="segStart"':'')+'><td>'+(r.y===0?'Now':r.y)+(ns?' <span class="ptag">P'+(r.seg+1)+'</span>':'')+'</td>'+(showC?'<td>'+(r.y?money(cy):'–')+'</td>':'')+'<td>'+(r.y?money(r.wy):'–')+'</td><td>'+(r.y?money(r.wy/12):'–')+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
+    h+='<tr'+(ns?' class="segStart"':'')+'><td>'+(r.y===0?'Now':r.y)+(ns?' <span class="ptag'+(r.seg<(S.sets||[]).length?' pLab'+(EDIT&&EDIT.k===r.seg?' pOn':''):'')+'" data-pk="'+r.seg+'">P'+(r.seg+1)+'</span>':'')+'</td>'+(showC?'<td>'+(r.y?money(cy):'–')+'</td>':'')+'<td>'+(r.y?money(r.wy):'–')+'</td><td>'+(r.y?money(r.wy/12):'–')+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
       (div?'<td>'+(r.y?pct(r.fwd/r.contrib*100,2):'–')+'</td>':'')+(div&&S.fade?'<td>'+(r.y?pct(r.g,2):'–')+'</td>':'')+(div?'<td>'+pct(r.yl,2)+'</td><td>'+(r.y?pct(r.pgy,2):'–')+'</td>':'')+(B?'<td class="bcol">'+(B[i]?money(B[i].value):'–')+'</td>':'')+'</tr>';});
   h+=bOnlyRows(4+(showC?1:0)+(div?1:0)+(div&&S.fade?1:0)+(div?2:0));
   h+='</tbody><tfoot><tr><td>Total</td>'+(showC?'<td>'+money(tC)+'</td>':'')+'<td>'+money(tW)+'</td><td></td><td></td><td>'+money(tF)+'</td>'+(div?'<td></td>':'')+(div&&S.fade?'<td></td>':'')+(div?'<td></td><td></td>':'')+(B?'<td></td>':'')+'</tr></tfoot></table></div></section>';
@@ -1657,7 +1681,7 @@ function render(soft){
   h+=(FW?'</section>':'</div></div>')+'<section class="yby"><h3>Year by year</h3><div class="tbl"><table><thead><tr><th>Year</th><th>'+(S.wd?'Withdrawn':'Contribution')+'</th><th>Balance</th><th>'+(div?'Dividends':PO.a?'Paid out':'Growth')+'</th>'+(div?'<th>Yield on cost</th>':'')+(div&&S.fade?'<th>Div growth</th>':'')+(div?'<th>Yield</th><th>Price growth</th>':'')+'<th>'+(div||PO.a?'Per month':'Growth per month')+'</th>'+(B?'<th>'+esc(div?sideLabel('B'):'B')+' balance</th>':'')+'</tr></thead><tbody>';
   A.forEach(function(r,i){
     var ns2=i&&r.seg>0&&A[i-1].seg!==r.seg;
-    h+='<tr'+(ns2?' class="segStart"':'')+'><td>'+(r.y===0?'Now':r.y)+(ns2?' <span class="ptag">P'+(r.seg+1)+'</span>':'')+'</td><td>'+money(S.wd?r.wdr:r.contrib)+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
+    h+='<tr'+(ns2?' class="segStart"':'')+'><td>'+(r.y===0?'Now':r.y)+(ns2?' <span class="ptag'+(r.seg<(S.sets||[]).length?' pLab'+(EDIT&&EDIT.k===r.seg?' pOn':''):'')+'" data-pk="'+r.seg+'">P'+(r.seg+1)+'</span>':'')+'</td><td>'+money(S.wd?r.wdr:r.contrib)+'</td><td>'+money(r.value)+'</td><td>'+(r.y?money(r.flow):'–')+'</td>'+
       (div?'<td>'+(r.y?pct(r.fwd/r.contrib*100,2):'–')+'</td>':'')+(div&&S.fade?'<td>'+(r.y?pct(r.g,2):'–')+'</td>':'')+(div?'<td>'+pct(r.yl,2)+'</td><td>'+(r.y?pct(r.pgy,2):'–')+'</td>':'')+'<td>'+(r.y?money(r.flow/12):'–')+'</td>'+(B?'<td class="bcol">'+(B[i]?money(B[i].value):'–')+'</td>':'')+'</tr>';
   });
   h+=bOnlyRows(4+(div?1:0)+(div&&S.fade?1:0)+(div?2:0));
@@ -1790,6 +1814,8 @@ function wire(){
     S.sets=S.sets||[];if(S.sets.length>=3)return;
     S.sets.push({sh:{wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false},A:clone(S.A),B:clone(S.B)});render();});
   function restore(x){var k=x.sh;S.wd=k.wd;S.monthly=k.monthly;S.raise=k.raise;S.years=k.years;S.fade=k.fade;S.revert=k.revert;S.revLock=k.revLock;S.A=x.A;S.B=x.B;}
+  var sdn=document.getElementById('setDone');if(sdn)sdn.addEventListener('click',function(){editDone();});
+  var scn=document.getElementById('setCancel');if(scn)scn.addEventListener('click',function(){editCancel();});
   var su=document.getElementById('setUndo');if(su)su.addEventListener('click',function(){restore(S.sets.pop());render();});
   var sa=document.getElementById('setAll');if(sa)sa.addEventListener('click',function(){var x=S.sets[0];S.sets=[];restore(x);S.start=x.sh.start;render();});
   [['i_start','start'],['i_monthly','monthly'],['i_raise','raise'],['i_years','years'],['i_infl','infl']].forEach(function(p){
@@ -1912,7 +1938,10 @@ function softRender(){clearTimeout(softTimer);softTimer=setTimeout(function(){
    under a name in the visitor's own account: Firestore users/{uid}/plans. Up to 20 per person. */
 var PLAN={cur:null,snap:null,list:null,open:false,busy:false,msg:'',edit:null,del:null},PLAN_MAX=20;
 function planMax(){return proState().ok?PLAN_MAX:2;}
-function planState(){return JSON.stringify(S);}
+function planState(){if(!EDIT)return JSON.stringify(S);   /* while editing a period: the state as if Done */
+  var c=clone(S),x=liveSet();if(EDIT.k>0)x.sh.start=EDIT.orig.sh.start;c.sets[EDIT.k]=x;var o=EDIT.open;
+  c.wd=o.sh.wd;c.start=o.sh.start;c.monthly=o.sh.monthly;c.raise=o.sh.raise;c.years=o.sh.years;c.fade=o.sh.fade;c.revert=o.sh.revert;c.revLock=o.sh.revLock;c.A=clone(o.A);c.B=clone(o.B);
+  return JSON.stringify(c);}
 function planSummary(){
   try{if(S.mode==='infl')return {mode:'infl',y:S.years};
     var sh={wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.raise,years:S.years,infl:S.infl,fade:!!S.fade,revert:!!S.revert,revLock:S.revLock!==false};
@@ -1947,7 +1976,7 @@ function planSave(name,replaceId){
     .catch(function(e){PLAN.busy=false;PLAN.msg='Saving didn’t go through. Please try again.';console.warn('[plans]',e&&e.code||e);planDraw();});
 }
 function planOpen(p){
-  try{var st=JSON.parse(p.state);S=Object.assign(JSON.parse(JSON.stringify(DEFAULTS)),st);
+  try{var st=JSON.parse(p.state);EDIT=null;S=Object.assign(JSON.parse(JSON.stringify(DEFAULTS)),st);
     ['A','B'].forEach(function(k){S[k]=Object.assign(JSON.parse(JSON.stringify(DEFAULTS[k])),st[k]||{});});
     if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
     PLAN.cur={id:p.id,name:p.name};PLAN.open=false;PLAN.msg='';PLAN.snap=null;render();PLAN.snap=planState();planDraw();}catch(e){PLAN.msg='That plan could not be opened.';planDraw();}
@@ -2031,13 +2060,14 @@ function splitYby(){
 /* Reset: the starting settings for the tab you're on; any loaded plan is let go (it stays saved) */
 document.addEventListener('click',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('divFlip')){e.stopImmediatePropagation();if(e.target.getAttribute('data-flip')==='px')FLIPPX=!FLIPPX;else FLIPDIV=!FLIPDIV;render();}},true);
 document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.resetBtn'))return;
-  var m=S.mode;S=JSON.parse(JSON.stringify(DEFAULTS));S.mode=m;S.sets=[];S.allYears=false;
+  var m=S.mode;EDIT=null;S=JSON.parse(JSON.stringify(DEFAULTS));S.mode=m;S.sets=[];S.allYears=false;
   ['A','B'].forEach(function(k){if(!isFinite(S[k].lr)||((S[k].lr===6||S[k].lr===7.5)&&!S.lr80))S[k].lr=S[k].kind==='reits'?5.6:8;if(!isFinite(S[k].fy))S[k].fy=10;if(!isFinite(S[k].ty))S[k].ty=3;if(!isFinite(S[k].ry))S[k].ry=4;});
   if(typeof S.revert!=='boolean')S.revert=false;if(typeof S.revLock!=='boolean')S.revLock=true;
   if(!S.pick)S.pick={scope:'all',band:25,step:2,cap:15};
   PLAN.cur=null;PLAN.snap=null;if(PRO){S.fade=true;S.revert=true;S.outc=true;}render();});   /* Reset keeps a member's Pro fields on */
 if(window.YS_AUTH)YS_AUTH.on(function(u){PLAN.list=null;if(!u){PLAN.cur=null;PLAN.snap=null;}else if(PLAN.open)planLoadList();planDraw();});
 window.addEventListener('resize',function(){planDraw();});
+document.addEventListener('click',function(e){var p=e.target.closest&&e.target.closest('.pLab[data-pk]');if(p){e.preventDefault();editBegin(+p.getAttribute('data-pk'));}});
 window.__calc={getState:function(){return JSON.parse(JSON.stringify(S));},simulate:simulate,
   setPick:function(p){S.pick=Object.assign({},S.pick,p);markOpen();render();},
   counts:function(){var c={stocks:0,reits:0,open:{stocks:0,reits:0},state:dataState};U.forEach(function(u){c[u.kind]++;if(u.open)c.open[u.kind]++;});return c;}};
