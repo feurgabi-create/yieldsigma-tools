@@ -1530,7 +1530,7 @@ function wireHover(svgId,crossId,tipId,A,B,fmt){
     var ra=A[yr],rb=B?B[yr]:null;TIPSIDE=ra?'A':'B';
     tip.innerHTML=ra&&rb?fmt(ra,rb):'<span class="tipOnly">'+(ra?'A':'B')+' only</span><br>'+fmt(ra||rb,null);tip.style.opacity=1;
     var px=x/W*r.width,tw=tip.offsetWidth;tip.style.left=(px>r.width/2?px-tw-12:px+12)+'px';tip.style.top='4px';
-    if(fresh){void tip.offsetWidth;cross.getBBox&&cross.getBBox();cross.style.transition='';tip.style.transition='';}
+    if(fresh){void tip.offsetWidth;getComputedStyle(cross).transform;cross.style.transition='';tip.style.transition='';}
   }
   function out(){cross.setAttribute('opacity','0');tip.style.opacity=0;}
   svg.addEventListener('mousemove',move);svg.addEventListener('mouseleave',out);
