@@ -1195,7 +1195,8 @@ function liveSh(){return {wd:!!S.wd,start:S.start,monthly:S.monthly,raise:S.rais
 function liveSet(){return {sh:liveSh(),A:clone(S.A),B:clone(S.B)};}
 function loadSet(x,withStart){var k=x.sh;S.wd=k.wd;S.monthly=k.monthly;S.raise=k.raise;S.years=k.years;S.fade=k.fade;S.revert=k.revert;S.revLock=k.revLock;S.A=clone(x.A);S.B=clone(x.B);if(withStart)S.start=k.start;}
 function editBegin(k){if(!setsOn()||!(k>=0&&k<S.sets.length))return;if(EDIT){if(EDIT.k===k)return;editDone(true);}
-  EDIT={k:k,open:liveSet(),orig:clone(S.sets[k])};loadSet(S.sets[k],true);render();}
+  EDIT={k:k,open:liveSet(),orig:clone(S.sets[k])};loadSet(S.sets[k],true);render();
+  var yf=document.getElementById('i_years');if(yf){var r=yf.getBoundingClientRect();if(r.top<0||r.bottom>window.innerHeight)yf.scrollIntoView({behavior:'smooth',block:'center'});}}   /* bring the period's inputs into view */
 function editDone(noRender){if(!EDIT)return;var x=liveSet();if(EDIT.k>0)x.sh.start=EDIT.orig.sh.start;S.sets[EDIT.k]=x;
   loadSet(EDIT.open,true);EDIT=null;if(!noRender)render();}
 function editCancel(){if(!EDIT)return;loadSet(EDIT.open,true);EDIT=null;render();}
