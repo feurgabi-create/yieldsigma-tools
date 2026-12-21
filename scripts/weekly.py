@@ -173,18 +173,19 @@ pts.append('<b>%s:</b> %d of %d stocks saw their σ %s; median move %s. The medi
     'rise' if A['medTr'] > 0 else 'fall', mv(A['medTr']), sg(A['medThen']), sg(A['medNow']),
     'up' if A['medTr'] > 0 else 'down', 'lower' if A['medTr'] > 0 else 'higher',
     (' The median stock sits %.0f%% below its 52-week high.' % abs(A['offHi'])) if A['offHi'] is not None and A['offHi'] < 0 else ''))
-# dividend yield point: list average now vs its 10-year average, and vs 6 months ago (same names)
+# dividend yield side line (Dec 21, 2026): under "The list, 30 days apart", not a news point. List average yield
+# against its 10-year average yield, and against the same names 6 months ago; differences in bps.
+YLINE = ''
 YL = [o for o in ALL if o['y'] is not None and 0 < o['y'] < 25 and o['avg'] is not None]
 if len(YL) >= 150:
-    yN = sum(o['y'] for o in YL) / len(YL); yA = sum(o['avg'] for o in YL) / len(YL); yd = (yN / yA - 1) * 100
-    tY = '<b>Dividend yield:</b> the list averages %.2f%% across %d stocks, against a 10-year average yield of %.2f%%: %.1f%% %s income per dollar invested than the 10-year norm.' % (
-        yN, len(YL), yA, abs(yd), 'more' if yd >= 0 else 'less')
+    yN = sum(o['y'] for o in YL) / len(YL); yA = sum(o['avg'] for o in YL) / len(YL)
+    bp = lambda v: ('+' if v >= 0 else '−') + '%d bps' % abs(round(v * 100))
+    YLINE = 'Dividend yield %.2f%% (10-year average %.2f%%, %s)' % (yN, yA, bp(yN - yA))
     Y6L = [o for o in YL if o['t'] in Y6]
     if len(Y6L) >= 150:
-        y0 = sum(Y6[o['t']] for o in Y6L) / len(Y6L); y1 = sum(o['y'] for o in Y6L) / len(Y6L); d6 = (y1 / y0 - 1) * 100
-        tY += ' Six months ago, at the end of %s, the same %d names averaged %.2f%%: dividend yields %s %.1f%% since, stock prices conversely %s against their dividends.' % (
-            Y6_LABEL, len(Y6L), y0, 'up' if d6 >= 0 else 'down', abs(d6), 'lower' if d6 >= 0 else 'higher')
-    pts.append(tY)
+        y0 = sum(Y6[o['t']] for o in Y6L) / len(Y6L); y1 = sum(o['y'] for o in Y6L) / len(Y6L)
+        YLINE += '; end of %s: %.2f%% (%s since)' % (Y6_LABEL, y0, bp(y1 - y0))
+    YLINE = '<p class="k">' + YLINE + '.</p>'
 t2 = '<b>%s led:</b> median move %s, %d of %d %s.' % (lead, mv(L['medTr']), L['up'] if L['medTr'] > 0 else L['dn'], L['n'], 'higher' if L['medTr'] > 0 else 'lower')
 if L['intoUnder']: t2 += ' %d crossed into undervalued (%s%s).' % (len(L['intoUnder']), tl(L['intoUnder'], 6), ', …' if len(L['intoUnder']) > 6 else '')
 if L['leftOver']: t2 += ' %d left overvalued (%s%s).' % (len(L['leftOver']), tl(L['leftOver'], 4), ', …' if len(L['leftOver']) > 4 else '')
@@ -359,7 +360,7 @@ details{border-top:1px solid var(--rule);padding:8px 0}summary{cursor:pointer}.c
 <h1><a href="https://www.yieldsigma.com" target="_blank" rel="noopener">Yield Sigma™</a> weekly σ report</h1>
 <div class="sub">σ moves over the past 30 days, as of %(date)s · %(n)d stocks · from Stardust Capital Labs</div>
 <div class="find"><b>What stands out</b><ul>%(points)s</ul></div>
-<div class="card"><h3>The list, 30 days apart</h3><p class="k">Median σ %(m0)s → %(m1)s. Names above +1σ: %(u0)d → %(u1)d; below −1σ: %(o0)d → %(o1)d.</p>
+<div class="card"><h3>The list, 30 days apart</h3><p class="k">Median σ %(m0)s → %(m1)s. Names above +1σ: %(u0)d → %(u1)d; below −1σ: %(o0)d → %(o1)d.</p>%(yline)s
 <div class="lg"><span><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="#1f7a52"/></svg> Now</span><span><svg width="22" height="14"><line x1="0" x2="22" y1="7" y2="7" stroke="#8f9a93" stroke-width="2" stroke-dasharray="5 4"/></svg> 30 days ago</span><span>Bins of 0.5σ</span></div>%(hist)s</div>
 <div class="card"><h3>Sectors, median σ 30 days ago and now</h3><p class="k">Sorted by the median of each name’s move.</p>%(leg)s%(secs)s</div>
 <div class="card"><h3>Names in each zone</h3><p class="k">30 days ago (top bar) and now (bottom bar).</p>%(zones)s</div>
@@ -396,7 +397,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});}
 </body></html>
 '''
 ctx = dict(title=E(TITLE), date=DATE_LONG, n=A['n'], points=''.join('<li>%s</li>' % p for p in pts),
-           m0=sg(A['medThen']), m1=sg(A['medNow']), u0=A['under0'], u1=A['nUnder'], o0=A['over0'], o1=A['nOver'],
+           yline=YLINE, m0=sg(A['medThen']), m1=sg(A['medNow']), u0=A['under0'], u1=A['nUnder'], o0=A['over0'], o1=A['nOver'],
            hist=hist_svg(), leg=LEG, secs=dumb(sec_rows, -1, 2, 190), zones=zone_svg(), lead=lead, nl=len(fin), c3=dumb(rows_for(fin), -3, 3, 80),
            second=second, ns=len(sec2), c4=dumb(rows_for(sec2), -3, 3, 80),
            hith='<th>Median vs 52-week high</th>' if hi_ok else '', sectbl=sec_tbl, cross=cross, top=tbl(top10, True), bysec=bysec,
