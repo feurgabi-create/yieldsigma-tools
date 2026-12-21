@@ -1528,8 +1528,8 @@ function wireHover(svgId,crossId,tipId,A,B,fmt){
     var x=band?PL+(W-PL-pr)*(yr+0.5)/(Y+1):PL+(W-PL-pr)*yr/Y;var fresh=cross.getAttribute('opacity')==='0';if(fresh){cross.style.transition='none';tip.style.transition='none';}   /* first touch: jump into place, then glide */
     cross.setAttribute('x1',0);cross.setAttribute('x2',0);cross.style.transform='translateX('+x+'px)';cross.setAttribute('opacity','.35');
     var ra=A[yr],rb=B?B[yr]:null;TIPSIDE=ra?'A':'B';
-    tip.innerHTML=ra&&rb?fmt(ra,rb):'<span class="tipOnly">'+(ra?'A':'B')+' only</span><br>'+fmt(ra||rb,null);tip.style.opacity=1;
-    var px=x/W*r.width,tw=tip.offsetWidth;tip.style.left=(px>r.width/2?px-tw-12:px+12)+'px';tip.style.top='4px';
+    tip.innerHTML=ra&&rb?fmt(ra,rb):(B?'<span class="tipOnly">'+(ra?'A':'B')+' only</span><br>':'')+fmt(ra||rb,null);   /* "A only" just when comparing */tip.style.opacity=1;
+    var px=x/W*r.width,tw=tip.offsetWidth;tip.style.left=(px>r.width/2?px-tw-12:px+12)+'px';tip.style.top=(PT>12?Math.round(PT/H*r.height)+4:4)+'px';   /* below the P-label strip */
     if(fresh){void tip.offsetWidth;getComputedStyle(cross).transform;cross.style.transition='';tip.style.transition='';}
   }
   function out(){cross.setAttribute('opacity','0');tip.style.opacity=0;}
