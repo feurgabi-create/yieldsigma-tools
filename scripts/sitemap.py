@@ -8,7 +8,7 @@ from xml.sax.saxutils import escape
 GIST = 'https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/history.csv'
 BASE = 'https://tools.yieldsigma.com/'
 PAGES = ['directory.html', 'heat-map-stocks.html', 'heat-map-reits.html', 'card-macro.html',
-         'card-undervalued.html', 'card-overvalued.html', 'card-reits.html', 'card-stock-of-the-day.html',
+         # card-undervalued/-overvalued/-reits/-stock-of-the-day redirect to card.html (Dec 22, 2026): not listed
          'compound-calculator.html', 'etf.html', 'yield-sigma-history.html', 'weekly.html']
 
 txt = urllib.request.urlopen(GIST, timeout=60).read().decode('utf-8')
