@@ -3599,7 +3599,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
       var z=(p.z===undefined)?null:p.z;
       tip.innerHTML=(p.now?'Today (current)':MONV?MON[+p.d.slice(5,7)-1]+' '+p.d.slice(0,4)+', month end':lab(p.d,true)+', '+p.d.slice(0,4))+'<br>Stock price '+money(p.c)+(p.y!=null&&isFinite(p.y)?'<br>Dividend yield '+p.y.toFixed(2)+'%':'')+
         (z!==null?'<br>Yield Sigma <b style="color:'+zCol(z)+'">'+(z>=0?'+':'')+z.toFixed(2)+'\u03c3</b>'+miniBell(z):'');
-      tip.style.display='block';tip.style.left=(px/sc)+'px';tip.style.top=(Y(p.c)/sc-10)+'px';}
+      tip.style.display='block';tip.style.left=(px/sc)+'px';tip.style.top=(Y(p.c)/sc-10)+'px';
+      if(PH){var cw=svg.parentNode.clientWidth,tw=tip.offsetWidth;tip.style.left=Math.max(tw/2+2,Math.min(cw-tw/2-2,px/sc))+'px';}}   /* phones: readout kept inside the chart */
     hit.addEventListener('mousemove',move);hit.addEventListener('touchstart',function(e){if(e.touches[0])move(e.touches[0]);},{passive:true});
     if(PH)hit.addEventListener('touchmove',function(e){if(e.touches[0])move(e.touches[0]);},{passive:true});   /* phones: drag along the line */
     hit.addEventListener('mouseleave',function(){xl.style.display='none';tip.style.display='none';});
