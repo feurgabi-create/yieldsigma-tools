@@ -2230,6 +2230,17 @@ function wireYsNav(rec){
     lst.innerHTML=h;box.classList.add('on');fMode=true;if(fb)fb.setAttribute('aria-expanded','true');
   }
   function closeBox(){box.classList.remove('on');fMode=false;if(fb)fb.setAttribute('aria-expanded','false');}
+  /* Keep the SORT BY / Find a stock panel on screen (Dec 22, 2026): on phones it opens as a full-width strip under the
+     SORT BY button; on wider screens it opens as before and shifts inward if it would run past the screen edge */
+  function placeBox(){if(!box.classList.contains('on'))return;var st=box.style;
+    st.position=st.left=st.right=st.top=st.width=st.maxWidth=st.maxHeight='';
+    if(window.innerWidth<600){var anc=(fb||inp).getBoundingClientRect(),top=Math.round(anc.bottom+6);
+      st.position='fixed';st.left='10px';st.right='10px';st.width='auto';st.maxWidth='none';st.top=top+'px';
+      st.maxHeight=Math.max(180,Math.min(360,window.innerHeight-top-12))+'px';return;}
+    var r=box.getBoundingClientRect(),cs=getComputedStyle(box),R=parseFloat(cs.right)||0;
+    if(r.left<8)st.right=(R-(8-r.left))+'px';else if(r.right>window.innerWidth-8)st.right=(R+(r.right-(window.innerWidth-8)))+'px';}
+  if(window.MutationObserver)new MutationObserver(placeBox).observe(box,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',placeBox);window.addEventListener('scroll',function(){if(window.innerWidth<600)placeBox();},{passive:true});
   if(fb)fb.addEventListener('click',function(e){
     e.stopPropagation();if(menu)menu.classList.remove('on');
     if(fMode&&box.classList.contains('on')){closeBox();return;}
