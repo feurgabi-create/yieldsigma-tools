@@ -166,6 +166,7 @@ html.ws .ysThemeBtn{display:none}
 .ysHit i{flex:none;font-style:normal;color:var(--c-muted);display:inline-flex}
 .ysHit.lock b{color:var(--c-muted)}
 .ysHitNote{padding:8px 10px;font:12px/1.45 var(--mono);color:var(--c-muted)}
+.ysHitHead{margin:6px 0 2px;padding:8px 10px 4px;border-top:1px solid var(--c-rule);font:700 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--c-muted)}.ysHitN{color:var(--c-muted)}
 .ysHitNote a,.ysHitNote button{color:var(--c-jade);font:600 12px var(--mono);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 html.ysOvOpen,html.ysOvOpen body{overflow:hidden}
 .ysOv{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:var(--c-paper,#fbfaf6);transform-origin:left center;animation:ysTurn .38s cubic-bezier(.2,.7,.2,1)}
@@ -2171,6 +2172,7 @@ var YS_FILTER=null;   /* set from AUTO_PICK once that is defined, below */
 function ysFiltDef(k){for(var i=0;i<YS_FILTERS.length;i++)if(YS_FILTERS[i].k===k)return YS_FILTERS[i];return null;}
 function ysFiltKind(){return (AUTO_PICK&&AUTO_PICK.kind)||SAMPLE_DATA_TYPE||'stocks';}
 function ysFiltPick(lines,tags,k){
+  if(String(k).indexOf('wl:')===0)return ysListPick(lines,tags,k.slice(3));
   var f=ysFiltDef(k),kind=ysFiltKind(),picks=[],seen={};
   if(!f)return {lines:[],tags:[]};
   lines.forEach(function(line,i){
@@ -2186,6 +2188,20 @@ function ysFiltPick(lines,tags,k){
   picks=picks.slice(0,20);
   return {lines:picks.map(function(p){return p.line;}),tags:picks.map(function(p){return p.tag;})};
 }
+/* A member's own watchlist as a filter (Dec 22, 2026): signed-in members only; the names on that list for this page's
+   kind (stocks or REITs), alphabetically */
+function ysListOn(){return !!(window.YS_AUTH&&YS_AUTH.user&&window.YS_WATCH&&YS_WATCH.lists);}
+function ysListPick(lines,tags,id){
+  var kind=ysFiltKind(),picks=[],seen={};if(!ysListOn())return {lines:[],tags:[]};
+  lines.forEach(function(line,i){var tag=tags[i]==='reits'?'reits':'stocks';if(tag!==kind)return;
+    var rec=parseRow(line,schemaForKind(tag)).rec;if(!rec)return;var t=String(rec.ticker||'').trim().toUpperCase();
+    if(!t||seen[t]||!YS_WATCH.inList(id,t))return;seen[t]=true;picks.push({line:line,tag:tag,t:t});});
+  picks.sort(function(p,q){return p.t<q.t?-1:p.t>q.t?1:0;});
+  return {lines:picks.map(function(p){return p.line;}),tags:picks.map(function(p){return p.tag;})};
+}
+function ysListCounts(){var kind=ysFiltKind();if(!ysListOn()||!YS_FULL_LIST.length)return [];
+  return YS_WATCH.lists().map(function(l){var n=0;YS_FULL_LIST.forEach(function(o){if((o.tag==='reits'?'reits':'stocks')===kind&&o.t&&YS_WATCH.inList(l.id,o.t))n++;});return {id:l.id,name:l.name,n:n};})
+    .filter(function(l){return l.n>0;});}
 function ysApplyFilter(k){
   if(!YS_FULL_LIST.length)return false;
   var fp=ysFiltPick(YS_FULL_LIST.map(function(o){return o.line;}),YS_FULL_LIST.map(function(o){return o.tag;}),k);
@@ -2227,6 +2243,9 @@ function wireYsNav(rec){
     var L=YS_FULL_LIST.map(function(o){return o.line;}),G=YS_FULL_LIST.map(function(o){return o.tag;});
     YS_FILTERS.forEach(function(f){if(L.length&&f.k!==YS_FILTER&&!ysFiltPick(L,G,f.k).lines.length)return;h+='<button type="button" role="option" class="ysHit'+(f.k===YS_FILTER?' on':'')+'" data-f="'+f.k+'">'+esc(f.label)+(f.k===YS_FILTER?'<em>✓</em>':'')+'</button>';});
     if(!YS_FULL_LIST.length)h+='<div class="ysHitNote">Loading the full list…</div>';
+    var WL=ysListCounts();
+    if(WL.length){h+='<div class="ysHitHead">Your lists</div>';WL.forEach(function(l){var k='wl:'+l.id,on=k===YS_FILTER;
+      h+='<button type="button" role="option" class="ysHit'+(on?' on':'')+'" data-f="'+esc(k)+'">'+esc(l.name)+' <span class="ysHitN">· '+l.n+'</span>'+(on?'<em>✓</em>':'')+'</button>';});}
     lst.innerHTML=h;box.classList.add('on');fMode=true;if(fb)fb.setAttribute('aria-expanded','true');
   }
   function closeBox(){box.classList.remove('on');fMode=false;if(fb)fb.setAttribute('aria-expanded','false');}
