@@ -1237,7 +1237,7 @@ function fieldAB(label,id,key,unit,post,step){
     '<div class="'+cls+'"><input type="number" id="'+id+'" value="'+esc(S[key])+'" step="'+(step||'any')+'"'+minAttr(key)+'><span>'+unit+'</span></div>'+
     '<div class="'+cls+'"><input type="number" data-side="B" data-key="'+key+'" value="'+esc(bOr(key))+'" step="'+(step||'any')+'"'+minAttr(key)+'><span>'+unit+'</span></div></div>';
 }
-function shB(sh,Bp){return Object.assign({},sh,{start:Bp&&Bp.start!=null&&isFinite(Bp.start)?Bp.start:(Bp===S.B&&shBLocked()?Math.round(S.shN*S.B.price*100)/100:sh.start),monthly:Bp&&Bp.monthly!=null&&isFinite(Bp.monthly)?Bp.monthly:sh.monthly,raise:Bp&&Bp.raise!=null&&isFinite(Bp.raise)?Bp.raise:sh.raise,years:S.mode==='div'&&Bp&&Bp.years!=null&&isFinite(Bp.years)?Math.max(1,Math.min(60,Math.round(Bp.years))):sh.years});}
+function shB(sh,Bp){return Object.assign({},sh,{infl:Bp&&Bp.infl!=null&&isFinite(Bp.infl)?Bp.infl:sh.infl,start:Bp&&Bp.start!=null&&isFinite(Bp.start)?Bp.start:(Bp===S.B&&shBLocked()?Math.round(S.shN*S.B.price*100)/100:sh.start),monthly:Bp&&Bp.monthly!=null&&isFinite(Bp.monthly)?Bp.monthly:sh.monthly,raise:Bp&&Bp.raise!=null&&isFinite(Bp.raise)?Bp.raise:sh.raise,years:S.mode==='div'&&Bp&&Bp.years!=null&&isFinite(Bp.years)?Math.max(1,Math.min(60,Math.round(Bp.years))):sh.years});}
 /* starting amount with Compare on: a lock keeps B the same as A; open it to give B its own amount */
 var LOCK_SVG={on:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
   off:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>'};
@@ -1265,18 +1265,17 @@ function yearsAB(){
 }
 /* Inflation / Tax (Dec 24, 2026): one row, one box; the small toggle picks which of the two the box edits */
 function itRow(){
-  var t=S.itab==='tax',ta=+S.tax||0,tb=S.compare?(+bOr('tax')||0):ta,two=S.compare;
+  var t=S.itab==='tax',ta=+S.tax||0,tb=S.compare?(+bOr('tax')||0):ta,two=S.compare,ia=+S.infl||0,ib=S.compare?(+bOr('infl')||0):ia;
   var tLab=(ta>0||tb>0)?(two&&tb!==ta?' '+ta+'/'+tb+'%':' '+ta+'%'):'';
   var tog='<div class="itTog" role="group" aria-label="Inflation or tax">'+
-    '<button type="button" data-itab="infl" class="'+(t?'':'on')+'">Inflation'+(t?' '+(+S.infl||0)+'%':'')+'</button>'+
+    '<button type="button" data-itab="infl" class="'+(t?'':'on')+'">Inflation'+(t?' '+(ia!==ib?ia+'/'+ib:ia)+'%':'')+'</button>'+
     '<button type="button" data-itab="tax" class="'+(t?'on':'')+'" title="Tax rate taken off each year\'s return: dividends in the dividend calculator, the return in the fixed-return calculator. 0% for an IRA or Roth.'+(two?' A and B each have their own rate.':'')+'">Tax'+(!t?tLab:'')+'</button></div>';
   var box=function(attr,val,step,unit){return '<div class="unit post"><input type="number" '+attr+' value="'+esc(val)+'" step="'+step+'" min="0"'+(unit==='%'?' max="100"':'')+'><span>'+unit+'</span></div>';};
   if(!two)return '<div class="f">'+tog+(t?box('id="i_tax"',ta,1,'%'):box('id="i_infl"',S.infl,0.25,'%/yr'))+'</div>';
-  /* Compare on: tax has an A box and a B box (each scenario its own account); inflation is one rate for both,
-     so B shows it as a locked copy, like a locked starting amount */
+  /* Compare on: inflation and tax each have an A box and a B box; B starts as a copy of A until changed */
   return '<div class="f two">'+tog+(t
     ?box('id="i_tax"',ta,1,'%')+box('data-side="B" data-key="tax"',tb,1,'%')
-    :box('id="i_infl"',S.infl,0.25,'%/yr')+'<div class="unit post"><input type="number" readonly tabindex="-1" class="locked" value="'+esc(S.infl)+'" title="Inflation is the same for A and B"><span>%/yr</span></div>')+'</div>';
+    :box('id="i_infl"',S.infl,0.25,'%/yr')+box('data-side="B" data-key="infl"',bOr('infl'),0.25,'%/yr'))+'</div>';
 }
 function field(label,id,val,unit,post,step){
   return '<div class="f"><label for="'+id+'">'+label+'</label><div class="unit '+(post?'post':'pre')+'">'+
@@ -1570,12 +1569,12 @@ function render(soft){
   var A,B;
   if(EDIT&&!setsOn()){loadSet(EDIT.open,true);EDIT=null;}   /* left fixed mode mid-edit: back to the open period */
   if(setsOn()&&EDIT){
-    A=chain(editList('A'),S.mode,S.infl);B=S.compare?chain(editList('B'),S.mode,S.infl):null;
+    A=chain(editList('A'),S.mode,S.infl);B=S.compare?chain(editList('B'),S.mode,bOr('infl')):null;
     var lk=EDIT.k>0?A.marks[EDIT.k-1]:null;
     LOCKVAL=lk!==null?A.filter(function(r){return r.y===lk;})[0].value:null;LOCKVALB=(B&&lk!==null)?B.filter(function(r){return r.y===lk;})[0].value:null;
   }else if(setsOn()){
     A=chain(S.sets.map(function(x){return {sh:x.sh,r:x.A};}).concat([{sh:sh,r:S.A}]),S.mode,S.infl);
-    B=S.compare?chain(S.sets.map(function(x){return {sh:shB(x.sh,x.B),r:x.B};}).concat([{sh:shB(sh,S.B),r:S.B}]),S.mode,S.infl):null;
+    B=S.compare?chain(S.sets.map(function(x){return {sh:shB(x.sh,x.B),r:x.B};}).concat([{sh:shB(sh,S.B),r:S.B}]),S.mode,bOr('infl')):null;
     var lk=A.marks[A.marks.length-1];LOCKVAL=A.filter(function(r){return r.y===lk;})[0].value;
     LOCKVALB=B?B.filter(function(r){return r.y===lk;})[0].value:null;
   }else{A=simulate(sh,S.A,S.mode);B=S.compare?simulate(shB(sh,S.B),S.B,S.mode):null;}
@@ -1651,7 +1650,7 @@ function render(soft){
   }else{
     stats+=st(PO.word+' in year '+Y,money(a.flow),b?money(b.flow):undefined)+
       (PO.all?'':st('Growth share of balance',pct((a.value-a.contrib)/a.value*100,0),b?pct((b.value-b.contrib)/b.value*100,0):undefined))+
-      st('Real growth rate',pct(((1+S.A.ret*(1-TXA/100)/100)/(1+S.infl/100)-1)*100,2),b?pct(((1+S.B.ret*(1-TXB/100)/100)/(1+S.infl/100)-1)*100,2):undefined,TXON?'after tax and inflation':undefined)+
+      st('Real growth rate',pct(((1+S.A.ret*(1-TXA/100)/100)/(1+S.infl/100)-1)*100,2),b?pct(((1+S.B.ret*(1-TXB/100)/100)/(1+(+bOr('infl')||0)/100)-1)*100,2):undefined,TXON?'after tax and inflation':undefined)+
       TR;
     if(S.A.comp===0||(b&&S.B.comp===0))stats+=st('Paid out (not in balance)',money(a.cash),b?money(b.cash):undefined);
     if(TXON)stats+=st('Tax paid, total',money(a.taxCum||0),b?money(b.taxCum||0):undefined,'taken off each year\'s return');
