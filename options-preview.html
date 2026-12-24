@@ -443,7 +443,7 @@ function render(){
     eq=cell('Premium, up front',pct(gP).replace('+',''),usd(prem*N,0))+op('+')+
        cell('Dividends to expiry',pct(gD).replace('+',''),(u.div/P0*100).toFixed(2)+'% yield at today\'s price · '+usd(D*N,0))+op('+')+
        cell('Stock to strike',pct(gS),(K>=P0?'+':'−')+usd(Math.abs(K-P0)*N,0)+' · '+usd(P0)+' → '+usd(K)+'<div class="odds">Odds by expiry: <b>'+(hitH==null?'–':hitH+'%')+'</b> history · '+Math.round(G.prob*100)+'% model</div>')+op('=')+
-       split('Total if not called',pct(tn),pct(ann(tn))+' a year · stock price unchanged, you keep the shares','Total if called',pct(tc),pct(ann(tc))+' a year · '+mo+' months');
+       split('Total if not called',pct(tn),pct(ann(tn))+' a year · shares kept','Total if called',pct(tc),pct(ann(tc))+' a year · '+mo+' months');
     eqNote='';}
   else{var gP2=prem/K*100,gI=r*T*100,tp=gP2+gI,net=K-prem,yAt=u.div/net*100;
     eq=cell('Premium, up front',pct(gP2).replace('+',''),usd(prem*N,0)+' on '+usd(K*N,0)+' secured')+op('+')+cell('Interest on the cash',pct(gI).replace('+',''),(r*100).toFixed(2)+'% a year')+op('=')+split('Total if not assigned',pct(tp),pct(ann(tp))+' a year · '+mo+' months<div class="odds">Odds not assigned: <b>'+(hitH==null?'–':(100-hitH)+'%')+'</b> history · '+(100-Math.round(G.prob*100))+'% model</div>','If assigned at '+usd(K),usd(net)+' net',yAt.toFixed(2)+'% yield on cost · '+sg(sig(net)));
