@@ -1266,7 +1266,7 @@ function yearsAB(){
 function itRow(){
   var t=S.itab==='tax',tv=+S.tax||0;
   return '<div class="f"><div class="itTog" role="group" aria-label="Inflation or tax">'+
-    '<button type="button" data-itab="infl" class="'+(t?'':'on')+'">Inflation</button>'+
+    '<button type="button" data-itab="infl" class="'+(t?'':'on')+'">Inflation'+(t?' '+(+S.infl||0)+'%':'')+'</button>'+
     '<button type="button" data-itab="tax" class="'+(t?'on':'')+'" title="Tax rate taken off each year\'s return: dividends here, the return in the fixed-return calculator. 0% for an IRA or Roth.">Tax'+(tv>0&&!t?' '+tv+'%':'')+'</button></div>'+
     '<div class="unit post">'+(t
       ?'<input type="number" id="i_tax" value="'+esc(tv)+'" step="1" min="0" max="100"><span>%</span>'
