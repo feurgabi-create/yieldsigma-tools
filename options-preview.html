@@ -441,16 +441,16 @@ function render(){
   if(cc){var gS=(K-P0)/P0*100,gP=prem/P0*100,gD=D/P0*100,tc=gS+gP+gD,tn=gP+gD;
     eq=cell('Premium, up front',pct(gP).replace('+',''),usd(prem*N,0))+op('+')+
        cell('Dividends to expiry',pct(gD).replace('+',''),(u.div/P0*100).toFixed(2)+'% yield at today\'s price · '+usd(D*N,0))+op('+')+
-       cell('Stock to strike',pct(gS),(K>=P0?'+':'−')+usd(Math.abs(K-P0)*N,0)+' · '+usd(P0)+' → '+usd(K)+'<div class="odds">Odds of reaching it by expiry: <b>'+(hitH==null?'–':hitH+'%')+'</b> history · '+Math.round(G.prob*100)+'% model</div>')+op('=')+
+       cell('Stock to strike',pct(gS),(K>=P0?'+':'−')+usd(Math.abs(K-P0)*N,0)+' · '+usd(P0)+' → '+usd(K)+'<div class="odds">Odds by expiry: <b>'+(hitH==null?'–':hitH+'%')+'</b> history · '+Math.round(G.prob*100)+'% model</div>')+op('=')+
        cell('Total if called',pct(tc),pct(ann(tc))+' a year · '+mo+' months',1);
     eqNote='If not called, with the stock price unchanged: '+pct(tn)+' (premium + dividends), and you keep the shares.';}
   else{var gP2=prem/K*100,gI=r*T*100,tp=gP2+gI,net=K-prem,yAt=u.div/net*100;
-    eq=cell('Premium, up front',pct(gP2).replace('+',''),usd(prem*N,0)+' on '+usd(K*N,0)+' secured')+op('+')+cell('Interest on the cash',pct(gI).replace('+',''),(r*100).toFixed(2)+'% a year')+op('=')+cell('Total if not assigned',pct(tp),pct(ann(tp))+' a year · '+mo+' months<div class="odds">Odds of not being assigned: <b>'+(hitH==null?'–':(100-hitH)+'%')+'</b> history · '+(100-Math.round(G.prob*100))+'% model</div>',1);
+    eq=cell('Premium, up front',pct(gP2).replace('+',''),usd(prem*N,0)+' on '+usd(K*N,0)+' secured')+op('+')+cell('Interest on the cash',pct(gI).replace('+',''),(r*100).toFixed(2)+'% a year')+op('=')+cell('Total if not assigned',pct(tp),pct(ann(tp))+' a year · '+mo+' months<div class="odds">Odds not assigned: <b>'+(hitH==null?'–':(100-hitH)+'%')+'</b> history · '+(100-Math.round(G.prob*100))+'% model</div>',1);
     eqNote='If assigned at '+usd(K)+': you own the stock at a net '+usd(net)+', a '+yAt.toFixed(2)+'% dividend yield on that cost ('+sg(sig(net))+').';}
   body+='<h2>The trade</h2><div class="eq">'+eq+'</div><div class="note">'+eqNote+'</div><div class="tiles t3">'+
    '<div class="tile"><div class="k">Time decay (theta)</div><div class="v pos">+'+usd(-G.theta*100*n)+' <small>a day today</small></div></div>'+
    '<div class="tile"><div class="k">Implied volatility</div><div class="v">'+(iv*100).toFixed(1)+'% <small>from your premium</small></div></div>'+
-   '<div class="tile"><div class="k">'+(cc?'Odds of being called (model)':'Odds of assignment (model)')+'</div><div class="v">'+(G.prob*100).toFixed(0)+'% <small>delta '+Math.abs(G.delta).toFixed(2)+'</small></div></div></div>'+
+   '<div class="tile"><div class="k">Breakeven</div><div class="v">'+usd(BE)+' <small>'+sg(sig(BE))+' · '+(u.div/BE*100).toFixed(2)+'% yield</small></div></div></div>'+
    '<div class="note">Per position: delta '+sn(-G.delta*100*n,0)+' shares · gamma '+sn(-G.gamma*100*n,2)+' · vega −'+usd(G.vega*100*n)+' per volatility point. Short option: theta works for you, a rise in volatility against you.</div>';
   // curve
   var marks=[[sig(BE),'Breakeven '+usd(BE),'gold'],[z0,'Today '+usd(P0),'ink'],[sig(K),'Strike '+usd(K),'jade']];
