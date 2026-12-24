@@ -350,7 +350,7 @@ header,#app{max-width:900px;width:100%;margin-left:auto;margin-right:auto}
 .bellw{max-width:900px}
 .ftab th:first-child{text-align:left;font-weight:500;color:var(--ink);font-size:12.5px}.ftab td:first-child{color:var(--muted);white-space:normal}.ftab td[title],.ftab th[title]{cursor:help}.ftab td[title]{text-decoration:underline dotted;text-underline-offset:3px}
 .side{font-size:12px;color:var(--muted);margin:2px 0 4px}
-#bsl{width:calc(100% * 500 / 560);margin:2px 0 0 calc(100% * 30 / 560);accent-color:var(--jade);direction:ltr}
+#bsl{width:calc(100% * 840 / 900);margin:2px 0 0 calc(100% * 30 / 900);accent-color:var(--jade);direction:ltr}
 .sro{display:flex;flex-wrap:wrap;gap:4px 18px;padding:8px 12px;background:var(--panel);border-radius:8px;font-size:12.5px;color:var(--muted);margin-top:4px}.sro b{font-weight:600;color:var(--ink)}.sro b.pos{color:var(--jade)}.sro b.neg{color:var(--rust)}.sro b.gold{color:var(--gold)}.sro .sp1{flex-basis:100%}
 #err{color:var(--rust)}
 @media(max-width:760px){.grid2{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}td,th{padding:5px 5px}.tw{overflow-x:auto}}
@@ -491,7 +491,7 @@ function render(){
   var rgF=function(a,b){var x=Math.round(Math.min(a,b)*100),y=Math.round(Math.max(a,b)*100);return x===y?x+'%':x+'–'+y+'%';};
   window.__optFc=function(zz){
     for(var i=0;i<snaps.length;i++)if(Math.abs(zz-snaps[i])<0.05){zz=snaps[i];break;}
-    var L=pOf(zz),up=L>=P0,lr=L/P0,X=30+(Math.max(-3,Math.min(3,zz))+3)/6*500;
+    var L=pOf(zz),up=L>=P0,lr=L/P0,X=30+(Math.max(-3,Math.min(3,zz))+3)/6*840;
     var m=document.getElementById('bmk');if(m){m.setAttribute('x1',X);m.setAttribute('x2',X);}var d=document.getElementById('bmkd');if(d)d.setAttribute('cx',X);
     var rising=cc?up:!up; /* the option gains value in this direction: the "sell later" side */
     var head='<tr><th>'+S.t+' at <b>'+usd(L)+'</b> <span class="note">'+pct((lr-1)*100)+' · '+sg(zz)+'</span></th>'+wsF.map(function(w){return '<th>Within '+w+(w===1?' month':' months')+'</th>';}).join('')+'<th title="Where the stock price ended, at the option\'s expiry">At expiry ('+M+' mo)</th></tr>';
@@ -531,7 +531,7 @@ function exitLine(cc,zs,K,u,P0,prem,D,T){
   if(cc)return 'If called at '+usd(K)+', the stock would be at '+sg(zs)+' or lower, a '+(u.div/K*100).toFixed(2)+'% yield or less. Your total to expiry would be '+pct((K-P0+prem+D)/P0*100)+'. If that\'s the trim zone for you, the call works as a <b>paid sell order</b>.';
   return 'If assigned at '+usd(K)+', you own the stock at '+sg(zs)+' (a '+(u.div/K*100).toFixed(2)+'% yield), with a net cost of '+usd(K-prem)+' after the premium. From there, selling calls on the shares turns it into the covered call on this page.';}
 /* bell with marks */
-function bell(marks,withSl){var W=560,H=220,L=30,R=530,B=180,Tp=26,x=function(z){return L+(Math.max(-3,Math.min(3,z))+3)/6*(R-L);},y=function(z){return B-(B-Tp)*Math.exp(-z*z/2);};
+function bell(marks,withSl){var W=900,H=190,L=30,R=870,B=148,Tp=30,x=function(z){return L+(Math.max(-3,Math.min(3,z))+3)/6*(R-L);},y=function(z){return B-(B-Tp)*Math.exp(-z*z/2);};
   var d='';for(var z=-3;z<=3.001;z+=0.05)d+=(d?' L':'M')+x(z).toFixed(1)+','+y(z).toFixed(1);
   var col={gold:'var(--gold)',ink:'var(--ink)',jade:'var(--jade)'},s='<svg viewBox="0 0 '+W+' '+H+'" width="100%"><path d="'+d+'" fill="none" stroke="var(--muted)" stroke-width="1.4"/><line x1="'+L+'" x2="'+R+'" y1="'+B+'" y2="'+B+'" stroke="var(--rule)"/>';
   for(var k=-3;k<=3;k++)s+='<text x="'+x(k)+'" y="'+(B+15)+'" text-anchor="middle">'+(k>0?'+':k<0?'−':'')+Math.abs(k)+'σ</text>';
