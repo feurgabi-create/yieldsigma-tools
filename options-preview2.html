@@ -504,9 +504,15 @@ function render(){
     var r2='<tr><td title="What the option is worth if the stock price is at this level then (same implied volatility, time left by then); change against today\'s premium">'+(cc?'Call':'Put')+' value there</td>'+wsF.map(function(w){var v=valAt(L,w),dv=v-nowC;return '<td>'+usd(v,0)+' <span class="'+(dv>=0?'pos':'neg')+'">'+(dv>=0?'+':'−')+usd(Math.abs(dv),0)+'</span></td>';}).join('')+
       '<td>'+usd(Math.max(0,cc?L-K:K-L)*100,0)+' <span class="note">intrinsic</span></td></tr>';
     var r3;
-    if(rising){r3='<tr><td title="The option never got back above today\'s premium within the time frame: the cost of waiting when the stock does not cooperate">Never back above today\'s '+usd(nowC,0)+'</td>'+wsF.map(function(w){var P=PC[w];if(!P.length)return '<td>–</td>';
-        var A=P.filter(function(pa){return pa.every(function(x,j){return valAt(P0*x,j+1)<=nowC;});}).length/P.length,
-            B=P.filter(function(pa){return pa.every(function(x,j){return valAt(P0*x*(cc?1+g.up:1-g.dn),j+1)<=nowC;});}).length/P.length;
+    if(rising){
+      /* inverse of row 1 with the time decay built in: per month-end, the level to clear is the slider price or the
+         higher price the option needs to be worth more than today's premium (the decay bar), whichever is further */
+      var bar=function(j){var lo=P0*0.3,hi=P0*3;for(var it=0;it<60;it++){var m2=(lo+hi)/2,v=valAt(m2,j);if(cc?(v>nowC):(v<nowC))hi=m2;else lo=m2;}return (lo+hi)/2;};
+      var bars={};for(var j0=1;j0<=Math.max.apply(null,wsF.concat([1]));j0++)bars[j0]=bar(j0);
+      var clr=function(x,j){var lv=cc?Math.max(L,bars[j]):Math.min(L,bars[j]);return cc?P0*x>=lv:P0*x<=lv;};
+      r3='<tr><td title="Chance the '+(cc?'call':'put')+' is never worth more than today\'s '+usd(nowC,0)+' at this stock price within the time frame: '+S.t+' never reaches the slider price, or the price needed to outrun the time decay, whichever is further">Premium never above today\'s '+usd(nowC,0)+'</td>'+wsF.map(function(w){var P=PC[w];if(!P.length)return '<td>–</td>';
+        var A=P.filter(function(pa){return !pa.some(function(x,j){return clr(x,j+1);});}).length/P.length,
+            B=P.filter(function(pa){return !pa.some(function(x,j){return clr(x*(cc?1+g.up:1-g.dn),j+1);});}).length/P.length;
         return '<td class="neg">'+rgF(A,B)+'</td>';}).join('')+'<td>–</td></tr>';}
     else{r3='<tr><td title="Share of today\'s premium kept if the option is bought back at this level then">Premium kept if bought back there</td>'+wsF.map(function(w){var v=valAt(L,w);return '<td class="pos">'+Math.max(0,Math.round((1-v/nowC)*100))+'%</td>';}).join('')+'<td class="pos">'+Math.max(0,Math.round((1-Math.max(0,cc?L-K:K-L)*100/nowC)*100))+'%</td></tr>';}
     var r4='<tr><td title="Net credit of rolling the option at this level then: buy it back, sell the same strike 12 months further out">Roll credit there (out 12 months)</td>'+wsF.map(function(w){var tl=Math.max(1e-4,T-w/12),c=(bs(kind,L,K,tl+1,r,q,iv)-bs(kind,L,K,tl,r,q,iv))*100;return '<td class="'+(c>=0?'pos':'neg')+'">'+(c>=0?'+':'−')+usd(Math.abs(c),0)+'</td>';}).join('')+'<td>'+(function(){var c=bs(kind,L,K,1,r,q,iv)*100-Math.max(0,cc?L-K:K-L)*100;return '<span class="'+(c>=0?'pos':'neg')+'">'+(c>=0?'+':'−')+usd(Math.abs(c),0)+'</span>';})()+'</td></tr>';
