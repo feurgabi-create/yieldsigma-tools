@@ -485,7 +485,7 @@ function render(){
   var marks=[[sig(BE),'Breakeven '+usd(BE),'gold'],[z0,'Today '+usd(P0),'ink'],[sig(K),'Strike '+usd(K),'jade']];
   var zLo=Math.max(-2,(0.2-u.avg)/u.sd),pOf=function(zz){return u.div/((u.avg+zz*u.sd)/100);};
   var snaps=[sig(K),sig(BE),z0,-1,-0.5,0.5,1].filter(function(v){return v>=zLo&&v<=2;});
-  var g=GAP[S.t];if(!(g&&isFinite(g.up)))g={up:0.03,dn:0.03,fb:1};
+  var vv=+u.vol;if(vv>0&&vv<2)vv*=100;var g=GAP[S.t];if(vv>0&&isFinite(vv))g={up:vv/2000,dn:vv/2000}; /* intramonth band, each side: Yield Sigma Volatility ÷ 20 */ else if(!(g&&isFinite(g.up)))g={up:0.03,dn:0.03,fb:1};
   var wsF=[1,2,3,4,6].filter(function(w){return w<M;});
   var PC={};wsF.concat([M]).forEach(function(w){PC[w]=pathCases(h,z0,w,band);});
   var nowC=prem*100,valAt=function(P,j){return bs(kind,P,K,Math.max(1e-4,T-j/12),r,q,iv)*100;};
