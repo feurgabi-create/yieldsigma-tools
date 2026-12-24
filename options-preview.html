@@ -346,6 +346,7 @@ var U={},HIST={},ready=0,S=null;
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function pct(v,d){if(v==null||!isFinite(v))return '–';d=d==null?1:d;return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d)+'%';}
+function sn(v,d){return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);}
 function sg(v){return (v>=0?'+':'−')+Math.abs(v).toFixed(2)+'σ';}
 function usd(v,d){return '$'+(+v).toFixed(d==null?2:d);}
 function cls(v){return v>0.05?'pos':v<-0.05?'neg':'';}
@@ -429,7 +430,7 @@ function render(){
    '<div class="tile"><div class="k">Time decay (theta)</div><div class="v pos">+'+usd(-G.theta*100*n)+' <small>a day today</small></div></div>'+
    '<div class="tile"><div class="k">Implied volatility</div><div class="v">'+(iv*100).toFixed(1)+'% <small>from your premium</small></div></div>'+
    '<div class="tile"><div class="k">'+(cc?'Odds of being called (model)':'Odds of assignment (model)')+'</div><div class="v">'+(G.prob*100).toFixed(0)+'% <small>delta '+Math.abs(G.delta).toFixed(2)+'</small></div></div></div>'+
-   '<div class="note">Per position: delta '+(-G.delta*100*n).toFixed(0)+' shares · gamma '+(-G.gamma*100*n).toFixed(2)+' · vega −'+usd(G.vega*100*n)+' per volatility point. Short option: theta works for you, a rise in volatility against you.</div>';
+   '<div class="note">Per position: delta '+sn(-G.delta*100*n,0)+' shares · gamma '+sn(-G.gamma*100*n,2)+' · vega −'+usd(G.vega*100*n)+' per volatility point. Short option: theta works for you, a rise in volatility against you.</div>';
   // curve
   var marks=[[sig(BE),'Breakeven '+usd(BE),'gold'],[z0,'Today '+usd(P0),'ink'],[sig(K),'Strike '+usd(K),'jade']];
   body+='<h2>1 · Where the trade sits on the curve</h2><div class="grid2"><div>'+bell(marks)+'</div><div class="tw"><table><thead><tr><th></th><th>Stock price</th><th>Dividend yield</th><th>σ</th></tr></thead><tbody>'+
