@@ -194,6 +194,10 @@ body{background:var(--shell);color:var(--ink);font:14px/1.5 var(--mono);-webkit-
 .flowTog{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin:2px 0 10px}
 .flowTog button{border:0;background:var(--field);padding:6px 12px;font:600 11.5px var(--mono);color:var(--muted);cursor:pointer}
 .flowTog button.on{background:var(--jade);color:#fff}
+.itTog{display:inline-flex;justify-self:start;border:1px solid var(--rule);border-radius:7px;overflow:hidden}
+.itTog button{border:0;background:var(--field);padding:5px 9px;font:600 11px var(--mono);color:var(--muted);cursor:pointer;white-space:nowrap}
+.itTog button.on{background:color-mix(in srgb,var(--jade) 16%,var(--field));color:var(--ink)}
+.f.two .itTog{flex-direction:column}.f.two .itTog button{text-align:left;padding:4px 8px}.f.two .itTog button+button{border-top:1px solid var(--rule)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:4px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.5;white-space:nowrap;opacity:0;transition:opacity .12s,left .16s ease-out}
@@ -578,7 +582,7 @@ window.__sd={SCHEMA_STOCKS:SCHEMA_STOCKS,SCHEMA_REITS:SCHEMA_REITS,parseRow:pars
 'use strict';
 /* Opening values. The editor's "Copy website code" writes the values set in
    its preview here, so the published calculator opens the way it was left. */
-var DEFAULTS={"wd":false,"mode":"div","start":10000,"monthly":0,"raise":3,"years":10,"infl":3,"compare":false,"fade":false,"revert":false,"revLock":true,"A":{"ret":7,"comp":12,"yield":3.5,"dgr":7,"pg":7,"reinvest":true,"lr":8,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"B":{"ret":5,"comp":12,"yield":1.5,"dgr":10,"pg":10,"reinvest":true,"lr":8,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"pick":{"scope":"all","band":25,"step":2,"cap":15}};
+var DEFAULTS={"wd":false,"mode":"div","start":10000,"monthly":0,"raise":3,"years":10,"infl":3,"tax":0,"itab":"infl","compare":false,"fade":false,"revert":false,"revLock":true,"A":{"ret":7,"comp":12,"yield":3.5,"dgr":7,"pg":7,"reinvest":true,"lr":8,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"B":{"ret":5,"comp":12,"yield":1.5,"dgr":10,"pg":10,"reinvest":true,"lr":8,"fy":10,"ty":3,"ry":4,"ticker":null,"tname":null,"edited":false,"note":""},"pick":{"scope":"all","band":25,"step":2,"cap":15}};
 
 var S=JSON.parse(JSON.stringify(DEFAULTS));
 function $(s){return document.querySelector(s);}
@@ -936,10 +940,13 @@ function annualizedReturn(cf){
 }
 function simulate(sh,r,mode){
   var Y=Math.max(1,Math.min(60,Math.round(sh.years)));
-  var m=sh.monthly,rows=[],contrib=sh.start,wd=!!sh.wd,wdr=0,dep=0;   /* wd: withdrawal mode, money comes out each month */
+  var m=sh.monthly,rows=[],contrib=sh.start,wd=!!sh.wd,wdr=0,dep=0;
+  /* Tax (Dec 24, 2026): one rate set by the visitor, taken off each year's return as it is earned: the dividends in the
+     dividend calculator, the return in the fixed-return calculator. 0% = untaxed (IRA, Roth). */
+  var tx=Math.max(0,Math.min(100,+(r&&r.tax!=null&&isFinite(r.tax)?r.tax:S.tax)||0))/100,taxCum=0;   /* B can carry its own rate (S.B.tax) */   /* wd: withdrawal mode, money comes out each month */
   /* month-by-month money in (negative) and out (positive), for the annualized return */
   var cf=[];for(var ci=0;ci<=12*Y;ci++)cf.push(0);cf[0]-=sh.start;
-  rows.push({y:0,contrib:contrib,value:sh.start,flow:0,cash:0,inc:0,wdr:0,wy:0});
+  rows.push({y:0,contrib:contrib,value:sh.start,flow:0,cash:0,inc:0,wdr:0,wy:0,taxCum:0});
   if(mode==='fixed'){
     /* comp 0 = "None (paid out)": the return is paid out each month instead of added to the
        balance (like dividends not reinvested), so the balance stays at the money put in */
@@ -949,10 +956,10 @@ function simulate(sh,r,mode){
       for(var mo=1;mo<=12;mo++){
         if(wd){var tk=Math.min(m,bal);bal-=tk;wdr+=tk;wy+=tk;cf[(y-1)*12+mo-1]+=tk;if(bal<=0.005&&!dep)dep=y;}
         else{bal+=m;contrib+=m;added+=m;cf[(y-1)*12+mo-1]-=m;}
-        if(n===0){var e=bal*rate/12;paid+=e;fcash+=e;cf[(y-1)*12+mo]+=e;}
-        else if(mo%(12/n)===0)bal*=1+rate/n;
+        if(n===0){var e=bal*rate/12;taxCum+=e*tx;e*=1-tx;paid+=e;fcash+=e;cf[(y-1)*12+mo]+=e;}
+        else if(mo%(12/n)===0){var g=bal*rate/n;taxCum+=g*tx;bal+=g*(1-tx);}
       }
-      rows.push({y:y,contrib:contrib,value:bal,flow:n===0?paid:bal-startBal-added+wy,cash:fcash,inc:0,wdr:wdr,wy:wy});
+      rows.push({y:y,contrib:contrib,value:bal,flow:n===0?paid:bal-startBal-added+wy,cash:fcash,inc:0,wdr:wdr,wy:wy,taxCum:taxCum});
       m*=1+sh.raise/100;
     }
   }else{
@@ -980,7 +987,7 @@ function simulate(sh,r,mode){
         if(wd){var ts=Math.min(m/P,shares);shares-=ts;wdr+=ts*P;wy2+=ts*P;cf[(y2-1)*12+mo2]+=ts*P;if(shares*P<=0.005&&!dep){dep=y2;shares=0;}}
         else{shares+=m/P;bought+=m/P;contrib+=m;cf[(y2-1)*12+mo2]-=m;}
         if(mo2%3===0){
-          var pay=shares*D/4;inc+=pay;divCum+=pay;
+          var pay=shares*D/4;taxCum+=pay*tx;pay*=1-tx;inc+=pay;divCum+=pay;
           if(r.reinvest)shares+=pay/P;else{cash+=pay;cf[(y2-1)*12+mo2]+=pay;}
         }
       }
@@ -988,7 +995,7 @@ function simulate(sh,r,mode){
          (shares held now x next year's dividend per share), divided by the money put in */
       var fwd=shares*D*(1+rateIn(r.dgr,y2+1)/100);
       rows.push({y:y2,contrib:contrib,value:shares*P,flow:inc,cash:cash,inc:inc,fwd:fwd,divCum:divCum,g:rateIn(r.dgr,y2),wdr:wdr,wy:wy2,
-        yl:D/P*100,pgy:(P/Pprev-1)*100,pI:P/100,dI:D/D0,sh:shares,shB:bought});
+        yl:D/P*100,pgy:(P/Pprev-1)*100,pI:P/100,dI:D/D0,sh:shares,shB:bought,taxCum:taxCum});
       Pprev=P;
       m*=1+sh.raise/100;
     }
@@ -1003,16 +1010,16 @@ function simulate(sh,r,mode){
    locked balance with its own inputs, as if the balance moved into a new holding. */
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function chain(list,mode,infl){
-  var rows=[],base={y:0,contrib:0,wdr:0,cash:0,divCum:0},cfAll=[],marks=[],dep=0,carry=0;
+  var rows=[],base={y:0,contrib:0,wdr:0,cash:0,divCum:0,taxCum:0},cfAll=[],marks=[],dep=0,carry=0;
   list.forEach(function(seg,k){
     var sh=clone(seg.sh);if(k>0)sh.start=carry;
     var R=simulate(sh,seg.r,mode),startC=k===0?0:sh.start,off=base.y*12;
     R.cf0.forEach(function(v,t){if(k>0&&t===0)v+=sh.start;cfAll[off+t]=(cfAll[off+t]||0)+v;});
     R.forEach(function(r,i){if(k>0&&i===0)return;
       var o=Object.assign({},r);o.y=base.y+r.y;o.contrib=base.contrib+r.contrib-startC;o.wdr=base.wdr+r.wdr;o.cash=base.cash+(r.cash||0);
-      o.divCum=base.divCum+(r.divCum||0);o.seg=k;rows.push(o);});
+      o.divCum=base.divCum+(r.divCum||0);o.taxCum=base.taxCum+(r.taxCum||0);o.seg=k;rows.push(o);});
     if(R.dep&&!dep)dep=base.y+R.dep;
-    var last=rows[rows.length-1];base={y:last.y,contrib:last.contrib,wdr:last.wdr,cash:last.cash,divCum:last.divCum};carry=last.value;
+    var last=rows[rows.length-1];base={y:last.y,contrib:last.contrib,wdr:last.wdr,cash:last.cash,divCum:last.divCum,taxCum:last.taxCum||0};carry=last.value;
     if(k<list.length-1)marks.push(last.y);
   });
   for(var t=0;t<cfAll.length;t++)if(!cfAll[t])cfAll[t]=0;
@@ -1053,7 +1060,7 @@ function setMarks(A,Y){
 /* ---------------- inputs ---------------- */
 /* Hard floors: money and yield can't go below 0, years and fade length below 1.
    The arrows stop there and typed values are pulled back up to it. */
-var MINS={start:0,monthly:0,years:1,yield:0,fy:1,ty:0.1,ry:1};
+var MINS={tax:0,start:0,monthly:0,years:1,yield:0,fy:1,ty:0.1,ry:1};
 function minAttr(key){return MINS.hasOwnProperty(key)?' min="'+MINS[key]+'"':'';}
 function floorOf(key,v){return (MINS.hasOwnProperty(key)&&v<MINS[key])?MINS[key]:v;}
 /* with Compare on: A in the usual box (shared field), B in its own box beside it */
@@ -1065,7 +1072,7 @@ function fieldAB(label,id,key,unit,post,step){
     '<div class="'+cls+'"><input type="number" id="'+id+'" value="'+esc(S[key])+'" step="'+(step||'any')+'"'+minAttr(key)+'><span>'+unit+'</span></div>'+
     '<div class="'+cls+'"><input type="number" data-side="B" data-key="'+key+'" value="'+esc(bOr(key))+'" step="'+(step||'any')+'"'+minAttr(key)+'><span>'+unit+'</span></div></div>';
 }
-function shB(sh,Bp){return Object.assign({},sh,{start:Bp&&Bp.start!=null&&isFinite(Bp.start)?Bp.start:(Bp===S.B&&shBLocked()?Math.round(S.shN*S.B.price*100)/100:sh.start),monthly:Bp&&Bp.monthly!=null&&isFinite(Bp.monthly)?Bp.monthly:sh.monthly,raise:Bp&&Bp.raise!=null&&isFinite(Bp.raise)?Bp.raise:sh.raise,years:S.mode==='div'&&Bp&&Bp.years!=null&&isFinite(Bp.years)?Math.max(1,Math.min(60,Math.round(Bp.years))):sh.years});}
+function shB(sh,Bp){return Object.assign({},sh,{infl:Bp&&Bp.infl!=null&&isFinite(Bp.infl)?Bp.infl:sh.infl,start:Bp&&Bp.start!=null&&isFinite(Bp.start)?Bp.start:(Bp===S.B&&shBLocked()?Math.round(S.shN*S.B.price*100)/100:sh.start),monthly:Bp&&Bp.monthly!=null&&isFinite(Bp.monthly)?Bp.monthly:sh.monthly,raise:Bp&&Bp.raise!=null&&isFinite(Bp.raise)?Bp.raise:sh.raise,years:S.mode==='div'&&Bp&&Bp.years!=null&&isFinite(Bp.years)?Math.max(1,Math.min(60,Math.round(Bp.years))):sh.years});}
 /* starting amount with Compare on: a lock keeps B the same as A; open it to give B its own amount */
 var LOCK_SVG={on:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
   off:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>'};
@@ -1090,6 +1097,20 @@ function yearsAB(){
   return '<div class="f two"><label for="i_years">Years <button type="button" class="lockAB'+(lk?' on':'')+'" id="lockYears" title="'+(lk?'A and B run the same years. Click to set B on its own':'B has its own years. Click to make them the same as A')+'">'+(lk?LOCK_SVG.on:LOCK_SVG.off)+'</button></label>'+
     '<div class="unit post"><input type="number" id="i_years" value="'+esc(S.years)+'" step="1"'+minAttr('years')+'><span>yrs</span></div>'+
     '<div class="unit post"><input type="number" '+(lk?'readonly tabindex="-1" class="locked" value="'+esc(S.years)+'"':'data-side="B" data-key="years" value="'+esc(S.B.years)+'"')+' step="1"'+minAttr('years')+'><span>yrs</span></div></div>';
+}
+/* Inflation / Tax (Dec 24, 2026): one row, one box; the small toggle picks which of the two the box edits */
+function itRow(){
+  var t=S.itab==='tax',ta=+S.tax||0,tb=S.compare?(+bOr('tax')||0):ta,two=S.compare,ia=+S.infl||0,ib=S.compare?(+bOr('infl')||0):ia;
+  var tLab=(ta>0||tb>0)?(two&&tb!==ta?' '+ta+'/'+tb+'%':' '+ta+'%'):'';
+  var tog='<div class="itTog" role="group" aria-label="Inflation or tax">'+
+    '<button type="button" data-itab="infl" class="'+(t?'':'on')+'">Inflation'+(t?' '+(ia!==ib?ia+'/'+ib:ia)+'%':'')+'</button>'+
+    '<button type="button" data-itab="tax" class="'+(t?'on':'')+'" title="Tax rate taken off each year\'s return: dividends in the dividend calculator, the return in the fixed-return calculator. 0% for an IRA or Roth.'+(two?' A and B each have their own rate.':'')+'">Tax'+(!t?tLab:'')+'</button></div>';
+  var box=function(attr,val,step,unit){return '<div class="unit post"><input type="number" '+attr+' value="'+esc(val)+'" step="'+step+'" min="0"'+(unit==='%'?' max="100"':'')+'><span>'+unit+'</span></div>';};
+  if(!two)return '<div class="f">'+tog+(t?box('id="i_tax"',ta,1,'%'):box('id="i_infl"',S.infl,0.25,'%/yr'))+'</div>';
+  /* Compare on: inflation and tax each have an A box and a B box; B starts as a copy of A until changed */
+  return '<div class="f two">'+tog+(t
+    ?box('id="i_tax"',ta,1,'%')+box('data-side="B" data-key="tax"',tb,1,'%')
+    :box('id="i_infl"',S.infl,0.25,'%/yr')+box('data-side="B" data-key="infl"',bOr('infl'),0.25,'%/yr'))+'</div>';
 }
 function field(label,id,val,unit,post,step){
   return '<div class="f"><label for="'+id+'">'+label+'</label><div class="unit '+(post?'post':'pre')+'">'+
@@ -1155,7 +1176,7 @@ function inputsHtml(){
     (S.mode==='fixed'&&EDIT?'<div class="setRow"><span class="setInfo">Editing P'+np+(EDIT.k>0?' from yr '+S.sets.slice(0,EDIT.k).reduce(function(a,x){return a+x.sh.years;},0):'')+'</span><button type="button" id="setDone">Done</button><button type="button" class="lnk" id="setCancel">Cancel</button></div>':'')+
     (S.mode==='fixed'&&!EDIT?'<div class="setRow">'+((S.sets||[]).length<3?'<button type="button" id="setBtn" title="Lock the years so far; the next period continues from that balance with new inputs">Set</button>':'')+
       (SO?'<span class="setInfo">P'+np+' from yr '+S.sets.reduce(function(a,x){return a+x.sh.years;},0)+'</span><button type="button" class="lnk" id="setUndo">Clear last</button><button type="button" class="lnk" id="setAll">Clear all</button>':'')+'</div>':'')+
-    field('Inflation','i_infl',S.infl,'%/yr',true,0.25);
+    itRow();
   if(S.mode!=='div')h+='<h3>Return assumptions</h3>';
   /* Compare (Dec 19, 2026): open to members and trials whether or not the full assumptions are open; non-members keep the PRO tag */
   h+='<div class="zoneSep"></div><label class="chk"><input type="checkbox" id="i_compare"'+(S.compare?' checked':'')+(proState().ok?'':' disabled')+'> '+(proState().ok?'Compare a second scenario/stock':hov('Compare a second scenario/stock','compare')+bait('compare'))+'</label>';
@@ -1383,12 +1404,12 @@ function render(soft){
   var A,B;
   if(EDIT&&!setsOn()){loadSet(EDIT.open,true);EDIT=null;}   /* left fixed mode mid-edit: back to the open period */
   if(setsOn()&&EDIT){
-    A=chain(editList('A'),S.mode,S.infl);B=S.compare?chain(editList('B'),S.mode,S.infl):null;
+    A=chain(editList('A'),S.mode,S.infl);B=S.compare?chain(editList('B'),S.mode,bOr('infl')):null;
     var lk=EDIT.k>0?A.marks[EDIT.k-1]:null;
     LOCKVAL=lk!==null?A.filter(function(r){return r.y===lk;})[0].value:null;LOCKVALB=(B&&lk!==null)?B.filter(function(r){return r.y===lk;})[0].value:null;
   }else if(setsOn()){
     A=chain(S.sets.map(function(x){return {sh:x.sh,r:x.A};}).concat([{sh:sh,r:S.A}]),S.mode,S.infl);
-    B=S.compare?chain(S.sets.map(function(x){return {sh:shB(x.sh,x.B),r:x.B};}).concat([{sh:shB(sh,S.B),r:S.B}]),S.mode,S.infl):null;
+    B=S.compare?chain(S.sets.map(function(x){return {sh:shB(x.sh,x.B),r:x.B};}).concat([{sh:shB(sh,S.B),r:S.B}]),S.mode,bOr('infl')):null;
     var lk=A.marks[A.marks.length-1];LOCKVAL=A.filter(function(r){return r.y===lk;})[0].value;
     LOCKVALB=B?B.filter(function(r){return r.y===lk;})[0].value:null;
   }else{A=simulate(sh,S.A,S.mode);B=S.compare?simulate(shB(sh,S.B),S.B,S.mode):null;}
@@ -1442,6 +1463,7 @@ function render(soft){
      :'<div class="v">'+totR(a)+'</div><div class="v" title="Stock price at the end of year '+a.y+'">'+(pxA||'–')+'</div>')+
       '</div>'
     :st('Total return',totR(a),b?totR(b):undefined,div?'price + dividends':undefined);
+  var TXA=+S.tax||0,TXB=b?(+bOr('tax')||0):0,TXON=TXA>0||TXB>0,TXN=TXON?(b&&TXB!==TXA?'after tax, A '+TXA+'% · B '+TXB+'%':'after '+TXA+'% tax'):undefined;
   var stats=WD?st('Total withdrawn',money(a.wdr),b?money(b.wdr):undefined)+
       st('Growth',money(a.value+a.wdr-a.contrib),b?money(b.value+b.wdr-b.contrib):undefined)+
       st(div?'Dividends cover':'Return covers',cov(A),b?cov(B):undefined,'of withdrawals, year 1 → year '+Y)
@@ -1457,14 +1479,16 @@ function render(soft){
     stats+=st('Annualized return',pct(A.irr,2),b?pct(B.irr,2):undefined,'IRR · price + dividends')+
       TR+
       st(S.A.reinvest?'Yield on cost, with reinvested dividends':'Yield on cost',pct(yocA),b?pct(yocB):undefined)+
-      st('Dividends received, total',money(a.divCum),b?money(b.divCum):undefined);
+      st('Dividends received, total',money(a.divCum),b?money(b.divCum):undefined,TXN)+
+      (TXON?st('Tax paid, total',money(a.taxCum||0),b?money(b.taxCum||0):undefined):'');
     if(!S.A.reinvest||(b&&!S.B.reinvest))stats+=st('Taken as cash (not in balance)',money(a.cash),b?money(b.cash):undefined);
   }else{
     stats+=st(PO.word+' in year '+Y,money(a.flow),b?money(b.flow):undefined)+
       (PO.all?'':st('Growth share of balance',pct((a.value-a.contrib)/a.value*100,0),b?pct((b.value-b.contrib)/b.value*100,0):undefined))+
-      st('Real growth rate',pct(((1+S.A.ret/100)/(1+S.infl/100)-1)*100,2),b?pct(((1+S.B.ret/100)/(1+S.infl/100)-1)*100,2):undefined)+
+      st('Real growth rate',pct(((1+S.A.ret*(1-TXA/100)/100)/(1+S.infl/100)-1)*100,2),b?pct(((1+S.B.ret*(1-TXB/100)/100)/(1+(+bOr('infl')||0)/100)-1)*100,2):undefined,TXON?'after tax and inflation':undefined)+
       TR;
     if(S.A.comp===0||(b&&S.B.comp===0))stats+=st('Paid out (not in balance)',money(a.cash),b?money(b.cash):undefined);
+    if(TXON)stats+=st('Tax paid, total',money(a.taxCum||0),b?money(b.taxCum||0):undefined,'taken off each year\'s return');
   }
   h+='<div class="stats">'+stats+'</div>';
   if(B){
@@ -1656,8 +1680,9 @@ function wire(){
   var scn=document.getElementById('setCancel');if(scn)scn.addEventListener('click',function(){editCancel();});
   var su=document.getElementById('setUndo');if(su)su.addEventListener('click',function(){restore(S.sets.pop());render();});
   var sa=document.getElementById('setAll');if(sa)sa.addEventListener('click',function(){var x=S.sets[0];S.sets=[];restore(x);S.start=x.sh.start;render();});
-  [['i_start','start'],['i_monthly','monthly'],['i_raise','raise'],['i_years','years'],['i_infl','infl']].forEach(function(p){
-    var el=document.getElementById(p[0]);
+  [].forEach.call(document.querySelectorAll('.itTog button'),function(b){b.addEventListener('click',function(){if(S.itab!==b.dataset.itab){S.itab=b.dataset.itab;render();}});});
+  [['i_start','start'],['i_monthly','monthly'],['i_raise','raise'],['i_years','years'],['i_infl','infl'],['i_tax','tax']].forEach(function(p){
+    var el=document.getElementById(p[0]);if(!el)return;
     if(p[0]==='i_start'&&shOn()){
       var shv=function(){var v=parseFloat(el.value);if(isFinite(v)&&v>=0){S.shN=v;shSync();return true;}return false;};
       el.addEventListener('change',function(){shv();renderSoon();});
