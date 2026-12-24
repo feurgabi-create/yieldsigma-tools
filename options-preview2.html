@@ -495,10 +495,10 @@ function render(){
     var L=pOf(zz),up=L>=P0,lr=L/P0,X=30+(Math.max(-2,Math.min(2,zz))+2)/4*840;
     var m=document.getElementById('bmk');if(m){m.setAttribute('x1',X);m.setAttribute('x2',X);}var d=document.getElementById('bmkd');if(d)d.setAttribute('cx',X);
     var rising=cc?up:!up; /* the option gains value in this direction: the "sell later" side */
-    var head='<tr><th>'+S.t+' at <b>'+usd(L)+'</b> <span class="note">'+pct((lr-1)*100)+' · '+sg(zz)+'</span></th>'+wsF.map(function(w){return '<th>Within '+w+(w===1?' month':' months')+'</th>';}).join('')+'<th title="Where the stock price ended, at the option\'s expiry">At expiry ('+M+' mo)</th></tr>';
+    var head='<tr><th>'+S.t+' at <b>'+usd(L)+'</b> <span class="note">'+pct((lr-1)*100)+' · '+sg(zz)+'<br>range '+usd(L*(1-g.dn))+' – '+usd(L*(1+g.up))+'</span></th>'+wsF.map(function(w){return '<th>Within '+w+(w===1?' month':' months')+'</th>';}).join('')+'<th title="Where the stock price ended, at the option\'s expiry">At expiry ('+M+' mo)</th></tr>';
     var r1='<tr><td title="The stock price reached this level at some point within the time frame">Chance '+S.t+' reaches it</td>'+wsF.map(function(w){var P=PC[w];if(!P.length)return '<td>–</td>';
-        var A=P.filter(function(pa){return pa.some(function(x){return up?x>=lr:x<=lr;});}).length/P.length,
-            B=P.filter(function(pa){return pa.some(function(x){return up?x*(1+g.up)>=lr:x*(1-g.dn)<=lr;});}).length/P.length;
+        var hi=lr*(1+g.up),lo=lr*(1-g.dn),hit=function(v){return P.filter(function(pa){return pa.some(function(x){return up?x>=v:x<=v;});}).length/P.length;},
+            A=hit(up?hi:lo),B=hit(up?lo:hi); /* the level's one-month price range (stock's own intramonth swing, each side), expressed as probabilities */
         return '<td><b>'+rgF(A,B)+'</b></td>';}).join('')+
       '<td title="The stock price ended at or beyond this level at expiry">'+(PC[M].length?Math.round(PC[M].filter(function(pa){var e=pa[pa.length-1];return up?e>=lr:e<=lr;}).length/PC[M].length*100)+'% <span class="note">ended beyond</span>':'–')+'</td></tr>';
     var r2='<tr><td title="What the option is worth if the stock price is at this level then (same implied volatility, time left by then); change against today\'s premium">'+(cc?'Call':'Put')+' value there</td>'+wsF.map(function(w){var v=valAt(L,w),dv=v-nowC;return '<td>'+usd(v,0)+' <span class="'+(dv>=0?'pos':'neg')+'">'+(dv>=0?'+':'−')+usd(Math.abs(dv),0)+'</span></td>';}).join('')+
