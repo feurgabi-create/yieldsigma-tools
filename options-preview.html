@@ -329,6 +329,7 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
 .eq{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
 .eqc{flex:1 1 150px;border:1px solid var(--rule);border-radius:10px;padding:9px 12px;background:var(--bg)}
 .eqc .k{font-size:11px;color:var(--muted)}.eqc .v{font:500 22px/1.25 var(--serif)}.eqc .d{font-size:11.5px;color:var(--muted)}
+.eqc .odds{margin-top:5px;padding-top:5px;border-top:1px dotted var(--rule);font-size:11.5px;color:var(--muted)}.eqc .odds b{color:var(--ink);font-weight:600}
 .eqc.fin{background:color-mix(in srgb,var(--jade) 8%,var(--bg));border-color:color-mix(in srgb,var(--jade) 40%,var(--rule))}.eqc.fin .v{color:var(--jade)}
 .eqo{display:flex;align-items:center;font:400 18px var(--serif);color:var(--muted);padding:0 2px}
 .tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
@@ -414,7 +415,7 @@ function render(){
    '<label>Stock price<input type="number" id="f_price" step="0.01" value="'+S.price+'"></label>'+
    '<label>Strike<input type="number" id="f_K" step="0.5" value="'+S.K+'"></label>'+
    '<label>Expiry<input type="date" id="f_exp" value="'+S.exp+'"></label>'+
-   '<label>Premium / share<input type="number" id="f_prem" step="0.05" value="'+S.prem+'"></label>'+
+   '<label title="Follows the strike, expiry and stock price at the same implied volatility. Type your own quote to override it.">Premium / share<input type="number" id="f_prem" step="0.05" value="'+S.prem+'"></label>'+
    '<label>Contracts<input type="number" id="f_n" step="1" min="1" value="'+S.n+'"></label>'+
    '<label title="13-week T-bill rate, used to price the option">Rate %<input type="number" id="f_rate" step="0.05" value="'+S.rate+'"></label></div>';
   var P0=+S.price,K=+S.K,prem=+S.prem,n=Math.max(1,Math.round(+S.n||1)),r=(+S.rate||0)/100;
@@ -429,6 +430,7 @@ function render(){
   var BE=cc?P0-prem:K-prem,M=Math.max(1,Math.round(T*12)),D=u.div*T;
   var band=0.25,cz=cases(h,z0,M,band);if(cz.length<8){band=0.5;cz=cases(h,z0,M,band);}
   var up=K/P0-1,bem=BE/P0-1;
+  var hitH=cz.length?Math.round((cc?cz.filter(function(x){return x.m>=up;}).length:cz.filter(function(x){return x.m<=up;}).length)/cz.length*100):null;
   body+='<div class="strip"><span><b>'+esc(u.name)+'</b> ('+S.t+')</span><span>Dividend yield <b>'+(u.div/P0*100).toFixed(2)+'%</b></span><span>10-year average <b>'+u.avg.toFixed(2)+'%</b></span><span>Today <b>'+sg(z0)+'</b></span><span>Bell curve <b>'+esc(h.grade||'–')+'</b></span><span>Yield Sigma Volatility <b>'+(isFinite(h.vol)?h.vol.toFixed(0)+'%':'–')+'</b></span><span>Dividend amount <b>'+usd(u.div)+'/yr</b></span><span>'+Math.round(T*365)+' days to expiry</span></div>';
   // tiles
   var cashBase=cc?P0:K;
@@ -437,11 +439,13 @@ function render(){
   var cell=function(k,v,sub,fin){return '<div class="eqc'+(fin?' fin':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="d">'+sub+'</div></div>';},op=function(o){return '<div class="eqo">'+o+'</div>';};
   var eq,eqNote;
   if(cc){var gS=(K-P0)/P0*100,gP=prem/P0*100,gD=D/P0*100,tc=gS+gP+gD,tn=gP+gD;
-    eq=cell('Premium',pct(gP).replace('+',''),usd(prem*N,0))+op('+')+cell('Stock to strike',pct(gS),(K>=P0?'+':'−')+usd(Math.abs(K-P0)*N,0)+' · '+usd(P0)+' → '+usd(K))+op('+')+
-       cell('Dividends to expiry',pct(gD).replace('+',''),(u.div/P0*100).toFixed(2)+'% yield at today\'s price')+op('=')+cell('Total if called',pct(tc),pct(ann(tc))+' a year · '+mo+' months',1);
+    eq=cell('Premium, up front',pct(gP).replace('+',''),usd(prem*N,0))+op('+')+
+       cell('Dividends to expiry',pct(gD).replace('+',''),(u.div/P0*100).toFixed(2)+'% yield at today\'s price · '+usd(D*N,0))+op('+')+
+       cell('Stock to strike',pct(gS),(K>=P0?'+':'−')+usd(Math.abs(K-P0)*N,0)+' · '+usd(P0)+' → '+usd(K)+'<div class="odds">Odds of reaching it by expiry: <b>'+(hitH==null?'–':hitH+'%')+'</b> history · '+Math.round(G.prob*100)+'% model</div>')+op('=')+
+       cell('Total if called',pct(tc),pct(ann(tc))+' a year · '+mo+' months',1);
     eqNote='If not called, with the stock price unchanged: '+pct(tn)+' (premium + dividends), and you keep the shares.';}
   else{var gP2=prem/K*100,gI=r*T*100,tp=gP2+gI,net=K-prem,yAt=u.div/net*100;
-    eq=cell('Premium',pct(gP2).replace('+',''),usd(prem*N,0)+' on '+usd(K*N,0)+' secured')+op('+')+cell('Interest on the cash',pct(gI).replace('+',''),(r*100).toFixed(2)+'% a year')+op('=')+cell('Total if not assigned',pct(tp),pct(ann(tp))+' a year · '+mo+' months',1);
+    eq=cell('Premium, up front',pct(gP2).replace('+',''),usd(prem*N,0)+' on '+usd(K*N,0)+' secured')+op('+')+cell('Interest on the cash',pct(gI).replace('+',''),(r*100).toFixed(2)+'% a year')+op('=')+cell('Total if not assigned',pct(tp),pct(ann(tp))+' a year · '+mo+' months<div class="odds">Odds of not being assigned: <b>'+(hitH==null?'–':(100-hitH)+'%')+'</b> history · '+(100-Math.round(G.prob*100))+'% model</div>',1);
     eqNote='If assigned at '+usd(K)+': you own the stock at a net '+usd(net)+', a '+yAt.toFixed(2)+'% dividend yield on that cost ('+sg(sig(net))+').';}
   body+='<h2>The trade</h2><div class="eq">'+eq+'</div><div class="note">'+eqNote+'</div><div class="tiles t3">'+
    '<div class="tile"><div class="k">Time decay (theta)</div><div class="v pos">+'+usd(-G.theta*100*n)+' <small>a day today</small></div></div>'+
@@ -535,9 +539,15 @@ function payoff(P0,K,fa,fb,sig,cc){var W=560,H=270,l=48,r=540,t=12,b=228,P1=P0*0
 function wire(){
   var sel=$('stock');if(sel){sel.onchange=function(){S=Object.assign(defaults(sel.value),{strat:S.strat});if(S.strat==='csp')fixPut();render();};initSearch();}
   [].forEach.call(document.querySelectorAll('.tog button'),function(b){b.onclick=function(){if(S.strat===b.dataset.st)return;S.strat=b.dataset.st;var d=defaults(S.t);S.K=d.K;S.prem=d.prem;S.exp=d.exp;if(S.strat==='csp')fixPut();render();};});
-  [['f_price','price'],['f_K','K'],['f_exp','exp'],['f_prem','prem'],['f_n','n'],['f_rate','rate']].forEach(function(p){var el=$(p[0]);if(!el)return;el.onchange=function(){S[p[1]]=p[1]==='exp'?el.value:+el.value;render();};});
+  [['f_price','price'],['f_K','K'],['f_exp','exp'],['f_prem','prem'],['f_n','n'],['f_rate','rate']].forEach(function(p){var el=$(p[0]);if(!el)return;el.onchange=function(){
+    var k=p[1],v=k==='exp'?el.value:+el.value;
+    /* strike, expiry, stock price or rate moved: reprice the premium at the implied volatility of the current quote; typing a premium sets a new one */
+    if(k!=='prem'&&k!=='n'){var iv0=curIV();S[k]=v;if(iv0){var u=U[S.t],T=(Date.parse(S.exp+'T21:00:00Z')-Date.now())/864e5/365;
+      if(T>0.02&&S.K>0&&S.price>0){var np=bs(S.strat==='cc'?'c':'p',+S.price,+S.K,T,(+S.rate||0)/100,u.div/S.price,iv0);S.prem=Math.max(0.01,Math.round(np*100)/100);}}}
+    else S[k]=v;render();};});
   [].forEach.call(document.querySelectorAll('.ib'),function(b){b.onclick=function(){var x=$('i_'+b.dataset.i);if(x)x.classList.toggle('on');};});
 }
+function curIV(){var u=U[S.t];if(!u)return null;var T=(Date.parse(S.exp+'T21:00:00Z')-Date.now())/864e5/365;if(!(T>0.02&&S.K>0&&S.price>0&&S.prem>0))return null;return ivOf(S.strat==='cc'?'c':'p',+S.price,+S.K,T,(+S.rate||0)/100,u.div/S.price,+S.prem);}
 function fixPut(){var u=U[S.t],T=Math.max(7,(Date.parse(S.exp)-Date.now())/864e5)/365;S.K=Math.floor(u.price*0.93);S.prem=Math.round(bs('p',u.price,S.K,T,S.rate/100,u.div/u.price,0.24)*20)/20;}
 var initSearch=function(){};
 window.__optSetSearch=function(f){initSearch=f;};window.__optRerender=function(){render();};
