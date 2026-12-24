@@ -345,6 +345,8 @@ header,#app{max-width:1180px;width:100%;margin-left:auto;margin-right:auto}
 .form input[type=number]{width:84px}.form .ysq-in{width:230px}
 .tiles.t3{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tiles.t3 .tile{flex:1 1 auto;max-width:330px;padding:8px 12px}.tiles.t3 .tile .v{font-size:19px}
 .strip{gap:6px 20px}
+.wt{display:flex;align-items:center;gap:14px;margin:2px 0 8px}.wt label{font-size:12px;color:var(--muted)}.wt input{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:4px 8px;width:90px;margin:0 6px}
+.wtab td:first-child{color:var(--muted)}.wtab td[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 #err{color:var(--rust)}
 @media(max-width:760px){.grid2{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}td,th{padding:5px 5px}.tw{overflow-x:auto}}
 </style>
@@ -361,7 +363,7 @@ header,#app{max-width:1180px;width:100%;margin-left:auto;margin-right:auto}
 (function(){
 'use strict';
 var GIST='https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/';
-var U={},HIST={},ready=0,S=null;
+var U={},HIST={},GAP={},ready=0,S=null;
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function pct(v,d){if(v==null||!isFinite(v))return '–';d=d==null?1:d;return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d)+'%';}
@@ -396,7 +398,15 @@ function load(){
     tx.split('\n').slice(1).forEach(function(l){var c=l.split('\t');if(!c[0]||!c[7])return;
       if(c[2]==='Other')return;HIST[c[0].trim().toUpperCase()]={type:c[2],first:c[3],grade:c[5],vol:+c[6],z:c[7].split(',').map(Number),p:c[8].split(',').map(Number)};});
   });
-  return Promise.all([a,b]);
+  var c3=fetch(GIST+'prices.csv'+bust).then(function(r){return r.text();}).then(function(tx){
+    /* typical gap between the highest (lowest) daily close in a month and that month's last close, per ticker: median over the daily history */
+    var L=tx.trim().split('\n'),D=L[0].split(',').slice(1);
+    L.slice(1).forEach(function(l){var c=l.split(','),t=c[0].trim().toUpperCase(),v=c.slice(1).map(Number),m={};
+      D.forEach(function(d,i){if(!(v[i]>0))return;var k=d.slice(0,7);(m[k]=m[k]||[]).push(v[i]);});
+      var ks=Object.keys(m).sort().slice(0,-1),up=[],dn=[];ks.forEach(function(k){var a=m[k],e=a[a.length-1];up.push(Math.max.apply(null,a)/e-1);dn.push(1-Math.min.apply(null,a)/e);});
+      if(up.length>=6)GAP[t]={up:qt(up,.5),dn:qt(dn,.5)};});
+  }).catch(function(){});
+  return Promise.all([a,b,c3]);
 }
 /* ---------- defaults ---------- */
 function thirdFriday(y,m){var d=new Date(Date.UTC(y,m,1)),w=d.getUTCDay(),f=1+((5-w+7)%7)+14;return y+'-'+String(m+1).padStart(2,'0')+'-'+String(f).padStart(2,'0');}
@@ -407,6 +417,7 @@ function defaults(t){var u=U[t],now=new Date(),y=now.getUTCFullYear()+1;
 /* ---------- history engine ---------- */
 function cases(h,z0,H,band){var out=[];for(var i=0;i+H<h.z.length;i++){if(Math.abs(h.z[i]-z0)<=band&&h.p[i]>0){
   var w=h.p.slice(i+1,i+H+1);out.push({m:h.p[i+H]/h.p[i]-1,mx:Math.max.apply(null,w)/h.p[i]-1,mn:Math.min.apply(null,w)/h.p[i]-1});}}return out;}
+function pathCases(h,z0,H,band){var out=[];for(var i=0;i+H<h.z.length;i++){if(Math.abs(h.z[i]-z0)<=band&&h.p[i]>0){var pa=[];for(var j=1;j<=H;j++)pa.push(h.p[i+j]/h.p[i]);out.push(pa);}}return out;}
 function qt(a,k){var s=a.slice().sort(function(x,y){return x-y;});if(!s.length)return null;return s[Math.floor(k*(s.length-1))];}
 /* ---------- render ---------- */
 function proOk(){return !!(window.YS_ACCESS&&YS_ACCESS.ok());}
@@ -496,13 +507,31 @@ function render(){
      '<div class="tile"><div class="k">Middle return</div><div class="v '+cls(qt(sb,.5))+'">'+pct(qt(sb,.5))+' <small>vs '+pct(qt(sa,.5))+'</small></div></div>'+
      '<div class="tile"><div class="k">'+(cc?'Called away':'Assigned')+'</div><div class="v">'+hitN+' of '+cz.length+'</div></div></div>'+
      (cc&&left.length?'<div class="note">Left upside on the table in '+left.length+' cases: '+avg(left).toFixed(1)+' points on average, '+Math.max.apply(null,left).toFixed(1)+' at most.</div>':'');}
-  // waiting
-  var ws=[1,2,3,6].filter(function(w){return w<M;});
-  if(ws.length){body+='<h2>5 · Opportunity risk: waiting instead of selling now<span class="ib" data-i="wt">i</span></h2><div class="ibox" id="i_wt">The same option, sold later: its value after each wait at the stock prices '+S.t+' reached from this σ (low quarter, middle, high quarter of past outcomes), with the time left by then and the same implied volatility.</div>'+
-    '<div class="tw"><table><thead><tr><th>Sell the same option after</th><th>If '+S.t+' falls (low quarter)</th><th>Middle case</th><th>If '+S.t+' rises (high quarter)</th></tr></thead><tbody><tr><td>Now</td><td colspan="3" style="text-align:center"><b>'+usd(prem*100,0)+'</b> per contract</td></tr>'+
-    ws.map(function(w){var c=cases(h,z0,w,band).map(function(x){return x.m;});if(c.length<3)return '';
-      var v=[qt(c,.25),qt(c,.5),qt(c,.75)].map(function(m){return bs(kind,P0*(1+m),K,T-w/12,r,q,iv)*100;});
-      return '<tr><td>'+w+(w===1?' month':' months')+'</td>'+v.map(function(x){return '<td class="'+(x<prem*100-1?'neg':x>prem*100+1?'pos':'')+'">'+usd(x,0)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
+  // sell now or wait: member's target premium, odds within each time frame
+  var ws=[1,2,3,4,6].filter(function(w){return w<M;});
+  if(ws.length){
+    var nowC=prem*100;if(!(S.tgt>nowC))S.tgt=Math.ceil((nowC+50)/25)*25;var tgt=+S.tgt;
+    var g=GAP[S.t];if(!(g&&isFinite(g.up)))g={up:0.03,dn:0.03,fb:1};
+    var val=function(ratio,j){return bs(kind,P0*ratio,K,T-j/12,r,q,iv)*100;};
+    var trig=function(j){var lo=P0*0.4,hi=P0*2.5;for(var it=0;it<60;it++){var m=(lo+hi)/2,v=bs(kind,m,K,T-j/12,r,q,iv)*100;if(cc?(v>tgt):(v<tgt))hi=m;else lo=m;}return (lo+hi)/2;};
+    var rowsW=ws.map(function(w){var P=pathCases(h,z0,w,band);if(P.length<3)return null;var n0=P.length;
+      var adj=cc?(1+g.up):(1-g.dn);
+      var reachA=P.filter(function(pa){return pa.some(function(x,j){return val(x,j+1)>=tgt;});}).length,
+          reachB=P.filter(function(pa){return pa.some(function(x,j){return val(x*adj,j+1)>=tgt;});}).length,
+          neverA=P.filter(function(pa){return pa.every(function(x,j){return val(x,j+1)<=nowC;});}).length,
+          neverB=P.filter(function(pa){return pa.every(function(x,j){return val(x*adj,j+1)<=nowC;});}).length,
+          ends=P.map(function(pa){return val(pa[pa.length-1],w);});
+      return {w:w,n:n0,ra:reachA/n0,rb:reachB/n0,na:neverA/n0,nb:neverB/n0,med:qt(ends,.5),lq:qt(ends,.25),tp:trig(w)};}).filter(Boolean);
+    var rg=function(a,b){var x=Math.round(Math.min(a,b)*100),y=Math.round(Math.max(a,b)*100);return x===y?x+'%':x+'–'+y+'%';};
+    var cell=function(f){return rowsW.map(function(o){return '<td>'+f(o)+'</td>';}).join('');};
+    body+='<h2>5 · Sell now or wait?<span class="ib" data-i="wt">i</span></h2><div class="ibox" id="i_wt">The same option, sold later instead of today. For every past month when '+S.t+'\'s σ sat within ±'+band+' of today\'s reading, the option is repriced at each month-end that followed (same implied volatility, time left by then). Ranges run from month-end prices only to month-end prices raised by '+S.t+'\'s typical gap between its highest daily close in a month and its month-end close ('+(g.fb?'3% default':((cc?g.up:g.dn)*100).toFixed(1)+'%, last two years of daily prices')+'). Past months used: '+(rowsW.length?rowsW[0].n:0)+' (overlapping stretches, so read the percentages as approximate).</div>'+
+     '<div class="wt"><label>Your target <input type="number" id="f_tgt" step="25" value="'+tgt+'"> per contract</label><span class="note">Today: '+usd(nowC,0)+' per contract</span></div>'+
+     (rowsW.length?'<div class="tw"><table class="wtab"><thead><tr><th></th>'+rowsW.map(function(o){return '<th>Within '+o.w+(o.w===1?' month':' months')+'</th>';}).join('')+'</tr></thead><tbody>'+
+     '<tr><td title="The option was worth your target or more at some point within the time frame">Reaches '+usd(tgt,0)+'</td>'+cell(function(o){return '<b class="pos">'+rg(o.ra,o.rb)+'</b>';})+'</tr>'+
+     '<tr><td title="The option never got back above today\'s premium within the time frame: the cycle risk of waiting">Never above today\'s '+usd(nowC,0)+'</td>'+cell(function(o){return '<span class="neg">'+rg(o.na,o.nb)+'</span>';})+'</tr>'+
+     '<tr><td title="Option value at the end of the time frame: middle case, and low quarter in brackets">Value at the end, typical</td>'+cell(function(o){return usd(o.med,0)+' <span class="note">('+usd(o.lq,0)+')</span>';})+'</tr>'+
+     '<tr><td title="Stock price at which the option is worth your target at the end of the time frame">Stock price for '+usd(tgt,0)+'</td>'+cell(function(o){return usd(o.tp)+' <span class="note">'+pct((o.tp/P0-1)*100)+'</span>';})+'</tr>'+
+     '</tbody></table></div>':'<div class="note">Not enough history for this stock at this σ.</div>');}
   // managing
   var bb=[3,6].filter(function(w){return w<M;}),mv=cc?[-0.05,-0.10]:[0.05,0.10],rowsB='';
   bb.forEach(function(w){mv.forEach(function(m){var v=bs(kind,P0*(1+m),K,T-w/12,r,q,iv);rowsB+='<tr><td>'+pct(m*100,0)+' in '+w+' months</td><td>'+usd(v*100,0)+'</td><td class="pos">'+Math.max(0,Math.round((1-v/prem)*100))+'%</td></tr>';});});
@@ -556,6 +585,7 @@ function wire(){
     if(k!=='prem'&&k!=='n'){var iv0=curIV();S[k]=v;if(iv0){var u=U[S.t],T=(Date.parse(S.exp+'T21:00:00Z')-Date.now())/864e5/365;
       if(T>0.02&&S.K>0&&S.price>0){var np=bs(S.strat==='cc'?'c':'p',+S.price,+S.K,T,(+S.rate||0)/100,u.div/S.price,iv0);S.prem=Math.max(0.01,Math.round(np*100)/100);}}}
     else S[k]=v;render();};});
+  var ft=$('f_tgt');if(ft)ft.onchange=function(){S.tgt=+ft.value;render();};
   [].forEach.call(document.querySelectorAll('.ib'),function(b){b.onclick=function(){var x=$('i_'+b.dataset.i);if(x)x.classList.toggle('on');};});
 }
 function curIV(){var u=U[S.t];if(!u)return null;var T=(Date.parse(S.exp+'T21:00:00Z')-Date.now())/864e5/365;if(!(T>0.02&&S.K>0&&S.price>0&&S.prem>0))return null;return ivOf(S.strat==='cc'?'c':'p',+S.price,+S.K,T,(+S.rate||0)/100,u.div/S.price,+S.prem);}
