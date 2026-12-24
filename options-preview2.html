@@ -349,6 +349,7 @@ header,#app{max-width:900px;width:100%;margin-left:auto;margin-right:auto}
 .wtab td:first-child{color:var(--muted)}.wtab td[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 .bellw{max-width:900px}
 .ftab th:first-child{text-align:left;font-weight:500;color:var(--ink);font-size:12.5px}.ftab td:first-child{color:var(--muted);white-space:normal}.ftab td[title],.ftab th[title]{cursor:help}.ftab td[title]{text-decoration:underline dotted;text-underline-offset:3px}
+.ftab td,.ftab th{padding-top:10px;padding-bottom:10px}
 .side{font-size:12px;color:var(--muted);margin:2px 0 4px}
 #bsl{width:calc(100% * 840 / 900);margin:2px 0 0 calc(100% * 30 / 900);accent-color:var(--jade);direction:ltr}
 .sro{display:flex;flex-wrap:wrap;gap:4px 18px;padding:8px 12px;background:var(--panel);border-radius:8px;font-size:12.5px;color:var(--muted);margin-top:4px}.sro b{font-weight:600;color:var(--ink)}.sro b.pos{color:var(--jade)}.sro b.neg{color:var(--rust)}.sro b.gold{color:var(--gold)}.sro .sp1{flex-basis:100%}
@@ -482,8 +483,8 @@ function render(){
   var stOnly=function(P){return (P-P0+D)/P0*100;},strat=function(P){return cc?(Math.min(P,K)-P0+prem+D)/P0*100:(prem+K*r*T-Math.max(K-P,0))/K*100;};
   // FORECAST: the bell is the control (slider = a stock price level), the table answers for that level within each time frame
   var marks=[[sig(BE),'Breakeven '+usd(BE),'gold'],[z0,'Today '+usd(P0),'ink'],[sig(K),'Strike '+usd(K),'jade']];
-  var zLo=Math.max(-3,(0.2-u.avg)/u.sd),pOf=function(zz){return u.div/((u.avg+zz*u.sd)/100);};
-  var snaps=[sig(K),sig(BE),z0,-1,-0.5,0.5,1].filter(function(v){return v>=zLo&&v<=3;});
+  var zLo=Math.max(-2,(0.2-u.avg)/u.sd),pOf=function(zz){return u.div/((u.avg+zz*u.sd)/100);};
+  var snaps=[sig(K),sig(BE),z0,-1,-0.5,0.5,1].filter(function(v){return v>=zLo&&v<=2;});
   var g=GAP[S.t];if(!(g&&isFinite(g.up)))g={up:0.03,dn:0.03,fb:1};
   var wsF=[1,2,3,4,6].filter(function(w){return w<M;});
   var PC={};wsF.concat([M]).forEach(function(w){PC[w]=pathCases(h,z0,w,band);});
@@ -491,7 +492,7 @@ function render(){
   var rgF=function(a,b){var x=Math.round(Math.min(a,b)*100),y=Math.round(Math.max(a,b)*100);return x===y?x+'%':x+'–'+y+'%';};
   window.__optFc=function(zz){
     for(var i=0;i<snaps.length;i++)if(Math.abs(zz-snaps[i])<0.05){zz=snaps[i];break;}
-    var L=pOf(zz),up=L>=P0,lr=L/P0,X=30+(Math.max(-3,Math.min(3,zz))+3)/6*840;
+    var L=pOf(zz),up=L>=P0,lr=L/P0,X=30+(Math.max(-2,Math.min(2,zz))+2)/4*840;
     var m=document.getElementById('bmk');if(m){m.setAttribute('x1',X);m.setAttribute('x2',X);}var d=document.getElementById('bmkd');if(d)d.setAttribute('cx',X);
     var rising=cc?up:!up; /* the option gains value in this direction: the "sell later" side */
     var head='<tr><th>'+S.t+' at <b>'+usd(L)+'</b> <span class="note">'+pct((lr-1)*100)+' · '+sg(zz)+'</span></th>'+wsF.map(function(w){return '<th>Within '+w+(w===1?' month':' months')+'</th>';}).join('')+'<th title="Where the stock price ended, at the option\'s expiry">At expiry ('+M+' mo)</th></tr>';
@@ -508,17 +509,11 @@ function render(){
             B=P.filter(function(pa){return pa.every(function(x,j){return valAt(P0*x*(cc?1+g.up:1-g.dn),j+1)<=nowC;});}).length/P.length;
         return '<td class="neg">'+rgF(A,B)+'</td>';}).join('')+'<td>–</td></tr>';}
     else{r3='<tr><td title="Share of today\'s premium kept if the option is bought back at this level then">Premium kept if bought back there</td>'+wsF.map(function(w){var v=valAt(L,w);return '<td class="pos">'+Math.max(0,Math.round((1-v/nowC)*100))+'%</td>';}).join('')+'<td class="pos">'+Math.max(0,Math.round((1-Math.max(0,cc?L-K:K-L)*100/nowC)*100))+'%</td></tr>';}
-    var o=document.getElementById('fct');if(o)o.innerHTML='<div class="side">'+(rising?'Upside: the '+(cc?'call':'put')+' gains value here, the case for selling later':'Downside: the buyback window, the '+(cc?'call':'put')+' loses value here')+'</div><div class="tw"><table class="ftab"><thead>'+head+'</thead><tbody>'+r1+r2+r3+'</tbody></table></div>';
+    var r4='<tr><td title="Net credit of rolling the option at this level then: buy it back, sell the same strike 12 months further out">Roll credit there (out 12 months)</td>'+wsF.map(function(w){var tl=Math.max(1e-4,T-w/12),c=(bs(kind,L,K,tl+1,r,q,iv)-bs(kind,L,K,tl,r,q,iv))*100;return '<td class="'+(c>=0?'pos':'neg')+'">'+(c>=0?'+':'−')+usd(Math.abs(c),0)+'</td>';}).join('')+'<td>'+(function(){var c=bs(kind,L,K,1,r,q,iv)*100-Math.max(0,cc?L-K:K-L)*100;return '<span class="'+(c>=0?'pos':'neg')+'">'+(c>=0?'+':'−')+usd(Math.abs(c),0)+'</span>';})()+'</td></tr>';
+    var o=document.getElementById('fct');if(o)o.innerHTML='<div class="side">'+(rising?'Upside: the '+(cc?'call':'put')+' gains value here, the case for selling later':'Downside: the buyback window, the '+(cc?'call':'put')+' loses value here')+'</div><div class="tw"><table class="ftab"><thead>'+head+'</thead><tbody>'+r1+r2+r3+r4+'</tbody></table></div>'+(cc?'<div class="note">Deep in the money, a roll pays little: once the call\'s time value falls below the next dividend amount ('+usd(u.div/4)+'), assignment the day before the ex-dividend date becomes likely.</div>':'');
     var sl=document.getElementById('bsl');if(sl&&Math.abs(+sl.value-zz)>0.001)sl.value=zz;};
   body+='<h2>Forecast<span class="ib" data-i="fc">i</span></h2><div class="ibox" id="i_fc">Slide along the bell to pick a stock price level: left of today is higher (the '+(cc?'call':'put')+' '+(cc?'gains':'loses')+' value), right of today is lower. The table reads '+S.t+'\'s own history: every past month when its σ sat within ±'+band+' of today\'s reading ('+(PC[M]?PC[M].length:0)+' months for the full term; overlapping stretches, so read the percentages as approximate). Option values use the implied volatility of your premium and the time left by then. Ranges run from month-end prices only to month-end prices adjusted by '+S.t+'\'s typical gap between its highest (lowest) daily close in a month and its month-end close ('+(g.fb?'3% default':((cc?g.up:g.dn)*100).toFixed(1)+'%')+'). The slider snaps to the strike, the breakeven, today and ±0.5σ / ±1σ.</div>'+
-   '<div class="bellw">'+bell(marks,true)+'<input type="range" id="bsl" min="'+zLo.toFixed(2)+'" max="3" step="0.01" value="'+Math.max(zLo,Math.min(3,sig(K))).toFixed(2)+'" aria-label="Stock price level, as σ"></div><div id="fct"></div>';
-  // managing: rolls only
-  var Ph=cc?K*1.05:K*0.95,Pd=cc?K*1.25:K*0.8,half=T/2,rl=function(P,tl){return (bs(kind,P,K,tl+1,r,q,iv)-bs(kind,P,K,tl,r,q,iv))*100;};
-  var ext=function(P,tl){return bs(kind,P,K,tl,r,q,iv)-Math.max(cc?P-K:K-P,0);};
-  body+='<h2>Rolling</h2><div class="tw" style="max-width:560px"><table><thead><tr><th>Roll (same strike, out 12 months)</th><th>Net credit</th></tr></thead><tbody>'+
-   '<tr><td>At '+usd(Ph)+', '+Math.round(half*12)+' months left</td><td class="'+cls(rl(Ph,half))+'">'+(rl(Ph,half)>=0?'+':'−')+usd(Math.abs(rl(Ph,half)),0)+'</td></tr>'+
-   '<tr><td>At '+usd(Pd)+', 1 month left</td><td>'+(rl(Pd,1/12)>=0?'+':'−')+usd(Math.abs(rl(Pd,1/12)),0)+'</td></tr></tbody></table></div>'+
-   '<div class="note">'+(cc?'Roll while time value is still there. Once it falls below the next dividend amount ('+usd(u.div/4)+'), assignment the day before the ex-dividend date becomes likely.':'Deep in the money, a roll pays little; rolling down to a lower strike costs a debit.')+'</div>';
+   '<div class="bellw">'+bell(marks,true)+'<input type="range" id="bsl" min="'+zLo.toFixed(2)+'" max="2" step="0.01" value="'+Math.max(zLo,Math.min(2,sig(K))).toFixed(2)+'" aria-label="Stock price level, as σ"></div><div id="fct"></div>';
   body+='<h2>Notes</h2><div class="note">History: '+S.t+'\'s monthly σ and stock prices since '+esc(h.first)+' (Yield Sigma history). Option values are estimates: Black-Scholes with the implied volatility backed out of your premium, the rate above and the current dividend yield. Real quotes differ (American-style exercise, bid/ask spread). Dividends to expiry are estimated from today\'s dividend amount.</div>';
   }}
   app.innerHTML=form+body;
@@ -531,10 +526,10 @@ function exitLine(cc,zs,K,u,P0,prem,D,T){
   if(cc)return 'If called at '+usd(K)+', the stock would be at '+sg(zs)+' or lower, a '+(u.div/K*100).toFixed(2)+'% yield or less. Your total to expiry would be '+pct((K-P0+prem+D)/P0*100)+'. If that\'s the trim zone for you, the call works as a <b>paid sell order</b>.';
   return 'If assigned at '+usd(K)+', you own the stock at '+sg(zs)+' (a '+(u.div/K*100).toFixed(2)+'% yield), with a net cost of '+usd(K-prem)+' after the premium. From there, selling calls on the shares turns it into the covered call on this page.';}
 /* bell with marks */
-function bell(marks,withSl){var W=900,H=190,L=30,R=870,B=148,Tp=30,x=function(z){return L+(Math.max(-3,Math.min(3,z))+3)/6*(R-L);},y=function(z){return B-(B-Tp)*Math.exp(-z*z/2);};
-  var d='';for(var z=-3;z<=3.001;z+=0.05)d+=(d?' L':'M')+x(z).toFixed(1)+','+y(z).toFixed(1);
+function bell(marks,withSl){var W=900,H=190,L=30,R=870,B=148,Tp=30,ZR=2,x=function(z){return L+(Math.max(-ZR,Math.min(ZR,z))+ZR)/(2*ZR)*(R-L);},y=function(z){return B-(B-Tp)*Math.exp(-z*z/2);};
+  var d='';for(var z=-ZR;z<=ZR+0.001;z+=0.05)d+=(d?' L':'M')+x(z).toFixed(1)+','+y(z).toFixed(1);
   var col={gold:'var(--gold)',ink:'var(--ink)',jade:'var(--jade)'},s='<svg viewBox="0 0 '+W+' '+H+'" width="100%"><path d="'+d+'" fill="none" stroke="var(--muted)" stroke-width="1.4"/><line x1="'+L+'" x2="'+R+'" y1="'+B+'" y2="'+B+'" stroke="var(--rule)"/>';
-  for(var k=-3;k<=3;k++)s+='<text x="'+x(k)+'" y="'+(B+15)+'" text-anchor="middle">'+(k>0?'+':k<0?'−':'')+Math.abs(k)+'σ</text>';
+  for(var k=-ZR;k<=ZR;k+=0.5)s+='<text x="'+x(k)+'" y="'+(B+15)+'" text-anchor="middle">'+(k>0?'+':k<0?'−':'')+(Math.abs(k)%1?Math.abs(k).toFixed(1):Math.abs(k))+'σ</text>';
   var zs=marks.map(function(m){return m[0];}),a=Math.min.apply(null,[marks[0][0],marks[2][0]]),b=Math.max.apply(null,[marks[0][0],marks[2][0]]),sh='M'+x(a)+','+B;
   for(var z2=a;z2<=b;z2+=0.02)sh+=' L'+x(z2).toFixed(1)+','+y(z2).toFixed(1);s+='<path d="'+sh+' L'+x(b)+','+B+'Z" fill="var(--jade)" opacity=".14"/>';
   var sorted=marks.slice().sort(function(p,q){return p[0]-q[0];});
