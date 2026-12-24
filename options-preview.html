@@ -373,7 +373,7 @@ function load(){
   });
   var b=fetch(GIST+'history.csv'+bust).then(function(r){return r.text();}).then(function(tx){
     tx.split('\n').slice(1).forEach(function(l){var c=l.split('\t');if(!c[0]||!c[7])return;
-      HIST[c[0].trim().toUpperCase()]={first:c[3],grade:c[5],vol:+c[6],z:c[7].split(',').map(Number),p:c[8].split(',').map(Number)};});
+      if(c[2]==='Other')return;HIST[c[0].trim().toUpperCase()]={type:c[2],first:c[3],grade:c[5],vol:+c[6],z:c[7].split(',').map(Number),p:c[8].split(',').map(Number)};});
   });
   return Promise.all([a,b]);
 }
@@ -420,15 +420,15 @@ function render(){
   var BE=cc?P0-prem:K-prem,M=Math.max(1,Math.round(T*12)),D=u.div*T;
   var band=0.25,cz=cases(h,z0,M,band);if(cz.length<8){band=0.5;cz=cases(h,z0,M,band);}
   var up=K/P0-1,bem=BE/P0-1;
-  body+='<div class="strip"><span><b>'+esc(u.name)+'</b> ('+S.t+')</span><span>Dividend yield <b>'+(u.div/P0*100).toFixed(2)+'%</b></span><span>10-year average <b>'+u.avg.toFixed(2)+'%</b></span><span>σ <b>'+sg(z0)+'</b></span><span>Bell curve <b>'+esc(h.grade||'–')+'</b></span><span>Yield Sigma Volatility <b>'+(isFinite(h.vol)?h.vol.toFixed(0)+'%':'–')+'</b></span><span>Dividend amount <b>'+usd(u.div)+'/yr</b></span><span>'+Math.round(T*365)+' days to expiry</span></div>';
+  body+='<div class="strip"><span><b>'+esc(u.name)+'</b> ('+S.t+')</span><span>Dividend yield <b>'+(u.div/P0*100).toFixed(2)+'%</b></span><span>10-year average <b>'+u.avg.toFixed(2)+'%</b></span><span>Today <b>'+sg(z0)+'</b></span><span>Bell curve <b>'+esc(h.grade||'–')+'</b></span><span>Yield Sigma Volatility <b>'+(isFinite(h.vol)?h.vol.toFixed(0)+'%':'–')+'</b></span><span>Dividend amount <b>'+usd(u.div)+'/yr</b></span><span>'+Math.round(T*365)+' days to expiry</span></div>';
   // tiles
   var cashBase=cc?P0:K;
   body+='<h2>The trade</h2><div class="tiles">'+
    '<div class="tile"><div class="k">Premium collected</div><div class="v">'+usd(prem*100*n,0)+' <small>'+(prem/cashBase*100).toFixed(1)+'% of '+(cc?'stock price':'cash secured')+'</small></div></div>'+
    '<div class="tile"><div class="k">Time decay (theta)</div><div class="v pos">+'+usd(-G.theta*100*n)+' <small>a day today</small></div></div>'+
    '<div class="tile"><div class="k">Implied volatility</div><div class="v">'+(iv*100).toFixed(1)+'% <small>from your premium</small></div></div>'+
-   '<div class="tile"><div class="k">'+(cc?'Odds of being called (model)':'Odds of assignment (model)')+'</div><div class="v">'+(G.prob*100).toFixed(0)+'% <small>delta '+(cc?-G.delta:-G.delta).toFixed(2)+'</small></div></div></div>'+
-   '<div class="note">Per position: delta '+(-G.delta*100*n).toFixed(0)+' shares · gamma '+(-G.gamma*100*n).toFixed(2)+' · vega '+usd(-G.vega*100*n)+' per volatility point. Short option: theta works for you, a rise in volatility against you.</div>';
+   '<div class="tile"><div class="k">'+(cc?'Odds of being called (model)':'Odds of assignment (model)')+'</div><div class="v">'+(G.prob*100).toFixed(0)+'% <small>delta '+Math.abs(G.delta).toFixed(2)+'</small></div></div></div>'+
+   '<div class="note">Per position: delta '+(-G.delta*100*n).toFixed(0)+' shares · gamma '+(-G.gamma*100*n).toFixed(2)+' · vega −'+usd(G.vega*100*n)+' per volatility point. Short option: theta works for you, a rise in volatility against you.</div>';
   // curve
   var marks=[[sig(BE),'Breakeven '+usd(BE),'gold'],[z0,'Today '+usd(P0),'ink'],[sig(K),'Strike '+usd(K),'jade']];
   body+='<h2>1 · Where the trade sits on the curve</h2><div class="grid2"><div>'+bell(marks)+'</div><div class="tw"><table><thead><tr><th></th><th>Stock price</th><th>Dividend yield</th><th>σ</th></tr></thead><tbody>'+
