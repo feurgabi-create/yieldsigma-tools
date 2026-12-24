@@ -326,10 +326,13 @@ svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
 .ib{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1px solid var(--muted);border-radius:50%;font:600 10px/1 var(--serif);color:var(--muted);cursor:pointer;margin-left:6px;vertical-align:1px;text-transform:none;letter-spacing:0}
 .ibox{display:none;font:13px/1.55 var(--serif);color:var(--ink);background:var(--panel);border-radius:8px;padding:10px 12px;margin:4px 0 8px;text-transform:none;letter-spacing:0;font-weight:400}
 .ibox.on{display:block}
-.hero{margin-top:14px;padding:16px 18px;border-radius:12px;background:color-mix(in srgb,var(--jade) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--jade) 30%,var(--rule))}
-.hero .hk{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.hero .hv{font:500 40px/1.1 var(--serif);margin-top:2px}.hero .hv small{font:13px var(--mono);color:var(--muted);margin-left:6px}
-.hero .hp{font-size:13px;margin-top:4px}.hero .hs{font:14px/1.5 var(--serif);color:var(--muted);margin-top:6px}.hero .hs b{color:var(--ink);font-weight:500}
+.eq{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.eqc{flex:1 1 150px;border:1px solid var(--rule);border-radius:10px;padding:9px 12px;background:var(--bg)}
+.eqc .k{font-size:11px;color:var(--muted)}.eqc .v{font:500 22px/1.25 var(--serif)}.eqc .d{font-size:11.5px;color:var(--muted)}
+.eqc.fin{background:color-mix(in srgb,var(--jade) 8%,var(--bg));border-color:color-mix(in srgb,var(--jade) 40%,var(--rule))}.eqc.fin .v{color:var(--jade)}
+.eqo{display:flex;align-items:center;font:400 18px var(--serif);color:var(--muted);padding:0 2px}
+.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+@media(max-width:760px){.eqo{width:100%;justify-content:center;padding:0;line-height:1}.tiles.t3{grid-template-columns:1fr}}
 #err{color:var(--rust)}
 @media(max-width:760px){.grid2{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}td,th{padding:5px 5px}.tw{overflow-x:auto}}
 </style>
@@ -429,20 +432,18 @@ function render(){
   body+='<div class="strip"><span><b>'+esc(u.name)+'</b> ('+S.t+')</span><span>Dividend yield <b>'+(u.div/P0*100).toFixed(2)+'%</b></span><span>10-year average <b>'+u.avg.toFixed(2)+'%</b></span><span>Today <b>'+sg(z0)+'</b></span><span>Bell curve <b>'+esc(h.grade||'–')+'</b></span><span>Yield Sigma Volatility <b>'+(isFinite(h.vol)?h.vol.toFixed(0)+'%':'–')+'</b></span><span>Dividend amount <b>'+usd(u.div)+'/yr</b></span><span>'+Math.round(T*365)+' days to expiry</span></div>';
   // tiles
   var cashBase=cc?P0:K;
-  /* main banner: total return to expiry, broken into its parts (stock gain / premium / dividends or interest) */
-  var yrs=T,ann=function(v){return (Math.pow(1+v/100,1/yrs)-1)*100;},mo=Math.round(T*12);
-  var hHtml;
+  /* total return to expiry, built from its parts: cells joined by + and = (the trade's own row, not a banner) */
+  var yrs=T,ann=function(v){return (Math.pow(1+v/100,1/yrs)-1)*100;},mo=Math.round(T*12),N=100*n;
+  var cell=function(k,v,sub,fin){return '<div class="eqc'+(fin?' fin':'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div><div class="d">'+sub+'</div></div>';},op=function(o){return '<div class="eqo">'+o+'</div>';};
+  var eq,eqNote;
   if(cc){var gS=(K-P0)/P0*100,gP=prem/P0*100,gD=D/P0*100,tc=gS+gP+gD,tn=gP+gD;
-    hHtml='<div class="hero"><div class="hk">Total return if called at '+usd(K)+'</div><div class="hv '+cls(tc)+'">'+pct(tc)+'<small> in '+mo+' months · '+pct(ann(tc))+' a year</small></div>'+
-     '<div class="hp">'+pct(gS)+' stock gain + '+pct(gP).replace('+','')+' premium + '+pct(gD).replace('+','')+' dividends</div>'+
-     '<div class="hs">If not called, with the stock price unchanged: <b>'+pct(tn)+'</b> (premium + dividends), and you keep the shares.</div></div>';}
+    eq=cell('Premium',pct(gP).replace('+',''),usd(prem*N,0))+op('+')+cell('Stock to strike',pct(gS),(K>=P0?'+':'−')+usd(Math.abs(K-P0)*N,0)+' · '+usd(P0)+' → '+usd(K))+op('+')+
+       cell('Dividends to expiry',pct(gD).replace('+',''),(u.div/P0*100).toFixed(2)+'% yield at today\'s price')+op('=')+cell('Total if called',pct(tc),pct(ann(tc))+' a year · '+mo+' months',1);
+    eqNote='If not called, with the stock price unchanged: '+pct(tn)+' (premium + dividends), and you keep the shares.';}
   else{var gP2=prem/K*100,gI=r*T*100,tp=gP2+gI,net=K-prem,yAt=u.div/net*100;
-    hHtml='<div class="hero"><div class="hk">Total return if not assigned</div><div class="hv '+cls(tp)+'">'+pct(tp)+'<small> in '+mo+' months · '+pct(ann(tp))+' a year</small></div>'+
-     '<div class="hp">'+pct(gP2).replace('+','')+' premium + '+pct(gI).replace('+','')+' interest on the cash secured</div>'+
-     '<div class="hs">If assigned at '+usd(K)+': you own the stock at a net '+usd(net)+', a <b>'+yAt.toFixed(2)+'%</b> dividend yield on cost ('+sg(sig(net))+').</div></div>';}
-  body+=hHtml;
-  body+='<h2>The trade</h2><div class="tiles">'+
-   '<div class="tile"><div class="k">Premium collected</div><div class="v">'+usd(prem*100*n,0)+' <small>'+(prem/cashBase*100).toFixed(1)+'% of '+(cc?'stock price':'cash secured')+'</small></div></div>'+
+    eq=cell('Premium',pct(gP2).replace('+',''),usd(prem*N,0)+' on '+usd(K*N,0)+' secured')+op('+')+cell('Interest on the cash',pct(gI).replace('+',''),(r*100).toFixed(2)+'% a year')+op('=')+cell('Total if not assigned',pct(tp),pct(ann(tp))+' a year · '+mo+' months',1);
+    eqNote='If assigned at '+usd(K)+': you own the stock at a net '+usd(net)+', a '+yAt.toFixed(2)+'% dividend yield on that cost ('+sg(sig(net))+').';}
+  body+='<h2>The trade</h2><div class="eq">'+eq+'</div><div class="note">'+eqNote+'</div><div class="tiles t3">'+
    '<div class="tile"><div class="k">Time decay (theta)</div><div class="v pos">+'+usd(-G.theta*100*n)+' <small>a day today</small></div></div>'+
    '<div class="tile"><div class="k">Implied volatility</div><div class="v">'+(iv*100).toFixed(1)+'% <small>from your premium</small></div></div>'+
    '<div class="tile"><div class="k">'+(cc?'Odds of being called (model)':'Odds of assignment (model)')+'</div><div class="v">'+(G.prob*100).toFixed(0)+'% <small>delta '+Math.abs(G.delta).toFixed(2)+'</small></div></div></div>'+
