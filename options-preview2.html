@@ -685,13 +685,17 @@ function render(){
 }
 window.__soDraw=function(){var R=window.__soLast,o=document.getElementById('soOut');if(!R||!o)return;var pc=function(x){return (x>=0?'+':'−')+Math.abs(x).toFixed(1)+'%';};
   var desc=function(c){var w=c[0],of=c[1],ex=c[2],cl=c[3],rd=c[4],ro=c[5];return (w?'Wait '+w+' mo, then sell':'Sell now')+' '+(of===0?'at the money':(of>0?'+':'−')+Math.abs(of*100)+'%')+', '+ex+' mo'+(cl?' · close at '+cl*100+'%':'')+(rd?' · roll down on −'+rd*100+'%':'')+(ro?' · roll out '+ro+' mo':'');};
-  var top=R.res.slice().sort(function(a,b){return b.ret-a.ret;}).slice(0,10);
+  /* rules that never fired give the same result: keep the simplest version of each */
+  var nr=function(c){return (c[3]?1:0)+(c[4]?1:0)+(c[5]?1:0);},uq={};R.res.forEach(function(x){var k=x.c[0]+'|'+x.c[1]+'|'+x.c[2]+'|'+x.ret.toFixed(3);if(!uq[k]||nr(x.c)<nr(uq[k].c))uq[k]=x;});
+  var U2=Object.keys(uq).map(function(k){return uq[k];}),top=U2.slice().sort(function(a,b){return b.ret-a.ret;}).slice(0,10);
+  var bw={};U2.forEach(function(x){if(!bw[x.c[0]]||x.ret>bw[x.c[0]].ret)bw[x.c[0]]=x;});
+  var t3='<table class="sot"><thead><tr><th>Wait</th><th>Best strategy with that wait</th><th>Yearly return</th></tr></thead><tbody>'+[0,1,2,3,4,5,6].map(function(w){var x=bw[w];return x?'<tr><td>'+(w?w+' mo':'none')+'</td><td>'+desc(x.c)+'</td><td><b>'+pc(x.ret)+'</b></td></tr>':'';}).join('')+'</tbody></table>';
   var t1='<table class="sot"><thead><tr><th>#</th><th>Strategy</th><th>Yearly return</th></tr></thead><tbody>'+top.map(function(x,i){return '<tr'+(i===0?' class="best"':'')+'><td>'+(i+1)+'</td><td>'+desc(x.c)+'</td><td><b>'+pc(x.ret)+'</b></td></tr>';}).join('')+
     '<tr class="bm"><td></td><td>Hold the stock only</td><td>'+pc(R.stock)+'</td></tr><tr class="bm"><td></td><td>Sell the call in the form above and hold it</td><td>'+pc(R.hold)+'</td></tr></tbody></table>';
-  var OF=[-0.10,-0.08,-0.06,-0.04,-0.02,0,0.02,0.04,0.06,0.08,0.10],EX=[1,2,3,4,5,6,12],best={},mx=-1e9;R.res.forEach(function(x){var k=x.c[1]+'|'+x.c[2];if(!best[k]||x.ret>best[k].ret)best[k]=x;if(x.ret>mx)mx=x.ret;});
+  var OF=[-0.10,-0.08,-0.06,-0.04,-0.02,0,0.02,0.04,0.06,0.08,0.10],EX=[1,2,3,4,5,6,12],best={},mx=-1e9;U2.forEach(function(x){var k=x.c[1]+'|'+x.c[2];if(!best[k]||x.ret>best[k].ret)best[k]=x;if(x.ret>mx)mx=x.ret;});
   var t2='<table class="som"><thead><tr><th>Strike vs price</th>'+EX.map(function(e){return '<th>'+e+' mo</th>';}).join('')+'</tr></thead><tbody>'+OF.map(function(of){var rowMax=-1e9;EX.forEach(function(e){var b=best[of+'|'+e];if(b&&b.ret>rowMax)rowMax=b.ret;});
     return '<tr><td>'+(of===0?'At the money':(of>0?'+':'−')+Math.abs(of*100)+'%')+'</td>'+EX.map(function(e){var b=best[of+'|'+e];if(!b)return '<td>–</td>';return '<td class="'+(b.ret===rowMax?'rb':'')+(b.ret===mx?' rm':'')+'" title="'+desc(b.c)+'">'+pc(b.ret)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
-  o.innerHTML='<div class="soh">Top 10 strategies</div>'+t1+'<div class="soh">Best yearly return by strike and expiry <span class="note">(any wait and management rule; hover a cell for it)</span></div><div class="tw">'+t2+'</div>';};
+  o.innerHTML='<div class="soh">Top 10 strategies</div>'+t1+'<div class="soh">Best by wait before the first sale</div>'+t3+'<div class="soh">Best yearly return by strike and expiry <span class="note">(any wait and management rule; hover a cell for it)</span></div><div class="tw">'+t2+'</div>';};
 function curveLine(cc,zs,zb,z0){
   var where=Math.abs(zs)<0.3?'where the yield is about at its 10-year average: a <b>fair-value strike</b>':zs<0?'past fair value, at a yield '+sg(zs)+' below its average':'below fair value, at a yield '+sg(zs)+' above its average';
   return cc?'The strike sits '+where+'. You\'re paid to sell the upside beyond it. The breakeven sits at '+sg(zb)+'.':'The strike sits '+where+'. If assigned, you buy at a yield of '+sg(zs)+'; the breakeven sits at '+sg(zb)+'.';}
