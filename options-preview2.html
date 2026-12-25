@@ -548,13 +548,18 @@ function render(){
     var fb=document.getElementById('fcb');if(fb)fb.innerHTML='<span class="sp1">'+S.t+' at <b>'+usd(L)+'</b> · '+pct((lr-1)*100)+' · '+sg(zz)+' · range '+usd(L*(1-g.dn))+' – '+usd(L*(1+g.up))+'</span><span>'+(up?'Stock above today: ':'Stock below today: ')+'the '+(cc?'call':'put')+(rising?' gains value here, the case for selling later':' loses value here, the buyback window')+'</span>';
     var hdr=[],C=[],ivc=function(v){return '<td class="pos">'+v+'</td>';};
     /* sideways table (Dec 25): rows = time frames, columns = measures */
-    hdr.push('<th title="The stock price closed a month at or beyond this level within the time frame (at expiry: where it ended)">Chance '+S.t+' reaches it</th>');
+    hdr.push('<th title="Chance the stock price trades at or beyond this level at least once within the time frame: twice the chance of ending there (reflection principle, chance of touching ≈ 2 × chance of ending beyond), from '+S.t+'\'s month-end history at today\'s σ, capped at 100%. Grey: share of past paths where a month-end close was at or beyond it.">Chance '+S.t+' touches it</th>');
+    /* touch (Dec 25, Gabe): 2 × chance of ending beyond at the end of the window, never below the month-end close share, capped at 100% */
     C.push(wsF.map(function(w){var P=PC[w];if(!P.length)return '<td>–</td>';
-        var hi=lr*(1+g.up),lo=lr*(1-g.dn),hit=function(v){return P.filter(function(pa){return pa.some(function(x){return up?x>=v:x<=v;});}).length/P.length;},
-            A=hit(up?hi:lo),B=hit(up?lo:hi); /* the level's one-month price range (band each side), expressed as probabilities */
-        var mid=Math.round((A+B)/2*100),mg=Math.round(Math.abs(B-A)/2*100);
-        return '<td><b>'+mid+'%</b>'+(mg?'<div class="mg" title=""Margin from month-end prices hiding moves inside the month, sized by ± half of '+S.t+'\'s median month-to-month change in the stock price over the past 10 years">± '+mg+'</div>':'<div class="mg">&nbsp;</div>')+'</td>';}).concat([
-      '<td>'+(PC[M].length?Math.round(PC[M].filter(function(pa){var e=pa[pa.length-1];return up?e>=lr:e<=lr;}).length/PC[M].length*100)+'% <div class="mg">ended beyond</div>':'–')+'</td>']));
+        var hi=lr*(1+g.up),lo=lr*(1-g.dn),bey=function(x,v){return up?x>=v:x<=v;},
+            hit=function(v){return P.filter(function(pa){return pa.some(function(x){return bey(x,v);});}).length/P.length;},
+            end=function(v){return P.filter(function(pa){return bey(pa[pa.length-1],v);}).length/P.length;},
+            tch=function(v){return Math.min(1,Math.max(hit(v),2*end(v)));},
+            A=tch(up?hi:lo),B=tch(up?lo:hi),mid=Math.round((A+B)/2*100),mg=Math.round(Math.abs(B-A)/2*100),
+            me=Math.round((hit(up?hi:lo)+hit(up?lo:hi))/2*100);
+        return '<td><b>'+mid+'%</b>'+(mg?' <span class="mg" style="display:inline" title="Margin from month-end prices hiding moves inside the month, sized by ± half of '+S.t+'\'s median month-to-month change in the stock price over the past 10 years">± '+mg+'</span>':'')+'<div class="mg" title="Share of past paths where a month-end close was at or beyond this level within the time frame">month-end close '+me+'%</div></td>';}).concat([
+      (function(){var P=PC[M];if(!P.length)return '<td>–</td>';var e=P.filter(function(pa){var x=pa[pa.length-1];return up?x>=lr:x<=lr;}).length/P.length,h=P.filter(function(pa){return pa.some(function(x){return up?x>=lr:x<=lr;});}).length/P.length;
+        return '<td><b>'+Math.round(Math.min(1,Math.max(h,2*e))*100)+'%</b><div class="mg">ended beyond '+Math.round(e*100)+'%</div></td>';})()]));
     hdr.push('<th title="What the option is worth if the stock price is at this level then (same implied volatility, time left by then); change against today\'s premium">'+(cc?'Call':'Put')+' value there</th>');
     C.push(wsF.map(function(w){var v=valAt(L,w),dv=v-nowC;return '<td>'+usd(v,0)+' <span class="'+(dv>=0?'pos':'neg')+'">'+(dv>=0?'+':'−')+usd(Math.abs(dv),0)+'</span></td>';}).concat([
       '<td>'+usd(Math.max(0,cc?L-K:K-L)*100,0)+' <div class="mg">intrinsic</div></td>']));
