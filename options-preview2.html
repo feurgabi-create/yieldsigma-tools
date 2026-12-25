@@ -11,6 +11,7 @@
 <script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
 <script>/* standalone page or opened over a card (not in the workspace): framed sheet with margins, like the other tools */try{if(!/[?&]ws=1/.test(location.search))document.documentElement.classList.add("framed")}catch(e){}</script>
 <style>html.framed{background:#E4E9E4}html.framed[data-theme="dark"]{background:#1C1F22}html.framed body{position:relative;max-width:1480px;margin:32px auto;padding:40px 40px 28px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 18px 50px -18px rgba(10,25,20,.28)}@media(max-width:700px){html.framed body{margin:12px 0;padding:24px 16px 20px}}.ftab .mg{font-size:11px;color:#8a8f87;font-weight:400;margin-top:2px;cursor:help}
+.mom{margin-top:8px;padding:8px 12px;background:var(--panel);border-radius:8px;font-size:12.5px;color:var(--muted)}.mom .mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mom .mk{color:var(--ink)}.mom .mbar{position:relative;display:inline-block;width:140px;height:6px;border-radius:3px;background:var(--rule)}.mom .mmid{position:absolute;left:50%;top:-3px;width:1px;height:12px;background:var(--muted)}.mom .mfill{position:absolute;top:0;height:6px;border-radius:3px;opacity:.75}.mom .mtl{margin-top:4px;color:var(--ink)}.mom .ibox{margin-top:6px}
 </style>
 <style>html.ws body{padding-left:14px!important;padding-right:14px!important}html.ws .wrap{max-width:1480px;margin:0 auto}html.ws .ysThemeAnchor{max-width:1480px}
 /* light / dark switch (theme.js) */
@@ -372,7 +373,7 @@ header,#app{max-width:1180px;width:100%;margin-left:auto;margin-right:auto}
 (function(){
 'use strict';
 var GIST='https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/';
-var U={},HIST={},GAP={},ready=0,S=null;
+var U={},HIST={},GAP={},DLY={},ready=0,S=null;
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function pct(v,d){if(v==null||!isFinite(v))return '–';d=d==null?1:d;return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d)+'%';}
@@ -413,7 +414,8 @@ function load(){
     L.slice(1).forEach(function(l){var c=l.split(','),t=c[0].trim().toUpperCase(),v=c.slice(1).map(Number),m={};
       D.forEach(function(d,i){if(!(v[i]>0))return;var k=d.slice(0,7);(m[k]=m[k]||[]).push(v[i]);});
       var ks=Object.keys(m).sort().slice(0,-1),up=[],dn=[];ks.forEach(function(k){var a=m[k],e=a[a.length-1];up.push(Math.max.apply(null,a)/e-1);dn.push(1-Math.min.apply(null,a)/e);});
-      if(up.length>=6)GAP[t]={up:qt(up,.5),dn:qt(dn,.5)};});
+      if(up.length>=6)GAP[t]={up:qt(up,.5),dn:qt(dn,.5)};
+      DLY[t]=v.filter(function(x){return x>0;});});
   }).catch(function(){});
   return Promise.all([a,b,c3]);
 }
@@ -523,8 +525,15 @@ function render(){
     var head='<tr><th></th>'+hdr.join('')+'</tr>',tbody=rl.map(function(lab,i){return '<tr><td>'+lab+'</td>'+C.map(function(c){return c[i];}).join('')+'</tr>';}).join('');
     var o=document.getElementById('fct');if(o)o.innerHTML='<div class="tw"><table class="ftab"><thead>'+head+'</thead><tbody>'+tbody+'</tbody></table></div>'+(cc?'<div class="note">Deep in the money, a roll pays little: once the call\'s time value falls below the next dividend amount ('+usd(u.div/4)+'), assignment the day before the ex-dividend date becomes likely.</div>':'');
     var sl=document.getElementById('bsl');if(sl&&Math.abs(+sl.value-zz)>0.001)sl.value=zz;};
+  var momStrip=function(){var mo=momentum(DLY[S.t]);if(!mo)return '<div class="mom"><span class="note">Momentum (daily): not enough daily prices for '+S.t+'.</span></div>';
+    var upM=mo.sc>=15,dnM=mo.sc<=-15,tl;
+    if(cc)tl=upM?(z0>0?'Room to run: the call may gain value, waiting has support':'Stretched: momentum is up against the pull back to the average'):dnM?'Fading: premium tends to shrink, selling now has support':'No tilt: the forecast table decides';
+    else tl=dnM?(z0<0?'Room to fall: the put may gain value, waiting has support':'Stretched: momentum is down against the pull back to the average'):upM?'Fading: premium tends to shrink, selling now has support':'No tilt: the forecast table decides';
+    var w=Math.abs(mo.sc)/2,col=mo.sc>=0?'var(--jade)':'var(--rust)',f2=function(x){return x.toFixed(2);};
+    return '<div class="mom"><div class="mrow"><span class="mk">Momentum (daily)<span class="ib" data-i="mo">i</span></span><span class="mbar"><span class="mmid"></span><span class="mfill" style="'+(mo.sc>=0?'left:50%':'right:50%')+';width:'+w+'%;background:'+col+'"></span></span><b style="color:'+col+'">'+(mo.sc>0?'+':mo.sc<0?'−':'')+Math.abs(mo.sc)+'</b><span>'+mo.lab+'</span></div><div class="mtl">'+tl+'</div>'+
+      '<div class="ibox" id="i_mo">Average of five standard indicators on '+S.t+'\'s daily closes (past two years), each scored from −1 to +1, shown from −100 to +100. RSI (14-day): '+mo.rsi.toFixed(0)+(mo.rsi>70?' (overbought)':mo.rsi<30?' (oversold)':'')+'. MACD (12/26/9-day): '+(mo.macdUp?'above':'below')+' its signal line, '+(mo.histUp?'rising':'falling')+'. Stock price vs its 50-day average: $'+f2(mo.p)+' vs $'+f2(mo.m50)+'. 50-day vs 200-day average: $'+f2(mo.m50)+' vs $'+f2(mo.m200)+'. 3-month change in the stock price: '+(mo.ch>=0?'+':'−')+Math.abs(mo.ch*100).toFixed(1)+'%. Fair value is the 10-year average yield (0σ); today '+sg(z0)+'.</div></div>';};
   body+='<h2>Forecast<span class="ib" data-i="fc">i</span></h2><div class="ibox" id="i_fc">Slide along the bell to pick a stock price level: left of today is higher (the '+(cc?'call':'put')+' '+(cc?'gains':'loses')+' value), right of today is lower. The table reads '+S.t+'\'s own history: every past month when its σ sat within ±'+band+' of today\'s reading ('+(PC[M]?PC[M].length:0)+' months for the full term; overlapping stretches, so read the percentages as approximate). Option values use the implied volatility of your premium and the time left by then. Chances count month-end closes; the ± margin under each comes from the level\'s price range: ± half of '+S.t+'\'s median month-to-month change in the stock price over the past 10 years ('+(g.fb?'2% default':'±'+(g.up*100).toFixed(1)+'%')+'). The slider snaps to the strike, the breakeven, today and ±0.5σ / ±1σ.</div>'+
-   '<div class="fcw"><div class="bellw">'+bell(marks,true)+'<input type="range" id="bsl" min="'+zLo.toFixed(2)+'" max="2" step="0.01" value="'+Math.max(zLo,Math.min(2,sig(K))).toFixed(2)+'" aria-label="Stock price level, as σ"><div class="sro" id="fcb"></div></div><div id="fct"></div></div>';
+   '<div class="fcw"><div class="bellw">'+bell(marks,true)+'<input type="range" id="bsl" min="'+zLo.toFixed(2)+'" max="2" step="0.01" value="'+Math.max(zLo,Math.min(2,sig(K))).toFixed(2)+'" aria-label="Stock price level, as σ"><div class="sro" id="fcb"></div>'+momStrip()+'</div><div id="fct"></div></div>';
   body+='<h2>Notes</h2><div class="note">History: '+S.t+'\'s monthly σ and stock prices since '+esc(h.first)+' (Yield Sigma history). Option values are estimates: Black-Scholes with the implied volatility backed out of your premium, the rate above and the current dividend yield. Real quotes differ (American-style exercise, bid/ask spread). Dividends to expiry are estimated from today\'s dividend amount.</div>';
   }}
   app.innerHTML=form+body;
@@ -537,6 +546,18 @@ function exitLine(cc,zs,K,u,P0,prem,D,T){
   if(cc)return 'If called at '+usd(K)+', the stock would be at '+sg(zs)+' or lower, a '+(u.div/K*100).toFixed(2)+'% yield or less. Your total to expiry would be '+pct((K-P0+prem+D)/P0*100)+'. If that\'s the trim zone for you, the call works as a <b>paid sell order</b>.';
   return 'If assigned at '+usd(K)+', you own the stock at '+sg(zs)+' (a '+(u.div/K*100).toFixed(2)+'% yield), with a net cost of '+usd(K-prem)+' after the premium. From there, selling calls on the shares turns it into the covered call on this page.';}
 /* bell with marks */
+/* daily momentum (Dec 25): five standard indicators, each scored -1..+1, averaged x100 */
+function momentum(c){if(!c||c.length<210)return null;var n=c.length,P=c[n-1];
+  var ema=function(a,k){var al=2/(k+1),e=a[0],o=[e];for(var i=1;i<a.length;i++){e=a[i]*al+e*(1-al);o.push(e);}return o;},
+      sma=function(k){var t=0;for(var i=n-k;i<n;i++)t+=c[i];return t/k;},cl=function(x){return Math.max(-1,Math.min(1,x));};
+  var g=0,l=0;for(var i=1;i<=14;i++){var d=c[i]-c[i-1];if(d>0)g+=d;else l-=d;}g/=14;l/=14;
+  for(var j=15;j<n;j++){var d2=c[j]-c[j-1];g=(g*13+Math.max(d2,0))/14;l=(l*13+Math.max(-d2,0))/14;}
+  var rsi=l===0?100:100-100/(1+g/l),sR=rsi>70?0.5:rsi<30?-0.5:cl((rsi-50)/5);
+  var e12=ema(c,12),e26=ema(c,26),mc=e12.map(function(v,i){return v-e26[i];}),sgn=ema(mc,9),hs=mc.map(function(v,i){return v-sgn[i];});
+  var h0=hs[n-1],h5=hs[n-6],above=mc[n-1]>sgn[n-1],sM=above?(h0>h5?1:0.5):(h0<h5?-1:-0.5);
+  var m50=sma(50),m200=sma(200),sP=cl((P/m50-1)/0.02),sX=cl((m50/m200-1)/0.02),ch=P/c[n-64]-1,sC=cl(ch/0.05);
+  var sc=Math.round((sR+sM+sP+sX+sC)/5*100);
+  return {sc:sc,lab:sc>=50?'Strong up':sc>=15?'Up':sc>-15?'Neutral':sc>-50?'Down':'Strong down',rsi:rsi,macdUp:above,histUp:h0>h5,p:P,m50:m50,m200:m200,ch:ch};}
 function bell(marks,withSl){var W=620,H=290,L=24,R=596,B=248,Tp=30,ZR=2,x=function(z){return L+(Math.max(-ZR,Math.min(ZR,z))+ZR)/(2*ZR)*(R-L);},y=function(z){return B-(B-Tp)*Math.exp(-z*z/2);};
   var d='';for(var z=-ZR;z<=ZR+0.001;z+=0.05)d+=(d?' L':'M')+x(z).toFixed(1)+','+y(z).toFixed(1);
   var col={gold:'var(--gold)',ink:'var(--ink)',jade:'var(--jade)'},s='<svg viewBox="0 0 '+W+' '+H+'" width="100%"><path d="'+d+'" fill="none" stroke="var(--muted)" stroke-width="1.4"/><line x1="'+L+'" x2="'+R+'" y1="'+B+'" y2="'+B+'" stroke="var(--rule)"/>';
