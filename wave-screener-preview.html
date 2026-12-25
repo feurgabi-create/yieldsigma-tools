@@ -365,10 +365,10 @@ header,#app{max-width:1180px;width:100%;margin-left:auto;margin-right:auto}
 .ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:12.5px;color:var(--muted);margin:2px 0 8px}
 .ctl label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .sbox{max-height:620px;overflow:auto;border:1px solid var(--rule);border-radius:8px}
-.wt{width:100%;table-layout:fixed}.wt thead th{position:sticky;top:0;background:var(--bg);z-index:1;cursor:pointer;white-space:nowrap;text-align:center}
-.wt th span[title]{text-decoration:underline dotted;text-underline-offset:3px}
-.wt td{text-align:center}.wt td:nth-child(2),.wt th:nth-child(2){text-align:left}.wt td:nth-child(2){overflow:hidden;text-overflow:ellipsis}
-.wt td a{color:var(--jade);text-decoration:none;font-weight:600}
+.wvt{width:100%;table-layout:fixed}.wvt thead th{position:sticky;top:0;background:var(--bg);z-index:1;cursor:pointer;white-space:nowrap;text-align:center}
+.wvt th span[title]{text-decoration:underline dotted;text-underline-offset:3px}
+.wvt td{text-align:center}.wvt td:nth-child(2),.wvt th:nth-child(2){text-align:left}.wvt td:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.wvt td a{color:var(--jade);text-decoration:none;font-weight:600}
 .fl{font-size:11px;padding:1px 6px;border-radius:999px}.fl.up{color:var(--rust);background:color-mix(in srgb,var(--rust) 12%,transparent)}.fl.dn{color:var(--rust);background:color-mix(in srgb,var(--rust) 12%,transparent)}
 .zn.pk{color:var(--rust)}.zn.tr{color:var(--jade)}
 .cnt{font-size:12px;color:var(--muted)}
@@ -423,8 +423,8 @@ function render(){var gr={'Textbook':4,'Defined':3,'Loose':2,'Not normalizing':1
   $('app').innerHTML='<div class="ctl"><span>Show:</span><label><input type="radio" name="ty" value="all"'+(F.type==='all'?' checked':'')+'> All</label><label><input type="radio" name="ty" value="Stock"'+(F.type==='Stock'?' checked':'')+'> Stocks</label><label><input type="radio" name="ty" value="REIT"'+(F.type==='REIT'?' checked':'')+'> REITs</label>'+
     '<label><input type="checkbox" id="fg"'+(F.grade?' checked':'')+'> Textbook or Defined only</label><label><input type="checkbox" id="fp"'+(F.peak?' checked':'')+'> Near peak now</label><label><input type="checkbox" id="ff"'+(F.flag?' checked':'')+'> Leaving the station</label><span class="cnt">'+rows.length+' names</span><span class="ib" data-i="ws">i</span></div>'+
     '<div class="ibox" id="i_ws">Ranks each name by how much its stock price has travelled back and forth over the past 10 years of month-end closes (Yield Sigma history), the kind of regular tops and bottoms that covered calls and puts can be traded around. A swing is a move of 10% or more between a low and a high. Wave score = swings per year × median swing × (1 − trend share). Trend share near 0% means the stock price went back and forth and ended near where it started; near 100% means it went one way. Leaving the station flags a stock price 5% or more beyond its 3-year range with a 3-year trend share of 50% or more: the waves may be turning into a trend. Click a column title to sort.</div>'+
-    '<div class="sbox"><table class="wt"><colgroup><col style="width:72px"><col><col style="width:96px"><col style="width:92px"><col style="width:104px"><col style="width:96px"><col style="width:96px"><col style="width:78px"><col style="width:96px"><col style="width:110px"></colgroup><thead><tr>'+th+'</tr></thead><tbody>'+tb+'</tbody></table></div>';
-  [].forEach.call(document.querySelectorAll('.wt th[data-k]'),function(h){h.onclick=function(){var k=h.dataset.k;SORT=SORT.k===k?{k:k,d:-SORT.d}:{k:k,d:(k==='t'||k==='name'||k==='eff')?1:-1};render();};});
+    '<div class="sbox"><table class="wvt"><colgroup><col style="width:72px"><col><col style="width:96px"><col style="width:92px"><col style="width:104px"><col style="width:96px"><col style="width:96px"><col style="width:78px"><col style="width:96px"><col style="width:110px"></colgroup><thead><tr>'+th+'</tr></thead><tbody>'+tb+'</tbody></table></div>';
+  [].forEach.call(document.querySelectorAll('.wvt th[data-k]'),function(h){h.onclick=function(){var k=h.dataset.k;SORT=SORT.k===k?{k:k,d:-SORT.d}:{k:k,d:(k==='t'||k==='name'||k==='eff')?1:-1};render();};});
   [].forEach.call(document.querySelectorAll('input[name=ty]'),function(i){i.onchange=function(){F.type=i.value;render();};});
   $('fg').onchange=function(){F.grade=this.checked?1:0;render();};$('fp').onchange=function(){F.peak=this.checked?1:0;render();};$('ff').onchange=function(){F.flag=this.checked?1:0;render();};
   [].forEach.call(document.querySelectorAll('.ib'),function(b){b.onclick=function(){var x=$('i_'+b.dataset.i);if(x)x.classList.toggle('on');};});}
