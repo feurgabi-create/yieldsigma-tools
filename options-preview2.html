@@ -744,12 +744,12 @@ function momentum(c){if(!c||c.length<210)return null;var n=c.length,P=c[n-1];
 function bell(marks,withSl){var W=620,H=290,L=24,R=596,B=248,Tp=30,ZR=window.__ZR||2,x=function(z){return L+(Math.max(-ZR,Math.min(ZR,z))+ZR)/(2*ZR)*(R-L);},y=function(z){return B-(B-Tp)*Math.exp(-z*z/2);};
   var d='';for(var z=-ZR;z<=ZR+0.001;z+=0.05)d+=(d?' L':'M')+x(z).toFixed(1)+','+y(z).toFixed(1);
   var col={gold:'var(--gold)',ink:'var(--ink)',jade:'var(--jade)'},s='<svg viewBox="0 0 '+W+' '+H+'" width="100%"><path d="'+d+'" fill="none" stroke="var(--muted)" stroke-width="1.4"/><line x1="'+L+'" x2="'+R+'" y1="'+B+'" y2="'+B+'" stroke="var(--rule)"/>';
-  for(var k=-ZR;k<=ZR+1e-9;k+=(ZR>2.5?1:0.5))s+='<text x="'+x(k)+'" y="'+(B+15)+'" text-anchor="middle">'+(k>0?'+':k<0?'−':'')+(Math.abs(k)%1?Math.abs(k).toFixed(1):Math.abs(k))+'σ</text>';
+  for(var k=(ZR>2.5?Math.ceil(-ZR):-ZR);k<=ZR+1e-9;k+=(ZR>2.5?1:0.5))s+='<text x="'+x(k)+'" y="'+(B+15)+'" text-anchor="middle">'+(k>0?'+':k<0?'−':'')+(Math.abs(k)%1?Math.abs(k).toFixed(1):Math.abs(k))+'σ</text>';
   var zs=marks.map(function(m){return m[0];}),a=Math.min.apply(null,[marks[0][0],marks[2][0]]),b=Math.max.apply(null,[marks[0][0],marks[2][0]]),sh='M'+x(a)+','+B;
   for(var z2=a;z2<=b;z2+=0.02)sh+=' L'+x(z2).toFixed(1)+','+y(z2).toFixed(1);s+='<path d="'+sh+' L'+x(b)+','+B+'Z" fill="var(--jade)" opacity=".14"/>';
   var sorted=marks.slice().sort(function(p,q){return p[0]-q[0];});
   sorted.forEach(function(m,i){var X=x(m[0]);s+='<line x1="'+X+'" x2="'+X+'" y1="'+(Tp-6)+'" y2="'+B+'" stroke="'+col[m[2]]+'" stroke-width="'+(m[2]==='ink'?2:1.4)+'"'+(m[2]==='ink'?'':' stroke-dasharray="4 3"')+'/>';
-    s+='<text x="'+X+'" y="'+(10+i*0)+'" dy="'+(i===1?0:(i===0?12:12))+'" text-anchor="'+(i===0?'end':i===2?'start':'middle')+'" style="fill:'+col[m[2]]+'">'+m[1]+'</text>';});
+    s+='<text x="'+X+'" y="'+(10+i*0)+'" dy="'+(i===1?0:(i===0?12:12))+'" text-anchor="'+(i===2&&X>R-90?'end':i===0&&X<L+90?'start':i===0?'end':i===2?'start':'middle')+'" style="fill:'+col[m[2]]+'">'+m[1]+'</text>';});
   if(withSl)s+='<line id="bmk" x1="0" x2="0" y1="'+(Tp-2)+'" y2="'+B+'" stroke="var(--ink)" stroke-width="1" opacity=".55"/><circle id="bmkd" cx="0" cy="'+B+'" r="4" fill="var(--ink)"/>';
   s+='<text x="'+L+'" y="'+(H-4)+'">← higher stock price · lower yield</text><text x="'+R+'" y="'+(H-4)+'" text-anchor="end">lower stock price · higher yield →</text></svg>';return s;}
 function payoff(P0,K,fa,fb,sig,cc){var W=560,H=270,l=48,r=540,t=12,b=228,P1=P0*0.72,P2=P0*1.38;
