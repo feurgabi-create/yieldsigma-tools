@@ -36,6 +36,8 @@
 .cnt{font-size:12px;color:var(--muted)}
 
 #wsApp{margin-top:18px}#wsApp .wcard{color:var(--muted);font-weight:400;font-size:11px}
+.cardlk{color:inherit;text-decoration:none}.cardlk:hover{color:var(--jade)}
+.fcl{font-size:12.5px;color:var(--ink);margin:0 0 6px;font-weight:600}
 </style>
 <style>html.ws body{padding-left:14px!important;padding-right:14px!important}html.ws .wrap{max-width:1480px;margin:0 auto}html.ws .ysThemeAnchor{max-width:1480px}
 /* light / dark switch (theme.js) */
@@ -489,7 +491,7 @@ function render(){
   var band=0.25,cz=cases(h,z0,M,band);if(cz.length<8){band=0.5;cz=cases(h,z0,M,band);}
   var up=K/P0-1,bem=BE/P0-1;
   var hitH=cz.length?Math.round((cc?cz.filter(function(x){return x.m>=up;}).length:cz.filter(function(x){return x.m<=up;}).length)/cz.length*100):null;
-  body+='<div class="strip"><span><b>'+esc(u.name)+'</b> ('+S.t+')</span><span>Dividend yield <b>'+(u.div/P0*100).toFixed(2)+'%</b></span><span>10-year average <b>'+u.avg.toFixed(2)+'%</b></span><span>Today <b>'+sg(z0)+'</b></span><span>Bell curve <b>'+esc(h.grade||'–')+'</b></span><span>Yield Sigma Volatility <b>'+(isFinite(h.vol)?h.vol.toFixed(0)+'%':'–')+'</b></span><span>Dividend amount <b>'+usd(u.div)+'/yr</b></span><span>'+Math.round(T*365)+' days to expiry</span></div>';
+  body+='<div class="strip"><span><a class="cardlk" href="https://tools.yieldsigma.com/card.html?ticker='+encodeURIComponent(S.t)+'" target="_blank" rel="noopener" title="Open the '+S.t+' card"><b>'+esc(u.name)+'</b> ('+S.t+') ↗</a></span><span>Dividend yield <b>'+(u.div/P0*100).toFixed(2)+'%</b></span><span>10-year average <b>'+u.avg.toFixed(2)+'%</b></span><span>Today <b>'+sg(z0)+'</b></span><span>Bell curve <b>'+esc(h.grade||'–')+'</b></span><span>Yield Sigma Volatility <b>'+(isFinite(h.vol)?h.vol.toFixed(0)+'%':'–')+'</b></span><span>Dividend amount <b>'+usd(u.div)+'/yr</b></span><span>'+Math.round(T*365)+' days to expiry</span></div>';
   // tiles
   var cashBase=cc?P0:K;
   /* total return to expiry, built from its parts: cells joined by + and = (the trade's own row, not a banner) */
@@ -513,8 +515,8 @@ function render(){
   var stOnly=function(P){return (P-P0+D)/P0*100;},strat=function(P){return cc?(Math.min(P,K)-P0+prem+D)/P0*100:(prem+K*r*T-Math.max(K-P,0))/K*100;};
   // FORECAST: the bell is the control (slider = a stock price level), the table answers for that level within each time frame
   var marks=[[sig(BE),'Breakeven '+usd(BE),'gold'],[z0,'Today '+usd(P0),'ink'],[sig(K),'Strike '+usd(K),'jade']];
-  var zLo=Math.max(-2,(0.2-u.avg)/u.sd),pOf=function(zz){return u.div/((u.avg+zz*u.sd)/100);};
-  var snaps=[sig(K),sig(BE),z0,-1,-0.5,0.5,1].filter(function(v){return v>=zLo&&v<=2;});
+  var ZRr=Math.max(2,Math.ceil((Math.max(Math.abs(z0),Math.abs(sig(K)),Math.abs(sig(BE)))+0.5)*2)/2),zLo=Math.max(-ZRr,(0.2-u.avg)/u.sd),pOf=function(zz){return u.div/((u.avg+zz*u.sd)/100);};window.__ZR=ZRr;
+  var snaps=[sig(K),sig(BE),z0,-1,-0.5,0.5,1].filter(function(v){return v>=zLo&&v<=ZRr;});
   var mch=[],hp=h.p.filter(function(x){return x>0;}).slice(-121);for(var ii=1;ii<hp.length;ii++)mch.push(Math.abs(hp[ii]/hp[ii-1]-1));
   var bw=mch.length>=24?qt(mch,.5)/2:null; /* intramonth band, each side: half the stock's own 10-year median month-to-month change in the stock price */
   var g=bw?{up:bw,dn:bw}:{up:0.02,dn:0.02,fb:1};
@@ -524,7 +526,7 @@ function render(){
   var rgF=function(a,b){var x=Math.round(Math.min(a,b)*100),y=Math.round(Math.max(a,b)*100);return x===y?x+'%':x+'–'+y+'%';};
   window.__optFc=function(zz){
     for(var i=0;i<snaps.length;i++)if(Math.abs(zz-snaps[i])<0.05){zz=snaps[i];break;}
-    window.__optZ=zz;var L=pOf(zz),up=L>=P0,lr=L/P0,X=24+(Math.max(-2,Math.min(2,zz))+2)/4*572;
+    window.__optZ=zz;var L=pOf(zz),up=L>=P0,lr=L/P0,X=24+(Math.max(-ZRr,Math.min(ZRr,zz))+ZRr)/(2*ZRr)*572;
     var m=document.getElementById('bmk');if(m){m.setAttribute('x1',X);m.setAttribute('x2',X);}var d=document.getElementById('bmkd');if(d)d.setAttribute('cx',X);
     var rising=cc?up:!up; /* the option gains value in this direction: the "sell later" side */
     var mr=document.getElementById('mfr');if(mr&&MF&&!MF.none){var cc2=MF.c;mr.innerHTML='<td>Chance '+S.t+' reaches it</td>'+MF.win.map(function(w){if(!w.ix.length)return '<td>–</td>';var k=w.ix.filter(function(t){for(var j=t+1;j<=t+w.H;j++){var x=cc2[j]/cc2[t];if(up?x>=lr:x<=lr)return true;}return false;}).length;return '<td><b>'+Math.round(k/w.ix.length*100)+'%</b></td>';}).join('');}
@@ -631,7 +633,7 @@ function render(){
     return '<div class="mom">'+hl+'<div class="mrow"><span class="mk">Momentum (daily)<span class="ib" data-i="mo">i</span></span><span class="mbar"><span class="mmid"></span><span class="mfill" style="'+(mo.sc>=0?'left:50%':'right:50%')+';width:'+w+'%;background:'+col+'"></span></span><b style="color:'+col+'">'+(mo.sc>0?'+':mo.sc<0?'−':'')+Math.abs(mo.sc)+'</b><span>'+mo.lab+'</span></div><div class="mtl">'+tl+'</div>'+hist.replace(/<span class="ibh"[^>]*><\/span>/,'')+
       '<div class="ibox" id="i_mo">Average of five standard indicators on '+S.t+'\'s daily closes (past two years), each scored from −1 to +1, shown from −100 to +100. RSI (14-day): '+mo.rsi.toFixed(0)+(mo.rsi>70?' (overbought)':mo.rsi<30?' (oversold)':'')+'. MACD (12/26/9-day): '+(mo.macdUp?'above':'below')+' its signal line, '+(mo.histUp?'rising':'falling')+'. Stock price vs its 50-day average: $'+f2(mo.p)+' vs $'+f2(mo.m50)+'. 50-day vs 200-day average: $'+f2(mo.m50)+' vs $'+f2(mo.m200)+'. 3-month change in the stock price: '+(mo.ch>=0?'+':'−')+Math.abs(mo.ch*100).toFixed(1)+'%. Fair value is the 10-year average yield (0σ); today '+sg(z0)+'.'+hlI+(hist?' Past episodes: runs of trading days in the same momentum band ('+mo.lab+'), split by gaps of more than 5 trading days; "followed through" means the stock price was '+(mo.sc>0?'higher':'lower')+' 1 (2) months after the episode began. Each: '+((hist.match(/data-ep="([^"]*)"/)||[,''])[1]||'none')+'.':'')+'</div></div>';};
   body+='<h2>Forecast<span class="ib" data-i="fc">i</span></h2><div class="ibox" id="i_fc">Slide along the bell to pick a stock price level: left of today is higher (the '+(cc?'call':'put')+' '+(cc?'gains':'loses')+' value), right of today is lower. The table reads '+S.t+'\'s own history: every past month when its σ sat within ±'+band+' of today\'s reading ('+(PC[M]?PC[M].length:0)+' months for the full term; overlapping stretches, so read the percentages as approximate). Option values use the implied volatility of your premium and the time left by then. Chances count month-end closes; the ± margin under each comes from the level\'s price range: ± half of '+S.t+'\'s median month-to-month change in the stock price over the past 10 years ('+(g.fb?'2% default':'±'+(g.up*100).toFixed(1)+'%')+'). The slider snaps to the strike, the breakeven, today and ±0.5σ / ±1σ.</div>'+
-   '<div class="fcw"><div class="bellw">'+bell(marks,true)+'<input type="range" id="bsl" min="'+zLo.toFixed(2)+'" max="2" step="0.01" value="'+Math.max(zLo,Math.min(2,sig(K))).toFixed(2)+'" aria-label="Stock price level, as σ"><div class="sro" id="fcb"></div>'+momStrip()+mfTable()+'</div><div class="fcr"><div class="rtg"><span class="note">Roll:</span><span class="tog"><button type="button" data-rm="out"'+((window.__rollMode||'out')==='out'?' class="on"':'')+'>Out 12 months</button><button type="button" data-rm="strike"'+(window.__rollMode==='strike'?' class="on"':'')+'>Down/up to strike</button></span><input type="number" id="rollK" step="0.5" min="0.5" placeholder="strike" value="'+(window.__rollK>0?window.__rollK:'')+'"'+(window.__rollMode==='strike'?'':' style="display:none"')+'></div><div id="fct"></div></div></div>';
+   '<div class="fcw"><div class="bellw">'+bell(marks,true)+'<input type="range" id="bsl" min="'+zLo.toFixed(2)+'" max="'+ZRr+'" step="0.01" value="'+Math.max(zLo,Math.min(ZRr,sig(K))).toFixed(2)+'" aria-label="Stock price level, as σ"><div class="sro" id="fcb"></div>'+momStrip()+mfTable()+'</div><div class="fcr"><div class="fcl">'+(cc?'Covered call':'Cash-secured put')+' · '+usd(K)+' strike · expires '+esc(S.exp)+'</div><div class="rtg"><span class="note">Roll:</span><span class="tog"><button type="button" data-rm="out"'+((window.__rollMode||'out')==='out'?' class="on"':'')+'>Out 12 months</button><button type="button" data-rm="strike"'+(window.__rollMode==='strike'?' class="on"':'')+'>Down/up to strike</button></span><input type="number" id="rollK" step="0.5" min="0.5" placeholder="strike" value="'+(window.__rollK>0?window.__rollK:'')+'"'+(window.__rollMode==='strike'?'':' style="display:none"')+'></div><div id="fct"></div></div></div>';
   /* roll matrix (Dec 25): stock price −10%..+10% × time frames; net = roll credit − expected extra payout at the new expiry, from the stock's own history at that price's σ */
   (function(){var lv=[-0.1,-0.075,-0.05,-0.025,0,0.025,0.05,0.075,0.1],ws=[1,3,4,5,6].filter(function(w){return w<M;});if(!ws.length)return;
     var PCc={},paths=function(zz,H){var k=zz.toFixed(2)+'|'+H;if(!PCc[k]){var a=pathCases(h,zz,H,band);if(a.length<8)a=pathCases(h,zz,H,0.5);PCc[k]=a;}return PCc[k];};
@@ -739,7 +741,7 @@ function momentum(c){if(!c||c.length<210)return null;var n=c.length,P=c[n-1];
   var m50=sma(50),m200=sma(200),sP=cl((P/m50-1)/0.02),sX=cl((m50/m200-1)/0.02),ch=P/c[n-64]-1,sC=cl(ch/0.05);
   var sc=Math.round((sR+sM+sP+sX+sC)/5*100);
   return {sc:sc,lab:sc>=50?'Strong up':sc>=15?'Up':sc>-15?'Neutral':sc>-50?'Down':'Strong down',rsi:rsi,macdUp:above,histUp:h0>h5,p:P,m50:m50,m200:m200,ch:ch};}
-function bell(marks,withSl){var W=620,H=290,L=24,R=596,B=248,Tp=30,ZR=2,x=function(z){return L+(Math.max(-ZR,Math.min(ZR,z))+ZR)/(2*ZR)*(R-L);},y=function(z){return B-(B-Tp)*Math.exp(-z*z/2);};
+function bell(marks,withSl){var W=620,H=290,L=24,R=596,B=248,Tp=30,ZR=window.__ZR||2,x=function(z){return L+(Math.max(-ZR,Math.min(ZR,z))+ZR)/(2*ZR)*(R-L);},y=function(z){return B-(B-Tp)*Math.exp(-z*z/2);};
   var d='';for(var z=-ZR;z<=ZR+0.001;z+=0.05)d+=(d?' L':'M')+x(z).toFixed(1)+','+y(z).toFixed(1);
   var col={gold:'var(--gold)',ink:'var(--ink)',jade:'var(--jade)'},s='<svg viewBox="0 0 '+W+' '+H+'" width="100%"><path d="'+d+'" fill="none" stroke="var(--muted)" stroke-width="1.4"/><line x1="'+L+'" x2="'+R+'" y1="'+B+'" y2="'+B+'" stroke="var(--rule)"/>';
   for(var k=-ZR;k<=ZR;k+=0.5)s+='<text x="'+x(k)+'" y="'+(B+15)+'" text-anchor="middle">'+(k>0?'+':k<0?'−':'')+(Math.abs(k)%1?Math.abs(k).toFixed(1):Math.abs(k))+'σ</text>';
