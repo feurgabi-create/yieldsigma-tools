@@ -430,7 +430,7 @@ function render(){var gr={'Textbook':4,'Defined':3,'Loose':2,'Not normalizing':1
   [].forEach.call(document.querySelectorAll('.ib'),function(b){b.onclick=function(){var x=$('i_'+b.dataset.i);if(x)x.classList.toggle('on');};});}
 function proOk(){return !!(window.YS_ACCESS&&YS_ACCESS.ok());}
 function start(){if(!proOk()){$('app').innerHTML='<div class="lock">The wave screener is a <b>PRO</b> tool.<br>Sign in with a PRO membership to open it.<br>'+(window.YS_AUTH&&YS_AUTH.signIn?'<button id="si">Sign in</button>':'')+'</div>';var b=$('si');if(b)b.onclick=function(){YS_AUTH.signIn();};return;}
-  if(ROWS.length){render();return;}load().then(function(){render();}).catch(function(){$('app').innerHTML='<div class="lock">The live data didn\'t load. Reload the page in a minute.</div>';});}
+  if(ROWS.length){render();return;}(window.__wsLoad=window.__wsLoad||load()).then(function(){render();}).catch(function(){$('app').innerHTML='<div class="lock">The live data didn\'t load. Reload the page in a minute.</div>';});}
 window.__wsRerender=start;start();
 var tries=0,iv2=setInterval(function(){tries++;if(proOk()||tries>80){clearInterval(iv2);start();}},250);
 if(window.YS_AUTH&&YS_AUTH.on)try{YS_AUTH.on(function(){start();});}catch(e){}
