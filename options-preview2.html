@@ -646,56 +646,27 @@ function render(){
       '<span class="tog rmy"'+(window.__rmMode==='mine'?'':' style="display:none"')+'><button type="button" data-rmt="strike"'+((window.__rmType||'strike')==='strike'?' class="on"':'')+'>To strike</button><button type="button" data-rmt="out"'+(window.__rmType==='out'?' class="on"':'')+'>Out 12 months</button><button type="button" data-rmt="both"'+(window.__rmType==='both'?' class="on"':'')+'>To strike + out 12 months</button></span>'+
       '<input type="number" id="rmK" step="0.5" min="0.5" placeholder="strike" value="'+(window.__rmK>0?window.__rmK:'')+'"'+(window.__rmMode==='mine'&&window.__rmType!=='out'?'':' style="display:none"')+'></div><div class="tw" id="rmt"></div>';
   })();
-  /* decision map (Dec 25): dynamic programming over stock price levels (2.5% log steps), months 0–12 and the call held; monthly moves from the stock's own history at each level's σ; no hindsight (odds only) */
-  (function(){if(!cc){body+='<h2>Decision map</h2><div class="note">Covered calls only for now.</div>';return;}
-    var NL=20,stp=Math.log(1.025),LV=[];for(var k=-NL;k<=NL;k++)LV.push(Math.exp(k*stp));var NX=LV.length,mid=NL;
-    var HV=[];var TR=LV.map(function(x,li){var zz=sig(P0*x),pick=function(bw){var a=[];for(var i=0;i+1<h.p.length;i++)if(h.p[i]>0&&h.p[i+1]>0&&Math.abs(h.z[i]-zz)<=bw)a.push(h.p[i+1]/h.p[i]);return a;};
-      var a=pick(0.25);if(a.length<15)a=pick(0.5);if(a.length<15)a=pick(1);var pr={};a.forEach(function(rt){var j=Math.round(Math.log(rt)/stp);pr[j]=(pr[j]||0)+1;});
-      var lg=a.map(function(v){return Math.log(v);}),mu=lg.reduce(function(s1,v){return s1+v;},0)/lg.length,sdv=Math.sqrt(lg.reduce(function(s1,v){return s1+(v-mu)*(v-mu);},0)/Math.max(1,lg.length-1));HV[li]=sdv*Math.sqrt(12);
-      return Object.keys(pr).map(function(j){return [+j,pr[j]/a.length];});});
-    var src=window.__dmSrc||'hist',volAt=function(xi){return src==='iv'?iv:HV[xi];};
-    var KS=[];for(var kk=Math.floor(P0*LV[0]);kk<=Math.ceil(P0*LV[NX-1]);kk++)KS.push(kk);var NK=KS.length,MM=12,EXP=[1,2,3,4,5,6,12],dM=u.div/12;
-    var BV=function(xi,ki,m){var S=P0*LV[xi],K2=KS[ki];return m<=0?Math.max(S-K2,0):bs('c',S,K2,m/12,r,u.div/S,volAt(xi));};
-    var idx=function(ki,m){return 1+ki*(MM+1)+m;},NP=1+NK*(MM+1);  /* position 0 = no call */
-    var V=[],POL=[],WW=[];var Vn=new Float64Array(NX*NP);for(var xi=0;xi<NX;xi++)for(var ki=0;ki<NK;ki++)for(var m=1;m<=MM;m++)Vn[xi*NP+idx(ki,m)]=-BV(xi,ki,m);
-    V[12]=Vn;
-    var nxt=function(xi,d){var j=xi+d;return j<0?0:j>=NX?NX-1:j;};
-    for(var t=11;t>=0;t--){var Vt1=V[t+1],W=new Float64Array(NX*NP),Vt=new Float64Array(NX*NP),pol=[];
-      for(var xi2=0;xi2<NX;xi2++){var tr=TR[xi2];
-        var w0=0;tr.forEach(function(e){w0+=e[1]*Vt1[nxt(xi2,e[0])*NP];});W[xi2*NP]=w0;
-        for(var k2=0;k2<NK;k2++)for(var m2=1;m2<=MM;m2++){var w=0;tr.forEach(function(e){var x3=nxt(xi2,e[0]);if(m2-1===0)w+=e[1]*(-Math.max(P0*LV[x3]-KS[k2],0)+Vt1[x3*NP]);else w+=e[1]*Vt1[x3*NP+idx(k2,m2-1)];});W[xi2*NP+idx(k2,m2)]=w;}
-        /* best new position: none, or sell a strike within ±12% of the price for an allowed expiry */
-        var Sl=P0*LV[xi2],bestV=W[xi2*NP],best=null;
-        for(var k3=0;k3<NK;k3++){if(KS[k3]<Sl*0.88||KS[k3]>Sl*1.12)continue;for(var ei=0;ei<EXP.length;ei++){var m3=EXP[ei];if(m3>12)continue;var v=BV(xi2,k3,m3)+W[xi2*NP+idx(k3,m3)];if(v>bestV){bestV=v;best=[k3,m3];}}}
-        pol[xi2]={bestV:bestV,best:best};
-        Vt[xi2*NP]=bestV;
-        for(var k4=0;k4<NK;k4++)for(var m4=1;m4<=MM;m4++){var hold=W[xi2*NP+idx(k4,m4)],sw=bestV-BV(xi2,k4,m4);Vt[xi2*NP+idx(k4,m4)]=Math.max(hold,sw);}
-      }
-      V[t]=Vt;POL[t]=pol;WW[t]=W;}
-    /* expected stock price after 12 months from today */
-    var dist=new Float64Array(NX);dist[mid]=1;for(var t2=0;t2<12;t2++){var nd=new Float64Array(NX);for(var x5=0;x5<NX;x5++)if(dist[x5])TR[x5].forEach(function(e){nd[nxt(x5,e[0])]+=dist[x5]*e[1];});dist=nd;}
-    var eS=0;for(var x6=0;x6<NX;x6++)eS+=dist[x6]*LV[x6];var stockRet=(eS-1)*100+u.div/P0*100;
-    var RK=[],xm=mid,Sm=P0;for(var k7=0;k7<NK;k7++){if(KS[k7]<Sm*0.88||KS[k7]>Sm*1.12)continue;EXP.forEach(function(m7){RK.push({k:KS[k7],m:m7,v:BV(xm,k7,m7)+WW[0][xm*NP+idx(k7,m7)]});});}
-    var vWait=WW[0][xm*NP];
-    window.__DM={RK:RK,vWait:vWait,HV0:HV[mid],src:src,LV:LV,KS:KS,V:V,POL:POL,WW:WW,NP:NP,idx:idx,BV:BV,mid:mid,stockRet:stockRet,P0:P0,K:K,Mh:Math.max(1,Math.round(T*12)),prem:prem};
-    window.__dmDraw=function(){var D=window.__DM,el=document.getElementById('dmt');if(!D||!el)return;var hold=window.__dmHold||'none',rows=[-4,-3,-2,-1,0,1,2,3,4],cols=[0,1,2,3,4,5,6];
-      var kiY=D.KS.indexOf(Math.round(D.K)),pc=function(x){return (x>=0?'+':'−')+Math.abs(x).toFixed(1)+'%';};
-      var act=function(t,xi){var p=D.POL[t][xi],S=D.P0*D.LV[xi],v0=D.V[t][xi*D.NP];
-        if(hold==='mine'&&kiY>=0){var mL=D.Mh-t;if(mL>=1){var hv=D.WW[t][xi*D.NP+D.idx(kiY,mL)],sw=p.bestV-D.BV(xi,kiY,mL);
-          /* hold value vs switching */ var W0=hv;if(sw<=W0+1e-9)return {a:'Hold',v:W0};
-          if(!p.best)return {a:'Close',v:sw};var k2=D.KS[p.best[0]],m2=p.best[1];return {a:(k2<D.K?'Roll down to ':k2>D.K?'Roll up to ':'Roll out at ')+usd(k2,0)+', '+m2+' mo',v:sw};}}
-        if(!p.best)return {a:'Wait',v:v0};return {a:'Sell '+usd(D.KS[p.best[0]],0)+', '+p.best[1]+' mo',v:v0};};
-      var hd='<tr><th>'+S.t+' at</th>'+cols.map(function(t){return '<th>'+(t===0?'Now':'Month '+t)+'</th>';}).join('')+'</tr>';
-      var tb=rows.map(function(rk){var xi=D.mid+rk,Sx=D.P0*D.LV[xi];return '<tr'+(rk===0?' class="today"':'')+'><td>'+usd(Sx)+' <span class="note">'+(rk===0?'today':(rk>0?'+':'−')+Math.abs((D.LV[xi]-1)*100).toFixed(1)+'%')+'</span></td>'+cols.map(function(t){var c=act(t,xi);return '<td class="'+(/Wait|Hold/.test(c.a)?'dw':'da')+'"><div class="dact">'+c.a+'</div><div class="mg">'+pc(c.v/Sx*100)+'</div></td>';}).join('')+'</tr>';}).join('');
-      var v0=hold==='mine'&&kiY>=0?D.V[0][D.mid*D.NP+D.idx(kiY,Math.min(12,D.Mh))]+D.prem:D.V[0][D.mid*D.NP];
-      var tot=function(v){return D.stockRet+v/D.P0*100;},rk=D.RK.slice().sort(function(a,b){return b.v-a.v;});
-      var top='<div class="soh">Best call to sell on 100 shares today, followed by the best later moves</div><table class="sot"><thead><tr><th>#</th><th>Sell today</th><th>Expected 12-month total return</th></tr></thead><tbody>'+rk.slice(0,10).map(function(x,i){return '<tr'+(i===0?' class="best"':'')+'><td>'+(i+1)+'</td><td>'+usd(x.k,0)+' call, '+x.m+' month'+(x.m===1?'':'s')+'</td><td><b>'+pc(tot(x.v))+'</b></td></tr>';}).join('')+
-        '<tr class="bm"><td></td><td>Wait, sell later on the map</td><td>'+pc(tot(D.vWait))+'</td></tr><tr class="bm"><td></td><td>Hold the stock only</td><td>'+pc(D.stockRet)+'</td></tr></tbody></table>';
-      var EXl=[1,2,3,4,5,6,12],Kl=[];D.RK.forEach(function(x){if(Kl.indexOf(x.k)<0)Kl.push(x.k);});Kl.sort(function(a,b){return a-b;});var mxv=-1e9;D.RK.forEach(function(x){if(x.v>mxv)mxv=x.v;});
-      var grid='<div class="soh">Every call you could sell today <span class="note">(expected 12-month total return with the best later moves)</span></div><div class="tw"><table class="som"><thead><tr><th>Strike</th>'+EXl.map(function(m){return '<th>'+m+' mo</th>';}).join('')+'</tr></thead><tbody>'+Kl.map(function(k){var rowB=-1e9;D.RK.forEach(function(x){if(x.k===k&&x.v>rowB)rowB=x.v;});return '<tr><td>'+usd(k,0)+(Math.abs(k-D.P0)<0.5?' <span class="note">at the money</span>':'')+'</td>'+EXl.map(function(m){var x=D.RK.filter(function(y){return y.k===k&&y.m===m;})[0];if(!x)return '<td>–</td>';return '<td class="'+(x.v===rowB?'rb':'')+(x.v===mxv?' rm':'')+'">'+pc(tot(x.v))+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
-      el.innerHTML=top+grid+'<div class="soh">Decision map: best move by stock price and month</div><table class="dmt"><thead>'+hd+'</thead><tbody>'+tb+'</tbody></table><div class="dsum">Following the map from today: <b>'+pc(D.stockRet+v0/D.P0*100)+'</b> expected over 12 months · stock only '+pc(D.stockRet)+'</div>';};
-    body+='<h2>Decision map<span class="ib" data-i="dm">i</span></h2><div class="ibox" id="i_dm">Best move at each stock price and month, solved backwards from month 12 (dynamic programming). Moves: wait, sell a call (strike within 12% of the stock price, rounded to the dollar; 1, 2, 3, 4, 5, 6 or 12 months), hold, close, or roll (buy back and sell a new strike or expiry). Each pick maximizes the expected option income over the rest of the 12 months, counting the best later moves too. Monthly moves come from '+S.t+'\'s own history: for each stock price, the one-month changes after past months when σ sat where that price puts it (±0.25σ, widened when fewer than 15 cases), on a grid of 2.5% steps. Only odds are used, not the actual paths, so there is no hindsight. Option prices: Black-Scholes, at '+S.t+'\'s own volatility at each stock price (the spread of its one-month changes from that σ, annualized) or at the implied volatility of your premium (toggle); a call in the money at expiry settles at its intrinsic value and the shares are kept; any open call is bought back at month 12. Grey number: expected option income from that point to month 12, as % of the stock price there. Total adds the expected stock price change and dividends.</div>'+
-      '<div class="rmc"><span class="note">Option prices:</span><span class="tog"><button type="button" data-dms="hist"'+(src==='hist'?' class="on"':'')+'>'+S.t+'\'s own volatility ('+(HV[mid]*100).toFixed(0)+'%)</button><button type="button" data-dms="iv"'+(src==='iv'?' class="on"':'')+'>Your premium\'s ('+(iv*100).toFixed(1)+'%)</button></span><span class="note">Holding:</span><span class="tog"><button type="button" data-dmh="none"'+((window.__dmHold||'none')==='none'?' class="on"':'')+'>No call</button><button type="button" data-dmh="mine"'+(window.__dmHold==='mine'?' class="on"':'')+'>Your '+usd(K,0)+' call</button></span></div><div class="tw" id="dmt"></div>';
+  /* call sale comparison (Dec 25): one committed covered call per strategy — entry now or after 1–6 months, strike, expiry — held to expiry (or valued at month 12), on the stock's own history paths from today's σ; 12-month total return */
+  (function(){if(!cc){body+='<h2>Call sale comparison</h2><div class="note">Covered calls only for now.</div>';return;}
+    var pick=function(bw){var a=[];for(var i=0;i+12<h.p.length;i++)if(Math.abs(h.z[i]-z0)<=bw&&h.p[i]>0&&h.p[i+12]>0)a.push(i);return a;};var st=pick(band);if(st.length<8)st=pick(0.5);
+    var PA=st.map(function(i){var a=[];for(var j=0;j<=12;j++)a.push(P0*h.p[i+j]/h.p[i]);return a;});
+    var lg=[];for(var i=0;i+1<h.p.length;i++)if(h.p[i]>0&&h.p[i+1]>0&&Math.abs(h.z[i]-z0)<=Math.max(band,0.5))lg.push(Math.log(h.p[i+1]/h.p[i]));
+    var mu=lg.reduce(function(a,v){return a+v;},0)/lg.length,hv=Math.sqrt(lg.reduce(function(a,v){return a+(v-mu)*(v-mu);},0)/Math.max(1,lg.length-1))*Math.sqrt(12);
+    var src=window.__csSrc||'hist',vol=src==='iv'?iv:hv;
+    var KS=[];for(var k=Math.floor(P0*0.88);k<=Math.ceil(P0*1.12);k++)KS.push(k);var EX=[1,2,3,4,5,6,12],EN=[0,1,2,3,4,5,6];
+    var stock=0;PA.forEach(function(x){stock+=(x[12]-x[0]+u.div)/x[0];});stock=stock/PA.length*100;
+    var R=[];EN.forEach(function(w){KS.forEach(function(Kc){EX.forEach(function(m){var t=0;PA.forEach(function(x){var Sw=x[w],pr=bs('c',Sw,Kc,m/12,r,u.div/Sw,vol),end=w+m,pay=end<=12?Math.max(x[end]-Kc,0):bs('c',x[12],Kc,(end-12)/12,r,u.div/x[12],vol);t+=(x[12]-x[0]+u.div+pr-pay)/x[0];});R.push({w:w,k:Kc,m:m,ret:t/PA.length*100});});});});
+    var mos=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],now=new Date(),mn=function(off){var d=new Date(now.getFullYear(),now.getMonth()+off,1);return mos[d.getMonth()]+' '+String(d.getFullYear()).slice(2);};
+    window.__CS={R:R,stock:stock,n:PA.length,hv:hv,vol:vol,src:src,KS:KS,EX:EX,EN:EN,mn:mn,P0:P0};
+    window.__csDraw=function(){var D=window.__CS,el=document.getElementById('cst');if(!D||!el)return;var w=window.__csW||0,pc=function(x){return (x>=0?'+':'−')+Math.abs(x).toFixed(1)+'%';};
+      var lab=function(x){return (x.w?'In '+D.mn(x.w)+': sell ':'Now: sell ')+usd(x.k,0)+' call expiring '+D.mn(x.w+x.m)+' ('+x.m+' mo)';};
+      var top=D.R.slice().sort(function(a,b){return b.ret-a.ret;}).slice(0,10);
+      var t1='<div class="soh">Top 10 single call sales, any entry month</div><table class="sot"><thead><tr><th>#</th><th>Sale</th><th>12-month total return</th></tr></thead><tbody>'+top.map(function(x,i){return '<tr'+(i===0?' class="best"':'')+'><td>'+(i+1)+'</td><td>'+lab(x)+'</td><td><b>'+pc(x.ret)+'</b></td></tr>';}).join('')+'<tr class="bm"><td></td><td>Hold the stock only</td><td>'+pc(D.stock)+'</td></tr></tbody></table>';
+      var sub=D.R.filter(function(x){return x.w===w;}),mx=-1e9;sub.forEach(function(x){if(x.ret>mx)mx=x.ret;});
+      var g='<div class="soh">Sell '+(w?'in '+D.mn(w):'now')+': every strike and expiry</div><div class="tw"><table class="som"><thead><tr><th>Strike</th>'+D.EX.map(function(m){return '<th>'+m+' mo · '+D.mn(w+m)+'</th>';}).join('')+'</tr></thead><tbody>'+D.KS.map(function(k){var rb=-1e9;sub.forEach(function(x){if(x.k===k&&x.ret>rb)rb=x.ret;});return '<tr><td>'+usd(k,0)+(Math.abs(k-D.P0)<0.5?' <span class="note">at the money</span>':'')+'</td>'+D.EX.map(function(m){var x=sub.filter(function(y){return y.k===k&&y.m===m;})[0];return '<td class="'+(x.ret===rb?'rb':'')+(x.ret===mx?' rm':'')+'">'+pc(x.ret)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
+      el.innerHTML=t1+g;};
+    body+='<h2>Call sale comparison<span class="ib" data-i="cs">i</span></h2><div class="ibox" id="i_cs">Each cell is one covered call on 100 shares, sold now or after waiting 1–6 months, held to expiry with no rolls (a call expiring after month 12 is valued at month 12). 12-month total return = stock price change + dividends (today\'s dividend amount) + premium − what the call is worth at expiry, ÷ today\'s stock price, averaged over '+S.t+'\'s own history: every past month when its σ sat within ±'+band+' of today\'s, followed 12 months at month-end closes ('+PA.length+' starting months, same months for every cell). Premiums: Black-Scholes at the stock price on the day of sale, using '+S.t+'\'s own volatility at today\'s σ ('+(hv*100).toFixed(1)+'%) or your premium\'s implied volatility (toggle). Green: best expiry for each strike; bold: best of the grid.</div>'+
+      '<div class="rmc"><span class="note">Premiums at:</span><span class="tog"><button type="button" data-css="hist"'+(src==='hist'?' class="on"':'')+'>'+S.t+'\'s own volatility ('+(hv*100).toFixed(1)+'%)</button><button type="button" data-css="iv"'+(src==='iv'?' class="on"':'')+'>Your premium\'s ('+(iv*100).toFixed(1)+'%)</button></span><span class="note">Sell:</span><span class="tog">'+EN.map(function(w){return '<button type="button" data-csw="'+w+'"'+((window.__csW||0)===w?' class="on"':'')+'>'+(w?mn(w):'Now')+'</button>';}).join('')+'</span></div><div id="cst"></div>';
   })();
   body+='<h2>Notes</h2><div class="note">History: '+S.t+'\'s monthly σ and stock prices since '+esc(h.first)+' (Yield Sigma history). Option values are estimates: Black-Scholes with the implied volatility backed out of your premium, the rate above and the current dividend yield. Real quotes differ (American-style exercise, bid/ask spread). Dividends to expiry are estimated from today\'s dividend amount.</div>';
   }}
@@ -774,9 +745,9 @@ function wire(){
   [].forEach.call(document.querySelectorAll('[data-rmt]'),function(b){b.onclick=function(){window.__rmType=b.dataset.rmt;rmSync();};});
   var rmk=$('rmK');if(rmk)rmk.oninput=function(){var v=parseFloat(rmk.value);window.__rmK=v>0?v:null;if(window.__rmx)window.__rmx();};
   if(window.__rmx)window.__rmx();
-  [].forEach.call(document.querySelectorAll('[data-dms]'),function(b){b.onclick=function(){window.__dmSrc=b.dataset.dms;if(window.__optRerender)window.__optRerender();var d=document.querySelector('.dmt');if(d)d.scrollIntoView({block:'center'});};});
-  [].forEach.call(document.querySelectorAll('[data-dmh]'),function(b){b.onclick=function(){window.__dmHold=b.dataset.dmh;[].forEach.call(document.querySelectorAll('[data-dmh]'),function(x){x.classList.toggle('on',x===b);});if(window.__dmDraw)window.__dmDraw();};});
-  if(window.__dmDraw)window.__dmDraw();
+  [].forEach.call(document.querySelectorAll('[data-css]'),function(b){b.onclick=function(){window.__csSrc=b.dataset.css;if(window.__optRerender)window.__optRerender();var d=document.getElementById('cst');if(d)d.scrollIntoView({block:'start'});};});
+  [].forEach.call(document.querySelectorAll('[data-csw]'),function(b){b.onclick=function(){window.__csW=+b.dataset.csw;[].forEach.call(document.querySelectorAll('[data-csw]'),function(x){x.classList.toggle('on',x===b);});if(window.__csDraw)window.__csDraw();};});
+  if(window.__csDraw)window.__csDraw();
   [].forEach.call(document.querySelectorAll('.ib'),function(b){b.onclick=function(){var x=$('i_'+b.dataset.i);if(x)x.classList.toggle('on');};});
 }
 function curIV(){var u=U[S.t];if(!u)return null;var T=(Date.parse(S.exp+'T21:00:00Z')-Date.now())/864e5/365;if(!(T>0.02&&S.K>0&&S.price>0&&S.prem>0))return null;return ivOf(S.strat==='cc'?'c':'p',+S.price,+S.K,T,(+S.rate||0)/100,u.div/S.price,+S.prem);}
