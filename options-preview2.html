@@ -554,8 +554,8 @@ function render(){
     var w=Math.abs(mo.sc)/2,col=mo.sc>=0?'var(--jade)':'var(--rust)',f2=function(x){return x.toFixed(2);};
     var band=function(v){return v>=50?4:v>=15?3:v>-15?2:v>-50?1:0;},hist='';var cD=DLY[S.t];
     if(SCD&&band(mo.sc)!==2){var b0=band(mo.sc),nD=cD.length,eps=[],cu=null;for(var t=209;t<nD-1;t++){if(SCD[t]!=null&&band(SCD[t])===b0){if(!cu||t-cu.e>5){cu={s:t,e:t};eps.push(cu);}else cu.e=t;}}
-      var upV=mo.sc>0,done=function(H){return eps.filter(function(e){return e.s+H<nD;});},ft=function(H){var d=done(H);return {k:d.filter(function(e){return upV?cD[e.s+H]>cD[e.s]:cD[e.s+H]<cD[e.s];}).length,n:d.length};},f1=ft(21),f2=ft(42);
-      hist=f1.n?'<div class="mtl">Past '+mo.lab+' episodes: followed through '+f1.k+' of '+f1.n+' within 1 month · '+f2.k+' of '+f2.n+' within 2 months</div>':'<div class="mtl">No completed past '+mo.lab+' episodes in the daily closes yet.</div>';
+      var upV=mo.sc>0,done=function(H){return eps.filter(function(e){return e.s+H<nD;});},ft=function(H){var d=done(H);return {k:d.filter(function(e){return upV?cD[e.s+H]>cD[e.s]:cD[e.s+H]<cD[e.s];}).length,n:d.length};},q1=ft(21),q2=ft(42);
+      hist=q1.n?'<div class="mtl">Past '+mo.lab+' episodes: followed through '+q1.k+' of '+q1.n+' within 1 month · '+q2.k+' of '+q2.n+' within 2 months</div>':'<div class="mtl">No completed past '+mo.lab+' episodes in the daily closes yet.</div>';
       var epTxt=done(21).map(function(e){var m1=cD[e.s+21]/cD[e.s]-1,m2=e.s+42<nD?cD[e.s+42]/cD[e.s]-1:null,f=function(x){return (x>=0?'+':'−')+Math.abs(x*100).toFixed(1)+'%';};return 'from $'+cD[e.s].toFixed(2)+': '+f(m1)+' after 1 month'+(m2==null?'':', '+f(m2)+' after 2 months');}).join('; ');
       hist+='<span class="ibh" data-ep="'+esc(epTxt)+'"></span>';}
     /* headline (Dec 25): momentum trend + price zone from the stock's own swing tops and lows (±15 trading days) */
