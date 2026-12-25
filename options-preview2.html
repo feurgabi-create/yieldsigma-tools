@@ -682,7 +682,7 @@ function render(){
       prs.sort(function(a,b){return a-b;});var q=function(f){return prs[Math.min(prs.length-1,Math.max(0,Math.round(f*(prs.length-1))))];},pm=q(0.5),dv=u.div*(w+m)/12/P0*100,st=(Kc-P0)/P0*100,na=pm+dv,ag=pm+dv+st,gr=Math.min(na,ag);
       var hit=0;PA.forEach(function(x){var pr=bs('c',x[w],Kc,m/12,r,u.div/x[w],vol)/P0*100,real=pr+dv+(x[w+m]>=Kc?st:0);if(real>=gr-1e-9)hit++;});
       L2.push({w:w,k:Kc,m:m,pm:pm,plo:q(0.1),phi:q(0.9),dv:dv,st:st,na:na,ag:ag,gr:gr,asg:asg/PA.length,hit:hit/PA.length});});});});
-    var calc=function(S){var zS=sig(S),pk=function(bw){var a=[];for(var i=0;i+12<hp.length;i++)if(Math.abs(h.z[i]-zS)<=bw&&hp[i]>0&&hp[i+12]>0&&momOk(i))a.push(i);return a;},si=pk(band);if(si.length<8)si=pk(0.5);
+    var calc=function(S){var zS=sig(S),pk=function(bw){var a=[];for(var i=0;i+12<hp.length;i++)if(Math.abs(h.z[i]-zS)<=bw&&hp[i]>0&&hp[i+12]>0&&momOk(i))a.push(i);return a;},si=pk(band);if(si.length<8)si=pk(0.5);if(si.length<8)si=pk(1);
       var PS=si.map(function(i){var a=[];for(var j=0;j<=12;j++)a.push(S*hp[i+j]/hp[i]);return a;});window.__csN=PS.length; /* odds from history months at the σ of that stock price */
       var out=[];KS.forEach(function(Kc){EX.forEach(function(m){var asg=0;PS.forEach(function(x){if(x[m]>=Kc)asg++;});var pr=bs('c',S,Kc,m/12,r,u.div/S,vol)/S*100;out.push({w:0,k:Kc,m:m,pr:pr,px:pr*S/100,dv:u.div*m/12/S*100,asg:PS.length?asg/PS.length:0});});});return out;};
     window.__CS={calc:calc,nPaths:PA.length,eps:eps,bwU:bwU,useMom:useMom,nowC3:nowC3,nowAbove:nowAbove,L2:L2,R:R,stock:stock,n:PA.length,hv:hv,vol:vol,src:src,KS:KS,EX:EX,EN:EN,mn:mn,P0:P0};
