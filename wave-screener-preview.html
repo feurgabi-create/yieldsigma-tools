@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow"><!-- preview page: analytics off -->
+<script src="https://tools.yieldsigma.com/theme.js?v=1"></script>
+<script src="https://tools.yieldsigma.com/outclose.js?v=2"></script>
+<script src="https://tools.yieldsigma.com/auth.js?v=14"></script>
+<script src="https://tools.yieldsigma.com/access.js?v=5"></script>
+<script src="https://tools.yieldsigma.com/tools-menu.js?v=3"></script>
+<script>/* inside the Yield Sigma workspace (?ws=1): fill the tile, no side margins */try{if(/[?&]ws=1/.test(location.search))document.documentElement.classList.add("ws")}catch(e){}</script>
+<script>/* standalone page or opened over a card (not in the workspace): framed sheet with margins, like the other tools */try{if(!/[?&]ws=1/.test(location.search))document.documentElement.classList.add("framed")}catch(e){}</script>
+<style>html.framed{background:#E4E9E4}html.framed[data-theme="dark"]{background:#1C1F22}html.framed body{position:relative;max-width:1480px;margin:32px auto;padding:40px 40px 28px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 18px 50px -18px rgba(10,25,20,.28)}@media(max-width:700px){html.framed body{margin:12px 0;padding:24px 16px 20px}}.ftab .mg{font-size:11px;color:#8a8f87;font-weight:400;margin-top:2px;cursor:help}
+.mom{margin-top:8px;padding:8px 12px;background:var(--panel);border-radius:8px;font-size:12.5px;color:var(--muted)}.mom .mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mom .mk{color:var(--ink)}.mom .mbar{position:relative;display:inline-block;width:140px;height:6px;border-radius:3px;background:var(--rule)}.mom .mmid{position:absolute;left:50%;top:-3px;width:1px;height:12px;background:var(--muted)}.mom .mfill{position:absolute;top:0;height:6px;border-radius:3px;opacity:.75}.mom .mtl{margin-top:4px;color:var(--ink)}.mom .ibox{margin-top:6px}
+.mfw{margin-top:8px}.mft{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px}.mft th{font-weight:500;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}.mft th:first-child{text-align:left;color:var(--ink);width:44%}.mft td{text-align:right;padding:0 8px;height:30px;border-bottom:1px solid var(--rule)}.mft td:first-child{text-align:left;color:var(--muted)}
+.mom .mhl{margin-bottom:6px;color:var(--ink);font-size:13px}.mom .mhl .note{font-size:12px}
+.mom .mpt{margin:-2px 0 6px;font-size:12.5px;color:var(--ink)}
+</style>
+<style>html.ws body{padding-left:14px!important;padding-right:14px!important}html.ws .wrap{max-width:1480px;margin:0 auto}html.ws .ysThemeAnchor{max-width:1480px}
+/* light / dark switch (theme.js) */
+.ysThemeAnchor{position:relative;height:0;margin:0 auto;max-width:none;z-index:5}
+.ysThemeAnchor .ysThemeBtn{position:absolute;top:12px;right:12px}
+.ysThemeBtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:30px;border:1px solid var(--rule);border-radius:20px;background:transparent;color:var(--muted);cursor:pointer;padding:0}
+.ysThemeBtn:hover{color:var(--jade);border-color:var(--jade)}
+.ysThemeBtn .sun{display:none}.ysThemeBtn[aria-pressed="true"] .sun{display:block}.ysThemeBtn[aria-pressed="true"] .moon{display:none}
+html.ws .ysThemeBtn{display:none}
+
+/* row highlight on hover, every table (works over shaded cells, light and dark) */
+table tbody tr:hover>td,table tbody tr:hover>th{box-shadow:inset 0 0 0 999px rgba(98,190,149,.11)}
+</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave screener (preview) · Yield Sigma™</title>
+<meta property="og:site_name" content="Yield Sigma™">
+<meta property="og:title" content="Wave screener · Yield Sigma™">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://tools.yieldsigma.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wave screener · Yield Sigma™">
+<meta name="twitter:image" content="https://tools.yieldsigma.com/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+</head>
+<body>
+<style>
+:root{--bg:#FFFFFF;--panel:#EEF2ED;--ink:#13241A;--muted:#5E6F63;--rule:#D2DBD1;--jade:#1F7A52;--rust:#B54A2C;--gold:#9A6B12;--field:#F6F8F5;
+  --serif:'Newsreader',Georgia,'Times New Roman',serif;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
+:root[data-theme="dark"]{--bg:#25292D;--panel:#2C3136;--ink:#DDE1E4;--muted:#9AA2A8;--rule:#3A4046;--jade:#62BE95;--rust:#DA8A6E;--gold:#D2A954;--field:#2A2F34;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.6 var(--mono);margin:0;padding:4px max(16px,env(safe-area-inset-left,0px)) 10px}
+.wrap{display:grid;gap:18px}
+h1{font:500 30px/1.15 var(--serif);margin:0}
+h1 .pro{font:600 11px var(--mono);color:var(--jade);border:1px solid var(--jade);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:8px}
+.sub{color:var(--muted);font-size:12.5px;margin:4px 0 0}.sub a{color:var(--jade);text-decoration:none}
+.prev{font-size:11px;color:var(--gold);margin-top:4px}
+.form{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;padding:14px 16px;background:var(--panel);border-radius:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.form input[type=number],.form input[type=date]{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:5px 8px;width:110px}
+.form input[type=date]{width:150px}
+.tog{display:inline-flex;border:1px solid var(--rule);border-radius:7px;overflow:hidden}
+.tog button{font:600 12px var(--mono);border:0;background:var(--bg);color:var(--muted);padding:6px 12px;cursor:pointer}
+.tog button.on{background:color-mix(in srgb,var(--jade) 16%,var(--bg));color:var(--ink)}
+.strip{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:12.5px;color:var(--muted)}.strip b{color:var(--ink);font-weight:500}
+h2{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 0 8px;border-top:1px solid var(--rule);padding-top:16px}
+h2 .s{text-transform:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{font-size:11px;color:var(--muted);text-align:right;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:bottom;line-height:1.35}
+.tw{overflow-x:auto;min-width:0}
+th:first-child,td:first-child{text-align:left}td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+table tbody tr:hover>td{box-shadow:inset 0 0 0 999px rgba(98,190,149,.11)}
+th[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.pos{color:var(--jade)}.neg{color:var(--rust)}.gold{color:var(--gold)}
+.call{background:color-mix(in srgb,var(--jade) 8%,var(--bg));border-left:3px solid var(--jade);padding:10px 14px;border-radius:0 8px 8px 0;margin-top:10px;font:15px/1.55 var(--serif)}
+.note{font-size:12px;color:var(--muted);margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:var(--panel);border-radius:10px;padding:10px 12px}.tile .k{font-size:11px;color:var(--muted)}.tile .v{font:500 22px/1.2 var(--serif);margin-top:2px}.tile .v small{font:12px var(--mono);color:var(--muted)}
+svg text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.lock{padding:40px 20px;text-align:center;background:var(--panel);border-radius:10px;font:16px/1.6 var(--serif)}
+.lock button{font:600 13px var(--mono);margin-top:12px;background:var(--jade);color:#fff;border:0;border-radius:7px;padding:8px 16px;cursor:pointer}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:1px solid var(--muted);border-radius:50%;font:600 10px/1 var(--serif);color:var(--muted);cursor:pointer;margin-left:6px;vertical-align:1px;text-transform:none;letter-spacing:0}
+.ibox{display:none;font:13px/1.55 var(--serif);color:var(--ink);background:var(--panel);border-radius:8px;padding:10px 12px;margin:4px 0 8px;text-transform:none;letter-spacing:0;font-weight:400}
+.ibox.on{display:block}
+.eq{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.eqc{flex:1 1 150px;border:1px solid var(--rule);border-radius:10px;padding:9px 12px;background:var(--bg)}
+.eqc .k{font-size:11px;color:var(--muted)}.eqc .v{font:500 22px/1.25 var(--serif)}.eqc .d{font-size:11.5px;color:var(--muted)}
+.eqc .odds{margin-top:5px;padding-top:5px;border-top:1px dotted var(--rule);font-size:11.5px;color:var(--muted)}.eqc .odds b{color:var(--ink);font-weight:600}
+.eqc.sp{padding:0;display:flex;flex-direction:column}.eqc.sp .half{padding:8px 12px;flex:1}.eqc.sp .half+.half{border-top:1px solid color-mix(in srgb,var(--jade) 30%,var(--rule))}.eqc.sp .v{font-size:20px}
+.eqc.fin{background:color-mix(in srgb,var(--jade) 8%,var(--bg));border-color:color-mix(in srgb,var(--jade) 40%,var(--rule))}.eqc.fin .v{color:var(--jade)}
+.eqo{display:flex;align-items:center;font:400 18px var(--serif);color:var(--muted);padding:0 2px}
+.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+@media(max-width:760px){.eqo{width:100%;justify-content:center;padding:0;line-height:1}.tiles.t3{grid-template-columns:1fr}}
+
+/* compact layout (Dec 24): content held to a reading width, cells sized to their content */
+header,#app{max-width:1180px;width:100%;margin-left:auto;margin-right:auto}
+.form{gap:10px 14px;padding:12px 14px}.form input[type=number]{width:92px}.form input[type=date]{width:140px}
+.eq{gap:4px;align-items:stretch}
+.eqc{flex:1 1 170px;max-width:250px;padding:8px 11px;border-radius:9px}.eqc .v{font-size:20px}
+.eqc.sp{flex:1 1 200px;max-width:270px}
+.form input[type=number]{width:84px}.form .ysq-in{width:230px}
+.tiles.t3{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tiles.t3 .tile{flex:1 1 auto;max-width:330px;padding:8px 12px}.tiles.t3 .tile .v{font-size:19px}
+.strip{gap:6px 20px}
+.wt{display:flex;align-items:center;gap:14px;margin:2px 0 8px}.wt label{font-size:12px;color:var(--muted)}.wt input{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:4px 8px;width:90px;margin:0 6px}
+.wtab td:first-child{color:var(--muted)}.wtab td[title]{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.bellw{max-width:620px}
+.fcw{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start}.fcw .bellw{flex:0 1 620px;min-width:0}.fcw .fcr{flex:1 1 440px;min-width:0}.rtg{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:12px}.rtg .tog button{padding:4px 10px;font-size:11.5px}.rtg input{font:inherit;font-size:12.5px;width:84px;padding:3px 6px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)}
+.lvl{font-size:13px;margin:2px 0 6px}.ftab th{white-space:normal;vertical-align:bottom;text-align:right}.ftab td{text-align:right}.fcw .ftab td:first-child{text-align:left;white-space:nowrap}.fcw .ftab{table-layout:fixed;width:auto}.fcw .ftab th{width:102px}.fcw .ftab th:first-child{width:128px}.fcw .ftab td{overflow:hidden}.fcw .ftab .mg{white-space:nowrap}.fcw .ftab tbody td{height:40px;vertical-align:middle}.fcw .ftab th{padding-left:10px}
+.ftab th:first-child{text-align:left;font-weight:500;color:var(--ink);font-size:12.5px}.ftab td:first-child{color:var(--muted);white-space:normal}.ftab td[title],.ftab th[title]{cursor:help}.ftab td[title]{text-decoration:underline dotted;text-underline-offset:3px}
+.ftab td,.ftab th{padding-top:10px;padding-bottom:10px}
+.side{font-size:12px;color:var(--muted);margin:2px 0 4px}
+#bsl{width:calc(100% * 572 / 620);margin:2px 0 0 calc(100% * 24 / 620);accent-color:var(--jade);direction:ltr}
+.sro{display:flex;flex-wrap:wrap;gap:4px 18px;padding:8px 12px;background:var(--panel);border-radius:8px;font-size:12.5px;color:var(--muted);margin-top:4px}.sro b{font-weight:600;color:var(--ink)}.sro b.pos{color:var(--jade)}.sro b.neg{color:var(--rust)}.sro b.gold{color:var(--gold)}.sro .sp1{flex-basis:100%}
+#err{color:var(--rust)}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}td,th{padding:5px 5px}.tw{overflow-x:auto}}
+header,#app{max-width:1180px;width:100%;margin-left:auto;margin-right:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.ctl label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.sbox{max-height:620px;overflow:auto;border:1px solid var(--rule);border-radius:8px}
+.wt{width:100%;table-layout:fixed}.wt thead th{position:sticky;top:0;background:var(--bg);z-index:1;cursor:pointer;white-space:nowrap;text-align:center}
+.wt th span[title]{text-decoration:underline dotted;text-underline-offset:3px}
+.wt td{text-align:center}.wt td:nth-child(2),.wt th:nth-child(2){text-align:left}.wt td:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.wt td a{color:var(--jade);text-decoration:none;font-weight:600}
+.fl{font-size:11px;padding:1px 6px;border-radius:999px}.fl.up{color:var(--rust);background:color-mix(in srgb,var(--rust) 12%,transparent)}.fl.dn{color:var(--rust);background:color-mix(in srgb,var(--rust) 12%,transparent)}
+.zn.pk{color:var(--rust)}.zn.tr{color:var(--jade)}
+.cnt{font-size:12px;color:var(--muted)}
+</style>
+<div class="ysThemeAnchor"><div id="ysToolsSlot" class="ysTSlot"></div><script>document.write(window.YS_THEME?YS_THEME.button():"")</script></div>
+<div class="wrap">
+ <header>
+  <h1>Wave screener<span class="pro">PRO</span></h1>
+  <div class="sub"><a href="https://www.yieldsigma.com" target="_blank" rel="noopener">Yield Sigma™</a> · from <a href="https://www.yieldsigma.com" target="_blank" rel="noopener">Stardust Capital Labs</a></div>
+  <div class="prev">Preview page, not public.</div>
+ </header>
+ <div id="app"><div class="lock">Loading…</div></div>
+</div>
+<script>
+(function(){
+'use strict';
+var GIST='https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/';
+var $=function(id){return document.getElementById(id);};
+var esc=function(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+var ROWS=[],SORT={k:'score',d:-1},F={type:'all',grade:0,peak:0,flag:0};
+function med(a){var s=a.slice().sort(function(x,y){return x-y;});return s.length?s[Math.floor((s.length-1)/2)]:null;}
+/* zigzag on closes: legs of at least th (10%) from a turning point */
+function legs(p,th){var out=[],dir=0,piv=p[0],ext=p[0];for(var i=1;i<p.length;i++){var x=p[i];
+  if(dir===0){if(x>=piv*(1+th)){dir=1;ext=x;}else if(x<=piv*(1-th)){dir=-1;ext=x;}continue;}
+  if(dir===1){if(x>ext)ext=x;else if(x<=ext*(1-th)){out.push(ext/piv-1);piv=ext;ext=x;dir=-1;}}
+  else{if(x<ext)ext=x;else if(x>=ext*(1+th)){out.push(ext/piv-1);piv=ext;ext=x;dir=1;}}}
+  return out;}
+function analyze(t,h,d){var p=h.p.filter(function(x){return x>0;});if(p.length<121)return null;var p10=p.slice(-121),L=legs(p10,0.10),yrs=10;
+  var travel=L.reduce(function(a,x){return a+Math.abs(Math.log(1+x));},0),net=Math.abs(Math.log(p10[120]/p10[0])),eff=travel>0?Math.min(1,net/travel):1;
+  var ms=med(L.map(function(x){return Math.abs(x);})),spy=L.length/2/yrs,score=ms==null?0:spy*ms*100*(1-eff);
+  var p36=p.slice(-37),L36=legs(p36,0.10),tr36=L36.reduce(function(a,x){return a+Math.abs(Math.log(1+x));},0),eff36=tr36>0?Math.min(1,Math.abs(Math.log(p36[36]/p36[0]))/tr36):1;
+  var P=d&&d.length?d[d.length-1]:p[p.length-1],hi36=Math.max.apply(null,p.slice(-37,-1)),lo36=Math.min.apply(null,p.slice(-37,-1)),flag='';
+  if(P>hi36*1.05&&eff36>=0.5)flag='up';else if(P<lo36*0.95&&eff36>=0.5)flag='dn';
+  var zone='mid';if(d&&d.length>60){var hi=Math.max.apply(null,d.slice(0,-1)),lo=Math.min.apply(null,d.slice(0,-1));if(P>=hi*0.97)zone='pk';else if(P<=lo*1.03)zone='tr';}
+  return {t:t,name:h.name,type:h.type,grade:h.grade,z:h.z[h.z.length-1],legs:L.length,spy:spy,ms:ms,eff:eff,eff36:eff36,score:score,flag:flag,zone:zone,P:P};}
+function load(){var b='?x='+Math.floor(Date.now()/3e5);
+  return Promise.all([fetch(GIST+'history.csv'+b).then(function(r){return r.text();}),fetch(GIST+'prices.csv'+b).then(function(r){return r.text();}).catch(function(){return '';})]).then(function(a){
+    var D={};if(a[1]){var L=a[1].trim().split('\n');L.slice(1).forEach(function(l){var c=l.split(',');D[c[0].trim().toUpperCase()]=c.slice(1).map(Number).filter(function(x){return x>0;});});}
+    a[0].split('\n').slice(1).forEach(function(l){var c=l.split('\t');if(!c[0]||!c[8]||c[2]==='Other')return;var t=c[0].trim().toUpperCase();
+      var h={name:(c[1]||t).trim(),type:c[2],grade:c[5],z:c[7].split(',').map(Number),p:c[8].split(',').map(Number)};var r=analyze(t,h,D[t]);if(r)ROWS.push(r);});});}
+var COLS=[['t','Ticker',''],['name','Name',''],['score','Wave score','Swings per year × median swing × (1 − trend share): wave travel per year that went back and forth instead of one way, in %'],['spy','Swings / yr','Complete low-high-low waves of 10% or more per year, past 10 years of month-end closes'],['ms','Median swing','Median size of a 10%+ move between a low and a high, past 10 years'],['eff','Trend share','Net 10-year change in the stock price ÷ total distance travelled in all swings: low = back and forth, high = one way'],['grade','Bell curve',''],['z','σ now','Latest month-end σ'],['zone','Zone','Daily closes vs the 2-year range: Near peak = within 3% of the 2-year high close, Near trough = within 3% of the 2-year low close'],['flag','Flag','Leaving the station: the stock price is 5%+ beyond its 3-year range and 3-year trend share is 50% or more']];
+function render(){var gr={'Textbook':4,'Defined':3,'Loose':2,'Not normalizing':1};
+  var rows=ROWS.filter(function(r){return (F.type==='all'||r.type===F.type)&&(!F.grade||gr[r.grade]>=3)&&(!F.peak||r.zone==='pk')&&(!F.flag||r.flag);});
+  rows.sort(function(a,b){var x=a[SORT.k],y=b[SORT.k];if(SORT.k==='grade'){x=gr[x]||0;y=gr[y]||0;}if(typeof x==='string')return SORT.d*x.localeCompare(y);return SORT.d*((x==null?-1e9:x)-(y==null?-1e9:y));});
+  var pc=function(x){return x==null?'–':Math.round(x*100)+'%';};
+  var th=COLS.map(function(c){return '<th data-k="'+c[0]+'">'+(c[2]?'<span title="'+esc(c[2])+'">'+c[1]+'</span>':c[1])+(SORT.k===c[0]?(SORT.d>0?' ▲':' ▼'):'')+'</th>';}).join('');
+  var tb=rows.map(function(r){return '<tr><td><a href="https://tools.yieldsigma.com/card.html?ticker='+encodeURIComponent(r.t)+'" target="_blank" rel="noopener">'+esc(r.t)+'</a></td><td title="'+esc(r.name)+'">'+esc(r.name)+'</td><td><b>'+r.score.toFixed(1)+'</b></td><td>'+r.spy.toFixed(1)+'</td><td>'+pc(r.ms)+'</td><td>'+pc(r.eff)+'</td><td>'+esc(r.grade||'–')+'</td><td>'+(r.z>0?'+':r.z<0?'−':'')+Math.abs(r.z).toFixed(2)+'σ</td><td class="zn '+r.zone+'">'+(r.zone==='pk'?'Near peak':r.zone==='tr'?'Near trough':'–')+'</td><td>'+(r.flag==='up'?'<span class="fl up">Leaving up</span>':r.flag==='dn'?'<span class="fl dn">Leaving down</span>':'')+'</td></tr>';}).join('');
+  $('app').innerHTML='<div class="ctl"><span>Show:</span><label><input type="radio" name="ty" value="all"'+(F.type==='all'?' checked':'')+'> All</label><label><input type="radio" name="ty" value="Stock"'+(F.type==='Stock'?' checked':'')+'> Stocks</label><label><input type="radio" name="ty" value="REIT"'+(F.type==='REIT'?' checked':'')+'> REITs</label>'+
+    '<label><input type="checkbox" id="fg"'+(F.grade?' checked':'')+'> Textbook or Defined only</label><label><input type="checkbox" id="fp"'+(F.peak?' checked':'')+'> Near peak now</label><label><input type="checkbox" id="ff"'+(F.flag?' checked':'')+'> Leaving the station</label><span class="cnt">'+rows.length+' names</span><span class="ib" data-i="ws">i</span></div>'+
+    '<div class="ibox" id="i_ws">Ranks each name by how much its stock price has travelled back and forth over the past 10 years of month-end closes (Yield Sigma history), the kind of regular tops and bottoms that covered calls and puts can be traded around. A swing is a move of 10% or more between a low and a high. Wave score = swings per year × median swing × (1 − trend share). Trend share near 0% means the stock price went back and forth and ended near where it started; near 100% means it went one way. Leaving the station flags a stock price 5% or more beyond its 3-year range with a 3-year trend share of 50% or more: the waves may be turning into a trend. Click a column title to sort.</div>'+
+    '<div class="sbox"><table class="wt"><colgroup><col style="width:72px"><col><col style="width:96px"><col style="width:92px"><col style="width:104px"><col style="width:96px"><col style="width:96px"><col style="width:78px"><col style="width:96px"><col style="width:110px"></colgroup><thead><tr>'+th+'</tr></thead><tbody>'+tb+'</tbody></table></div>';
+  [].forEach.call(document.querySelectorAll('.wt th[data-k]'),function(h){h.onclick=function(){var k=h.dataset.k;SORT=SORT.k===k?{k:k,d:-SORT.d}:{k:k,d:(k==='t'||k==='name'||k==='eff')?1:-1};render();};});
+  [].forEach.call(document.querySelectorAll('input[name=ty]'),function(i){i.onchange=function(){F.type=i.value;render();};});
+  $('fg').onchange=function(){F.grade=this.checked?1:0;render();};$('fp').onchange=function(){F.peak=this.checked?1:0;render();};$('ff').onchange=function(){F.flag=this.checked?1:0;render();};
+  [].forEach.call(document.querySelectorAll('.ib'),function(b){b.onclick=function(){var x=$('i_'+b.dataset.i);if(x)x.classList.toggle('on');};});}
+function proOk(){return !!(window.YS_ACCESS&&YS_ACCESS.ok());}
+function start(){if(!proOk()){$('app').innerHTML='<div class="lock">The wave screener is a <b>PRO</b> tool.<br>Sign in with a PRO membership to open it.<br>'+(window.YS_AUTH&&YS_AUTH.signIn?'<button id="si">Sign in</button>':'')+'</div>';var b=$('si');if(b)b.onclick=function(){YS_AUTH.signIn();};return;}
+  if(ROWS.length){render();return;}load().then(function(){render();}).catch(function(){$('app').innerHTML='<div class="lock">The live data didn\'t load. Reload the page in a minute.</div>';});}
+window.__wsRerender=start;start();
+var tries=0,iv2=setInterval(function(){tries++;if(proOk()||tries>80){clearInterval(iv2);start();}},250);
+if(window.YS_AUTH&&YS_AUTH.on)try{YS_AUTH.on(function(){start();});}catch(e){}
+})();
+</script>
+</body>
+</html>
