@@ -530,7 +530,7 @@ function render(){
     }else{ /* roll to a chosen strike, same expiry (Dec 25) */
       hdr.push('<th title="'+(K2>0?'Same expiry. Net credit per contract of buying back the '+usd(K)+' '+(cc?'call':'put')+' and selling the '+usd(K2)+' '+(cc?'call':'put')+' at this stock price then.':'Type a strike in the box above to see the roll, same expiry.')+'">'+(K2>0?'Roll to '+usd(K2):'Roll to strike')+'</th>');
       C.push(wsF.map(function(w){if(!(K2>0))return '<td class="note">–</td>';var tl=Math.max(1e-4,T-w/12),c=(bs(kind,L,K2,tl,r,q,iv)-bs(kind,L,K,tl,r,q,iv))*100,dK=(K2-K)*100;
-        return '<td><span class="'+(c>=0?'pos':'neg')+'">'+(c>=0?'+':'−')+usd(Math.abs(c),0)+'</span></td>';}).concat(['<td class="note">–</td>']));}
+        return '<td><span class="'+(c>=0?'pos':'neg')+'">'+(c>=0?'+':'−')+usd(Math.abs(c),0)+'</span><div class="mg" title="Initial premium plus the roll credit, per contract">'+usd(nowC+c,0)+'</div></td>';}).concat(['<td class="note">–</td>']));}
     var rl=wsF.map(function(w){return 'Within '+w+(w===1?' month':' months');}).concat(['<span title="Where the stock price ended, at the option\'s expiry">At expiry ('+M+' mo)</span>']);
     var head='<tr><th></th>'+hdr.join('')+'</tr>',tbody=rl.map(function(lab,i){return '<tr><td>'+lab+'</td>'+C.map(function(c){return c[i];}).join('')+'</tr>';}).join('');
     var o=document.getElementById('fct');if(o)o.innerHTML='<div class="tw"><table class="ftab"><thead>'+head+'</thead><tbody>'+tbody+'</tbody></table></div>'+(cc?'<div class="note">Deep in the money, a roll pays little: once the call\'s time value falls below the next dividend amount ('+usd(u.div/4)+'), assignment the day before the ex-dividend date becomes likely.</div>':'');
