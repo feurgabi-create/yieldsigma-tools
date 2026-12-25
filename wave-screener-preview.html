@@ -43,6 +43,254 @@ table tbody tr:hover>td,table tbody tr:hover>th{box-shadow:inset 0 0 0 999px rgb
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 <body>
+<script>
+/* Live data reader: the same schema and parsing code as the sigma card,
+   heat maps and directory, so the picker reads the Gist exactly as they do. */
+(function(){
+'use strict';
+var SCHEMA_STOCKS=[
+ {k:'nameRaw', label:'Company / Symbol', type:'text'},
+ {k:'price', label:'Price', type:'money'},
+ {k:'low52w', label:'52-week low', type:'money'},
+ {k:'divDollar', label:'Div $', type:'num'},
+ {k:'yield', label:'Yield', type:'pct'},
+ {k:'avg10y', label:'10y average yield', type:'pct'},
+ {k:'oneSD', label:'1 SD (yield)', type:'pct'},
+ {k:'divGrowth10y', label:'Div growth, past 10y', type:'pct'},
+ {k:'sigma', label:'Sigma', type:'num'},
+ {k:'ticker', label:'Ticker', type:'text'},
+ {k:'direction', label:'Direction', type:'text'},
+ {k:'ddm', label:'DDM fair value', type:'num'},
+ {k:'par', label:'Par (yield-parity price)', type:'money'},
+ {k:'volatility', label:'Volatility (yield / SD)', type:'pct'},
+ {k:'notes', label:'Notes', type:'text'},
+ {k:'cagr5y', label:'5y CAGR (dividend)', type:'pct'},
+ {k:'cagr10y', label:'10y CAGR (dividend)', type:'pct'},
+ {k:'pe', label:'P/E', type:'num'},
+ {k:'ma200', label:'200-day moving average', type:'money'},
+ {k:'ma200diff', label:'200-day MA, % diff', type:'pct'},
+ {k:'maxSigma', label:'Max sigma (historical)', type:'num'},
+ {k:'avMaxY', label:'Yield at max sigma', type:'pct'},
+ {k:'max1std', label:'SD at max sigma', type:'pct'},
+ {k:'maxDiffCurrent', label:'Max sigma vs current, gap', type:'pct'},
+ {k:'volMY', label:'Volatility (max-yield period)', type:'pct'},
+ {k:'parMY', label:'Par price (max-yield period)', type:'money'},
+ {k:'price1sig', label:'Price at 1 sigma (max-yield model)', type:'money'},
+ {k:'price2sig', label:'Price at 2 sigma (max-yield model)', type:'money'},
+ {k:'yieldPremium', label:'Yield premium vs long-term average', type:'pct'},
+ {k:'divIn10y', label:'Projected dividend, 10y', type:'num'},
+ {k:'divChecks10y', label:'Dividend check, 10y', type:'num'},
+ {k:'pv', label:'PV', type:'num'},
+ {k:'tnxSpread', label:'Yield spread to 10y Treasury', type:'text'},
+ {k:'divGrowthYears', label:'Years of consecutive dividend growth', type:'num'},
+ {k:'payoutRatio', label:'Payout ratio', type:'pct'},
+ {k:'divGrowth3y', label:'Div growth, past 3y', type:'pct'}
+];
+var SCHEMA_STOCKS_BY_KEY={};
+SCHEMA_STOCKS.forEach(function(f){SCHEMA_STOCKS_BY_KEY[f.k]=f;});
+var REIT_FIELD_ORDER=['nameRaw','price','low52w','divDollar','yield','avg10y','oneSD',
+ 'divGrowth10y','sigma','ticker',
+ {k:'yieldDiffK', label:'Yield difference (col K)', type:'pct'},
+ 'par','volatility','notes',
+ {k:'fv5yr', label:'5yr forward value (not used)', type:'num'},
+ 'cagr5y','cagr10y',
+ {k:'pffr', label:'Price/FFO (not used)', type:'pct'},
+ 'ma200','ma200diff','maxSigma','avMaxY','max1std','maxDiffCurrent',
+ 'volMY','parMY','price1sig','price2sig','tnxSpread','divGrowthYears',
+ {k:'affo', label:'AFFO per share (diluted)', type:'money'},
+ {k:'pAffo', label:'P/AFFO', type:'num'},
+ 'payoutRatio','divGrowth3y'];
+var SCHEMA_REITS=REIT_FIELD_ORDER.map(function(f){return typeof f==='string'?SCHEMA_STOCKS_BY_KEY[f]:f;});
+var ALL_SCHEMA_KEYS=(function(){
+  var seen={},keys=[];
+  SCHEMA_STOCKS.concat(SCHEMA_REITS).forEach(function(f){if(!seen[f.k]){seen[f.k]=true;keys.push(f.k);}});
+  return keys;
+})();
+
+var $=function(s){return document.querySelector(s);};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function parseMoney(s){
+  if(s===null||s===undefined)return null;
+  var t=String(s).trim();if(!t)return null;
+  var neg=/^\(.*\)$/.test(t);if(neg)t=t.slice(1,-1);
+  t=t.replace(/[^0-9.\-]/g,'');
+  if(t===''||t==='-')return null;
+  var v=parseFloat(t);if(!isFinite(v))return null;
+  return neg?-v:v;
+}
+function parsePct(s){
+  if(s===null||s===undefined)return null;
+  var t=String(s).trim();if(!t)return null;
+  var neg=/^\(.*\)$/.test(t);if(neg)t=t.slice(1,-1);
+  t=t.replace(/[^0-9.\-]/g,'');
+  if(t===''||t==='-')return null;
+  var v=parseFloat(t);if(!isFinite(v))return null;
+  return neg?-v:v;
+}
+function parseNum(s){
+  if(s===null||s===undefined)return null;
+  var t=String(s).trim();if(!t)return null;
+  var neg=/^\(.*\)$/.test(t);if(neg)t=t.slice(1,-1);
+  t=t.replace(/[^0-9.\-]/g,'');
+  if(t===''||t==='-')return null;
+  var v=parseFloat(t);if(!isFinite(v))return null;
+  return neg?-v:v;
+}
+function parseText(s){return (s===null||s===undefined)?'':String(s).trim();}
+function trimZ(s){return s.indexOf('.')>=0?s.replace(/\.?0+$/,''):s;}
+function fmtMoney(v){if(v===null)return '\u2013';return (v<0?'-$':'$')+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtPct(v){if(v===null)return '\u2013';return trimZ(v.toFixed(2))+'%';}
+function fmtNum(v,d){if(v===null)return '\u2013';return trimZ(v.toFixed(d===undefined?2:d));}
+function fmtBps(v){if(v===null)return '\u2013';var b=Math.round(v*100);return (b>=0?'+':'')+b+'bps';}
+
+function splitRow(line){
+  var cells=line.split('\t');
+  if(cells.length<10)cells=line.split(/ {2,}/);
+  return cells.map(function(c){return c===undefined?'':c;});
+}
+function parseRow(line,schema){
+  schema=schema||SCHEMA_STOCKS;
+  var cells=splitRow(line);
+  var rec={},issues=[];
+  ALL_SCHEMA_KEYS.forEach(function(k){rec[k]=null;});
+  schema.forEach(function(f,i){
+    var raw=cells[i];
+    /* Excel error cells (#DIV/0!, #N/A, #VALUE!, #FIELD!, ####) are blanks, never numbers:
+       stripping the symbols would otherwise turn "#DIV/0!" into 0 */
+    if(raw!==null&&raw!==undefined&&/^\s*#/.test(String(raw)))raw='';
+    var v;
+    if(f.type==='money')v=parseMoney(raw);
+    else if(f.type==='pct')v=parsePct(raw);
+    else if(f.type==='num')v=parseNum(raw);
+    else v=parseText(raw);
+    rec[f.k]=v;
+  });
+  if(cells.length!==schema.length)issues.push(cells.length+' columns found, expected '+schema.length+'.');
+  if(!rec.nameRaw)issues.push('No company name in the first column.');
+  /* P/E check (pe-check.js): Excel's P/E if 0-60 and in line with the SEC filings, else the SEC P/E, else none */
+  if(window.YS_PE)YS_PE.fix(rec,typeof SCHEMA_REITS!=='undefined'&&schema===SCHEMA_REITS);
+  else if(rec.pe!==null&&rec.pe!==undefined&&(!isFinite(rec.pe)||rec.pe>60||rec.pe<=0))rec.pe=null;
+  return {rec:rec,issues:issues,label:(rec.ticker||rec.nameRaw||'Row')};
+}
+function erf(x){
+  var s=x<0?-1:1;x=Math.abs(x);
+  var a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  var t=1/(1+p*x);
+  var y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return s*y;
+}
+function normCdf(z){return 0.5*(1+erf(z/Math.SQRT2));}
+function splitNameExch(raw){
+  var m=raw.match(/^(.*?)\s*\(([^:()]+):([^:()]+)\)\s*$/);
+  if(m)return {name:m[1].trim(),exch:m[2].trim(),tick:m[3].trim()};
+  return {name:raw,exch:'',tick:''};
+}
+function parseTnx(raw){
+  var m=raw.match(/Now:\s*([^|]+)\|\s*10Y:\s*([^|]+)\|\s*Diff:\s*(.+)/i);
+  if(!m)return null;
+  return {now:m[1].trim(),ten:m[2].trim(),diff:m[3].trim()};
+}
+function tnxDiffSign(s){
+  var v=parseFloat(String(s).replace('%',''));
+  return isFinite(v)?v:0;
+}
+/* Sigma sign convention (matches the sigma card exactly): negative =
+   "rich"/overvalued (yield abnormally low vs its own 10y average),
+   positive = "cheap"/undervalued (yield abnormally high). */
+function analyzeRow(rec){
+  var a={};
+  var ne=splitNameExch(rec.nameRaw||'');
+  a.name=ne.name; a.ticker=rec.ticker||ne.tick||'\u2013';
+  var sigma=rec.sigma;
+  var sigmaComputed=null;
+  if(rec.yield!==null&&rec.avg10y!==null&&rec.oneSD)sigmaComputed=(rec.yield-rec.avg10y)/rec.oneSD;
+  a.sigma=sigma!==null?sigma:sigmaComputed;
+  a.tnx=parseTnx(rec.tnxSpread||'');
+  return a;
+}
+
+/* Company-name abbreviation — same dictionary as the sigma card, used
+   only for the hover preview's full-name line. */
+var COMPANY_WORD_ABBR={
+  CORPORATION:'Corp',CORP:'Corp',COMPANY:'Co',CO:'Co',INCORPORATED:'Inc',INC:'Inc',
+  LIMITED:'Ltd',LTD:'Ltd',INTERNATIONAL:'Intl',HOLDINGS:'Hldgs',HOLDING:'Hldg',
+  INDUSTRIES:'Inds',ASSOCIATES:'Assoc',MANUFACTURING:'Mfg',
+  PHARMACEUTICALS:'Pharma',PHARMACEUTICAL:'Pharma',GROUP:'Grp',
+  COMMUNITIES:'Cmtys',COMMUNITY:'Cmty',PROPERTIES:'Props',PROPERTY:'Prop',
+  APARTMENTS:'Apts',APARTMENT:'Apt',RESIDENTIAL:'Res',DEVELOPMENT:'Dev',DEVELOPMENTS:'Devs'
+};
+function abbreviateCompanyWord(w){
+  var m=w.match(/^([A-Za-z]+)([,.]*)$/);
+  if(!m)return w;
+  var core=m[1].toUpperCase();
+  return COMPANY_WORD_ABBR[core]||w;
+}
+function shortCompanyName(name){
+  if(!name)return name;
+  var words=name.trim().replace(/^THE\s+/i,'').split(/\s+/).map(abbreviateCompanyWord);   /* a leading "The" never shows */
+  if(words.length<=3)return words.join(' ');
+  var joined=words.join(' ').replace(/^THE\s+/i,'').trim();
+  return joined.split(/\s+/).slice(0,3).join(' ').replace(/,$/,'');
+}
+
+/* ------------------------------------------------------------------ *
+ * CSV parsing + live fetch — same as the sigma card.
+ * ------------------------------------------------------------------ */
+function parseCSV(text){
+  var rows=[],row=[],field='',inQuotes=false;
+  for(var i=0;i<text.length;i++){
+    var c=text[i];
+    if(inQuotes){
+      if(c==='"'){ if(text[i+1]==='"'){field+='"';i++;} else inQuotes=false; }
+      else field+=c;
+    }else{
+      if(c==='"')inQuotes=true;
+      else if(c===',' ){row.push(field);field='';}
+      else if(c==='\r'){}
+      else if(c==='\n'){row.push(field);rows.push(row);row=[];field='';}
+      else field+=c;
+    }
+  }
+  row.push(field);
+  if(row.length>1||row[0]!=='')rows.push(row);
+  return rows;
+}
+function csvTextToLines(text){
+  var rows=parseCSV(text).filter(function(r){return r.some(function(c){return c.trim()!=='';});});
+  var lines=rows.map(function(r){return r.join('\t').trim();}).filter(Boolean);
+  if(lines.length>1){
+    var firstCells=splitRow(lines[0]);
+    if(firstCells.length>1&&parseMoney(firstCells[1])===null)lines.shift();
+  }
+  return lines;
+}
+function fetchLiveRows(stocksUrl,reitsUrl){
+  return Promise.all([fetchLiveRows0(stocksUrl,reitsUrl),window.YS_PE?YS_PE.ready:null]).then(function(r){return r[0];});
+}
+function fetchLiveRows0(stocksUrl,reitsUrl){
+  var sources=[];
+  if(stocksUrl)sources.push({url:stocksUrl,kind:'stocks'});
+  if(reitsUrl)sources.push({url:reitsUrl,kind:'reits'});
+  if(!sources.length)return Promise.resolve(null);
+  return Promise.all(sources.map(function(s){
+    return fetch(s.url,{cache:'no-store'}).then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.text();
+    });
+  })).then(function(texts){
+    var lines=[],tags=[];
+    texts.forEach(function(t,i){
+      var these=csvTextToLines(t);
+      lines=lines.concat(these);
+      these.forEach(function(){tags.push(sources[i].kind);});
+    });
+    return {lines:lines,tags:tags};
+  });
+}
+window.__sd={SCHEMA_STOCKS:SCHEMA_STOCKS,SCHEMA_REITS:SCHEMA_REITS,parseRow:parseRow,analyzeRow:analyzeRow,fetchLiveRows:fetchLiveRows,abbreviateCompanyWord:abbreviateCompanyWord};
+})();
+</script>
 <style>
 :root{--bg:#FFFFFF;--panel:#EEF2ED;--ink:#13241A;--muted:#5E6F63;--rule:#D2DBD1;--jade:#1F7A52;--rust:#B54A2C;--gold:#9A6B12;--field:#F6F8F5;
   --serif:'Newsreader',Georgia,'Times New Roman',serif;--mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace}
@@ -156,11 +404,15 @@ function analyze(t,h,d){var p=h.p.filter(function(x){return x>0;});if(p.length<1
   if(P>hi36*1.05&&eff36>=0.5)flag='up';else if(P<lo36*0.95&&eff36>=0.5)flag='dn';
   var zone='mid';if(d&&d.length>60){var hi=Math.max.apply(null,d.slice(0,-1)),lo=Math.min.apply(null,d.slice(0,-1));if(P>=hi*0.97)zone='pk';else if(P<=lo*1.03)zone='tr';}
   return {t:t,name:h.name,type:h.type,grade:h.grade,z:h.z[h.z.length-1],legs:L.length,spy:spy,ms:ms,eff:eff,eff36:eff36,score:score,flag:flag,zone:zone,P:P};}
-function load(){var b='?x='+Math.floor(Date.now()/3e5);
-  return Promise.all([fetch(GIST+'history.csv'+b).then(function(r){return r.text();}),fetch(GIST+'prices.csv'+b).then(function(r){return r.text();}).catch(function(){return '';})]).then(function(a){
+var NM={};
+function load(){var b='?x='+Math.floor(Date.now()/3e5),sd=window.__sd;
+  var nm=sd?sd.fetchLiveRows(GIST+'stocks.csv'+b,GIST+'reits.csv'+b).then(function(res){res.lines.forEach(function(line,i){var kind=res.tags[i]==='reits'?'reits':'stocks';
+      var rec=sd.parseRow(line,kind==='reits'?sd.SCHEMA_REITS:sd.SCHEMA_STOCKS).rec;if(!rec)return;var an=sd.analyzeRow(rec),t=String(an.ticker||'').trim().toUpperCase();if(!t||NM[t])return;
+      NM[t]=(String(an.name||'').trim().replace(/^THE\s+/i,'').split(/\s+/).map(sd.abbreviateCompanyWord).join(' ').replace(/,+$/,''))||t;});}).catch(function(){}):Promise.resolve();
+  return Promise.all([nm,fetch(GIST+'history.csv'+b).then(function(r){return r.text();}),fetch(GIST+'prices.csv'+b).then(function(r){return r.text();}).catch(function(){return '';})]).then(function(a){a=a.slice(1);var seen={};
     var D={};if(a[1]){var L=a[1].trim().split('\n');L.slice(1).forEach(function(l){var c=l.split(',');D[c[0].trim().toUpperCase()]=c.slice(1).map(Number).filter(function(x){return x>0;});});}
-    a[0].split('\n').slice(1).forEach(function(l){var c=l.split('\t');if(!c[0]||!c[8]||c[2]==='Other')return;var t=c[0].trim().toUpperCase();
-      var h={name:(c[1]||t).trim(),type:c[2],grade:c[5],z:c[7].split(',').map(Number),p:c[8].split(',').map(Number)};var r=analyze(t,h,D[t]);if(r)ROWS.push(r);});});}
+    a[0].split('\n').slice(1).forEach(function(l){var c=l.split('\t');if(!c[0]||!c[8]||c[2]==='Other')return;var t=c[0].trim().toUpperCase();if(seen[t])return;seen[t]=1;
+      var h={name:NM[t]||(c[1]||t).trim(),type:c[2],grade:c[5],z:c[7].split(',').map(Number),p:c[8].split(',').map(Number)};var r=analyze(t,h,D[t]);if(r)ROWS.push(r);});});}
 var COLS=[['t','Ticker',''],['name','Name',''],['score','Wave score','Swings per year × median swing × (1 − trend share): wave travel per year that went back and forth instead of one way, in %'],['spy','Swings / yr','Complete low-high-low waves of 10% or more per year, past 10 years of month-end closes'],['ms','Median swing','Median size of a 10%+ move between a low and a high, past 10 years'],['eff','Trend share','Net 10-year change in the stock price ÷ total distance travelled in all swings: low = back and forth, high = one way'],['grade','Bell curve',''],['z','σ now','Latest month-end σ'],['zone','Zone','Daily closes vs the 2-year range: Near peak = within 3% of the 2-year high close, Near trough = within 3% of the 2-year low close'],['flag','Flag','Leaving the station: the stock price is 5%+ beyond its 3-year range and 3-year trend share is 50% or more']];
 function render(){var gr={'Textbook':4,'Defined':3,'Loose':2,'Not normalizing':1};
   var rows=ROWS.filter(function(r){return (F.type==='all'||r.type===F.type)&&(!F.grade||gr[r.grade]>=3)&&(!F.peak||r.zone==='pk')&&(!F.flag||r.flag);});
