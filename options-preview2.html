@@ -665,8 +665,8 @@ function render(){
         var w0=0;tr.forEach(function(e){w0+=e[1]*Vt1[nxt(xi2,e[0])*NP];});W[xi2*NP]=w0;
         for(var k2=0;k2<NK;k2++)for(var m2=1;m2<=MM;m2++){var w=0;tr.forEach(function(e){var x3=nxt(xi2,e[0]);if(m2-1===0)w+=e[1]*(-Math.max(P0*LV[x3]-KS[k2],0)+Vt1[x3*NP]);else w+=e[1]*Vt1[x3*NP+idx(k2,m2-1)];});W[xi2*NP+idx(k2,m2)]=w;}
         /* best new position: none, or sell a strike within ±12% of the price for an allowed expiry */
-        var S=P0*LV[xi2],bestV=W[xi2*NP],best=null;
-        for(var k3=0;k3<NK;k3++){if(KS[k3]<S*0.88||KS[k3]>S*1.12)continue;for(var ei=0;ei<EXP.length;ei++){var m3=EXP[ei];if(m3>12)continue;var v=BV(xi2,k3,m3)+W[xi2*NP+idx(k3,m3)];if(v>bestV){bestV=v;best=[k3,m3];}}}
+        var Sl=P0*LV[xi2],bestV=W[xi2*NP],best=null;
+        for(var k3=0;k3<NK;k3++){if(KS[k3]<Sl*0.88||KS[k3]>Sl*1.12)continue;for(var ei=0;ei<EXP.length;ei++){var m3=EXP[ei];if(m3>12)continue;var v=BV(xi2,k3,m3)+W[xi2*NP+idx(k3,m3)];if(v>bestV){bestV=v;best=[k3,m3];}}}
         pol[xi2]={bestV:bestV,best:best};
         Vt[xi2*NP]=bestV;
         for(var k4=0;k4<NK;k4++)for(var m4=1;m4<=MM;m4++){var hold=W[xi2*NP+idx(k4,m4)],sw=bestV-BV(xi2,k4,m4);Vt[xi2*NP+idx(k4,m4)]=Math.max(hold,sw);}
