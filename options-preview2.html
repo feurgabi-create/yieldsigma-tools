@@ -649,7 +649,12 @@ function render(){
   })();
   /* call sale comparison (Dec 25): one committed covered call per strategy — entry now or after 1–6 months, strike, expiry — held to expiry (or valued at month 12), on the stock's own history paths from today's σ; 12-month total return */
   (function(){if(!cc){body+='<h2>Call sale comparison</h2><div class="note">Covered calls only for now.</div>';return;}
-    var pick=function(bw){var a=[];for(var i=0;i+18<h.p.length;i++)if(Math.abs(h.z[i]-z0)<=bw&&h.p[i]>0&&h.p[i+18]>0)a.push(i);return a;};var st=pick(band);if(st.length<8)st=pick(0.5);
+    /* momentum match (Dec 25): monthly 3-month change in the stock price (same band as today: +5% or more / −5% or less / in between) and stock price vs its 10-month average (same side as today) */
+    var hp=h.p,nH=hp.length,ma=function(i){var t=0,c=0;for(var j=i-9;j<=i;j++)if(j>=0&&hp[j]>0){t+=hp[j];c++;}return c===10?t/10:null;},c3=function(i){return i>=3&&hp[i-3]>0?hp[i]/hp[i-3]-1:null;};
+    var nowC3=c3(nH-1),nowMa=ma(nH-1),bandOf=function(v){return v==null?null:v>=0.05?1:v<=-0.05?-1:0;},nowB=bandOf(nowC3),nowAbove=nowMa!=null?hp[nH-1]>nowMa:null,useMom=!!window.__csMom;
+    var momOk=function(i){if(!useMom)return true;var m10=ma(i);return bandOf(c3(i))===nowB&&m10!=null&&(hp[i]>m10)===nowAbove;};
+    var pick=function(bw){var a=[];for(var i=0;i+18<h.p.length;i++)if(Math.abs(h.z[i]-z0)<=bw&&h.p[i]>0&&h.p[i+18]>0&&momOk(i))a.push(i);return a;};var st=pick(band),bwU=band;if(st.length<8){st=pick(0.5);bwU=0.5;}
+    var eps=0,lastI=-9;st.forEach(function(i){if(i-lastI>2)eps++;lastI=i;});
     var PA=st.map(function(i){var a=[];for(var j=0;j<=18;j++)a.push(P0*h.p[i+j]/h.p[i]);return a;});
     var lg=[];for(var i=0;i+1<h.p.length;i++)if(h.p[i]>0&&h.p[i+1]>0&&Math.abs(h.z[i]-z0)<=Math.max(band,0.5))lg.push(Math.log(h.p[i+1]/h.p[i]));
     var mu=lg.reduce(function(a,v){return a+v;},0)/lg.length,hv=Math.sqrt(lg.reduce(function(a,v){return a+(v-mu)*(v-mu);},0)/Math.max(1,lg.length-1))*Math.sqrt(12);
@@ -664,7 +669,7 @@ function render(){
       prs.sort(function(a,b){return a-b;});var q=function(f){return prs[Math.min(prs.length-1,Math.max(0,Math.round(f*(prs.length-1))))];},pm=q(0.5),dv=u.div*(w+m)/12/P0*100,st=(Kc-P0)/P0*100,na=pm+dv,ag=pm+dv+st,gr=Math.min(na,ag);
       var hit=0;PA.forEach(function(x){var pr=bs('c',x[w],Kc,m/12,r,u.div/x[w],vol)/P0*100,real=pr+dv+(x[w+m]>=Kc?st:0);if(real>=gr-1e-9)hit++;});
       L2.push({w:w,k:Kc,m:m,pm:pm,plo:q(0.1),phi:q(0.9),dv:dv,st:st,na:na,ag:ag,gr:gr,asg:asg/PA.length,hit:hit/PA.length});});});});
-    window.__CS={L2:L2,R:R,stock:stock,n:PA.length,hv:hv,vol:vol,src:src,KS:KS,EX:EX,EN:EN,mn:mn,P0:P0};
+    window.__CS={nPaths:PA.length,eps:eps,bwU:bwU,useMom:useMom,nowC3:nowC3,nowAbove:nowAbove,L2:L2,R:R,stock:stock,n:PA.length,hv:hv,vol:vol,src:src,KS:KS,EX:EX,EN:EN,mn:mn,P0:P0};
     window.__csDraw=function(){var D=window.__CS,el=document.getElementById('cst');if(!D||!el)return;var pc=function(x){return (x>=0?'+':'−')+Math.abs(x).toFixed(1)+'%';};
       var SM=window.__csM||0,RF=D.R.filter(function(x){return x.w===0&&(!SM||x.m===SM);}),EXf=D.EX.filter(function(m){return !SM||m===SM;});
       RF.forEach(function(x){x.na=x.pr+x.dv;x.ag=x.na+(x.k-D.P0)/D.P0*100;x.gr=Math.min(x.na,x.ag);}); /* guaranteed = the lower of the two outcomes: if not assigned for out-of-the-money strikes, if assigned for in-the-money strikes */
@@ -679,7 +684,7 @@ function render(){
         L2f.map(function(x,i){return '<tr'+(i===0?' class="best"':'')+'><td>'+(i+1)+'</td><td>In '+D.mn(x.w)+': '+usd(x.k,0)+' call, '+x.m+' mo (expires '+D.mn(x.w+x.m)+')</td><td>'+pc(x.pm)+' <span class="note">'+x.plo.toFixed(1)+'–'+x.phi.toFixed(1)+'</span></td><td>'+pc(x.dv)+'</td><td>'+pc(x.na)+'</td><td>'+pc(x.st)+'</td><td>'+pc(x.ag)+'</td><td class="hl"><b>'+pc(x.gr)+'</b></td><td>'+Math.round(x.hit*100)+'%</td><td>'+Math.round(x.asg*100)+'%</td></tr>';}).join('')+'</tbody></table></div>';
       el.innerHTML=t0+t2+t1+g;};
     body+='<h2>Call sale comparison<span class="ib" data-i="cs">i</span></h2><div class="ibox" id="i_cs">Each call sold today on 100 shares, expiring in 3 to 12 months. Two outcomes, never averaged: if not assigned = premium + dividends to expiry (today\'s dividend amount), shares kept; if assigned = that plus the stock\'s move from today\'s price to the strike. All as % of today\'s stock price. Chance assigned: share of '+S.t+'\'s own history paths (every past month when its σ sat within ±'+band+' of today\'s, '+PA.length+' starting months) where the stock price ended at or above the strike at expiry. Premiums: Black-Scholes at one flat volatility, your premium\'s implied volatility ('+(iv*100).toFixed(1)+'%). Sorted by the outcome if not assigned.</div>'+
-      '<div class="rmc"><span class="note">Sales a year:</span><span class="tog">'+[[0,'All'],[12,'1'],[6,'2'],[5,'2.4'],[4,'3'],[3,'4']].map(function(a){var on=(window.__csM||0)===a[0];return '<button type="button" data-csm="'+a[0]+'"'+(on?' class="on"':'')+' title="'+(a[0]?a[0]+'-month expiry':'every expiry')+'">'+a[1]+'</button>';}).join('')+'</span></div><div id="cst"></div>';
+      '<div class="rmc"><span class="note">Odds from:</span><span class="tog"><button type="button" data-csmo="0"'+(useMom?'':' class="on"')+'>σ only</button><button type="button" data-csmo="1"'+(useMom?' class="on"':'')+'>σ + momentum</button></span><span class="note" title="'+(useMom?'Past months at today\'s σ (±'+bwU+') with a 3-month change in the stock price in the same band as today ('+(nowC3>=0?'+':'−')+Math.abs(nowC3*100).toFixed(1)+'%: '+(nowB===1?'+5% or more':nowB===-1?'−5% or less':'between −5% and +5%')+') and the stock price '+(nowAbove?'above':'below')+' its 10-month average, like today':'Past months at today\'s σ (±'+bwU+')')+'">'+PA.length+' months · '+eps+' episodes</span><span class="note">Sales a year:</span><span class="tog">'+[[0,'All'],[12,'1'],[6,'2'],[5,'2.4'],[4,'3'],[3,'4']].map(function(a){var on=(window.__csM||0)===a[0];return '<button type="button" data-csm="'+a[0]+'"'+(on?' class="on"':'')+' title="'+(a[0]?a[0]+'-month expiry':'every expiry')+'">'+a[1]+'</button>';}).join('')+'</span></div><div id="cst"></div>';
   })();
   body+='<h2>Notes</h2><div class="note">History: '+S.t+'\'s monthly σ and stock prices since '+esc(h.first)+' (Yield Sigma history). Option values are estimates: Black-Scholes with the implied volatility backed out of your premium, the rate above and the current dividend yield. Real quotes differ (American-style exercise, bid/ask spread). Dividends to expiry are estimated from today\'s dividend amount.</div>';
   }}
@@ -759,6 +764,7 @@ function wire(){
   var rmk=$('rmK');if(rmk)rmk.oninput=function(){var v=parseFloat(rmk.value);window.__rmK=v>0?v:null;if(window.__rmx)window.__rmx();};
   if(window.__rmx)window.__rmx();
   [].forEach.call(document.querySelectorAll('[data-csw]'),function(b){b.onclick=function(){window.__csW=+b.dataset.csw;[].forEach.call(document.querySelectorAll('[data-csw]'),function(x){x.classList.toggle('on',x===b);});if(window.__csDraw)window.__csDraw();};});
+  [].forEach.call(document.querySelectorAll('[data-csmo]'),function(b){b.onclick=function(){window.__csMom=b.dataset.csmo==='1';if(window.__optRerender)window.__optRerender();var d=document.getElementById('cst');if(d)d.scrollIntoView({block:'start'});};});
   [].forEach.call(document.querySelectorAll('[data-csm]'),function(b){b.onclick=function(){window.__csM=+b.dataset.csm||0;[].forEach.call(document.querySelectorAll('[data-csm]'),function(x){x.classList.toggle('on',x===b);});if(window.__csDraw)window.__csDraw();};});
   if(window.__csDraw)window.__csDraw();
   [].forEach.call(document.querySelectorAll('.ib'),function(b){b.onclick=function(){var x=$('i_'+b.dataset.i);if(x)x.classList.toggle('on');};});
