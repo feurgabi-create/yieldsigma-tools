@@ -13,6 +13,7 @@
 <style>html.framed{background:#E4E9E4}html.framed[data-theme="dark"]{background:#1C1F22}html.framed body{position:relative;max-width:1480px;margin:32px auto;padding:40px 40px 28px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 18px 50px -18px rgba(10,25,20,.28)}@media(max-width:700px){html.framed body{margin:12px 0;padding:24px 16px 20px}}.ftab .mg{font-size:11px;color:#8a8f87;font-weight:400;margin-top:2px;cursor:help}
 .mom{margin-top:8px;padding:8px 12px;background:var(--panel);border-radius:8px;font-size:12.5px;color:var(--muted)}.mom .mrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mom .mk{color:var(--ink)}.mom .mbar{position:relative;display:inline-block;width:140px;height:6px;border-radius:3px;background:var(--rule)}.mom .mmid{position:absolute;left:50%;top:-3px;width:1px;height:12px;background:var(--muted)}.mom .mfill{position:absolute;top:0;height:6px;border-radius:3px;opacity:.75}.mom .mtl{margin-top:4px;color:var(--ink)}.mom .ibox{margin-top:6px}
 .mfw{margin-top:8px}.mft{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px}.mft th{font-weight:500;color:var(--muted);text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}.mft th:first-child{text-align:left;color:var(--ink);width:44%}.mft td{text-align:right;padding:0 8px;height:30px;border-bottom:1px solid var(--rule)}.mft td:first-child{text-align:left;color:var(--muted)}
+.mom .mhl{margin-bottom:6px;color:var(--ink);font-size:13px}.mom .mhl .note{font-size:12px}
 </style>
 <style>html.ws body{padding-left:14px!important;padding-right:14px!important}html.ws .wrap{max-width:1480px;margin:0 auto}html.ws .ysThemeAnchor{max-width:1480px}
 /* light / dark switch (theme.js) */
@@ -374,7 +375,7 @@ header,#app{max-width:1180px;width:100%;margin-left:auto;margin-right:auto}
 (function(){
 'use strict';
 var GIST='https://gist.githubusercontent.com/feurgabi-create/94abe3b6de993ea6a6e888053b242b82/raw/';
-var U={},HIST={},GAP={},DLY={},ready=0,S=null;
+var U={},HIST={},GAP={},DLY={},DDT={},ready=0,S=null;
 var $=function(id){return document.getElementById(id);};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function pct(v,d){if(v==null||!isFinite(v))return '–';d=d==null?1:d;return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d)+'%';}
@@ -416,7 +417,7 @@ function load(){
       D.forEach(function(d,i){if(!(v[i]>0))return;var k=d.slice(0,7);(m[k]=m[k]||[]).push(v[i]);});
       var ks=Object.keys(m).sort().slice(0,-1),up=[],dn=[];ks.forEach(function(k){var a=m[k],e=a[a.length-1];up.push(Math.max.apply(null,a)/e-1);dn.push(1-Math.min.apply(null,a)/e);});
       if(up.length>=6)GAP[t]={up:qt(up,.5),dn:qt(dn,.5)};
-      DLY[t]=v.filter(function(x){return x>0;});});
+      DLY[t]=v.filter(function(x){return x>0;});DDT[t]=D.filter(function(d,i){return v[i]>0;});});
   }).catch(function(){});
   return Promise.all([a,b,c3]);
 }
@@ -528,8 +529,9 @@ function render(){
     var o=document.getElementById('fct');if(o)o.innerHTML='<div class="tw"><table class="ftab"><thead>'+head+'</thead><tbody>'+tbody+'</tbody></table></div>'+(cc?'<div class="note">Deep in the money, a roll pays little: once the call\'s time value falls below the next dividend amount ('+usd(u.div/4)+'), assignment the day before the ex-dividend date becomes likely.</div>':'');
     var sl=document.getElementById('bsl');if(sl&&Math.abs(+sl.value-zz)>0.001)sl.value=zz;};
   /* momentum forecast (Dec 25): past daily setups like today's (score within ±20, σ within ±0.25, widened to ±0.5 under 15 days) */
+  var SCD=null;
   var MF=(function(){var c=DLY[S.t];if(!c||c.length<240||!(u.sd>0))return null;var n=c.length,sc=[];
-    for(var t=209;t<n;t++){var mm=momentum(c.slice(0,t+1));sc[t]=mm?mm.sc:null;}var s0=sc[n-1];if(s0==null)return null;
+    for(var t=209;t<n;t++){var mm=momentum(c.slice(0,t+1));sc[t]=mm?mm.sc:null;}SCD=sc;var s0=sc[n-1];if(s0==null)return null;
     var zd=function(pp){return (u.div/pp*100-u.avg)/u.sd;},pick=function(bw){var a=[];for(var t=209;t<n-21;t++)if(sc[t]!=null&&Math.abs(sc[t]-s0)<=20&&Math.abs(zd(c[t])-z0)<=bw)a.push(t);return a;};
     var bw=0.25,ix=pick(bw);if(ix.length<15){bw=0.5;ix=pick(bw);}if(!ix.length)return {none:1,s0:s0,bw:bw};
     var ep=0,last=-99;ix.forEach(function(t){if(t-last>5)ep++;last=t;});
@@ -550,8 +552,29 @@ function render(){
     if(cc)tl=upM?(z0>0?'Room to run: the call may gain value, waiting has support':'Stretched: momentum is up against the pull back to the average'):dnM?'Fading: premium tends to shrink, selling now has support':'No tilt: the forecast table decides';
     else tl=dnM?(z0<0?'Room to fall: the put may gain value, waiting has support':'Stretched: momentum is down against the pull back to the average'):upM?'Fading: premium tends to shrink, selling now has support':'No tilt: the forecast table decides';
     var w=Math.abs(mo.sc)/2,col=mo.sc>=0?'var(--jade)':'var(--rust)',f2=function(x){return x.toFixed(2);};
-    return '<div class="mom"><div class="mrow"><span class="mk">Momentum (daily)<span class="ib" data-i="mo">i</span></span><span class="mbar"><span class="mmid"></span><span class="mfill" style="'+(mo.sc>=0?'left:50%':'right:50%')+';width:'+w+'%;background:'+col+'"></span></span><b style="color:'+col+'">'+(mo.sc>0?'+':mo.sc<0?'−':'')+Math.abs(mo.sc)+'</b><span>'+mo.lab+'</span></div><div class="mtl">'+tl+'</div>'+
-      '<div class="ibox" id="i_mo">Average of five standard indicators on '+S.t+'\'s daily closes (past two years), each scored from −1 to +1, shown from −100 to +100. RSI (14-day): '+mo.rsi.toFixed(0)+(mo.rsi>70?' (overbought)':mo.rsi<30?' (oversold)':'')+'. MACD (12/26/9-day): '+(mo.macdUp?'above':'below')+' its signal line, '+(mo.histUp?'rising':'falling')+'. Stock price vs its 50-day average: $'+f2(mo.p)+' vs $'+f2(mo.m50)+'. 50-day vs 200-day average: $'+f2(mo.m50)+' vs $'+f2(mo.m200)+'. 3-month change in the stock price: '+(mo.ch>=0?'+':'−')+Math.abs(mo.ch*100).toFixed(1)+'%. Fair value is the 10-year average yield (0σ); today '+sg(z0)+'.</div></div>';};
+    var band=function(v){return v>=50?4:v>=15?3:v>-15?2:v>-50?1:0;},hist='';var cD=DLY[S.t];
+    if(SCD&&band(mo.sc)!==2){var b0=band(mo.sc),nD=cD.length,eps=[],cu=null;for(var t=209;t<nD-1;t++){if(SCD[t]!=null&&band(SCD[t])===b0){if(!cu||t-cu.e>5){cu={s:t,e:t};eps.push(cu);}else cu.e=t;}}
+      var upV=mo.sc>0,done=function(H){return eps.filter(function(e){return e.s+H<nD;});},ft=function(H){var d=done(H);return {k:d.filter(function(e){return upV?cD[e.s+H]>cD[e.s]:cD[e.s+H]<cD[e.s];}).length,n:d.length};},f1=ft(21),f2=ft(42);
+      hist=f1.n?'<div class="mtl">Past '+mo.lab+' episodes: followed through '+f1.k+' of '+f1.n+' within 1 month · '+f2.k+' of '+f2.n+' within 2 months</div>':'<div class="mtl">No completed past '+mo.lab+' episodes in the daily closes yet.</div>';
+      var epTxt=done(21).map(function(e){var m1=cD[e.s+21]/cD[e.s]-1,m2=e.s+42<nD?cD[e.s+42]/cD[e.s]-1:null,f=function(x){return (x>=0?'+':'−')+Math.abs(x*100).toFixed(1)+'%';};return 'from $'+cD[e.s].toFixed(2)+': '+f(m1)+' after 1 month'+(m2==null?'':', '+f(m2)+' after 2 months');}).join('; ');
+      hist+='<span class="ibh" data-ep="'+esc(epTxt)+'"></span>';}
+    /* headline (Dec 25): momentum trend + price zone from the stock's own swing tops and lows (±15 trading days) */
+    var hl='',hlI='';if(cD&&cD.length>60){var nD2=cD.length,P=cD[nD2-1],tops=[],lows=[],dts=DDT[S.t]||[];
+      for(var t2=15;t2<nD2-15;t2++){var a2=cD.slice(t2-15,t2+16),mx=Math.max.apply(null,a2),mn=Math.min.apply(null,a2);if(cD[t2]===mx)tops.push(t2);if(cD[t2]===mn)lows.push(t2);}
+      var hi=Math.max.apply(null,cD.slice(0,nD2-1)),lo=Math.min.apply(null,cD.slice(0,nD2-1)),dd2=function(i){var d=dts[i]||'';return d?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+d.slice(5,7)-1]+' '+(+d.slice(8,10))+', '+d.slice(0,4):'';};
+      var tz=tops.filter(function(i){return cD[i]>=hi*0.97;}),lz=lows.filter(function(i){return cD[i]<=lo*1.03;});
+      var s10=SCD&&SCD[nD2-11]!=null?SCD[nD2-11]:null,dS=s10==null?0:mo.sc-s10,tr=s10==null?'':dS>=30?'Surging':dS>=10?'Building':dS>-10?'Steady':dS>-30?'Fading':'Collapsing';
+      var atC=P>=hi*0.97&&P<=hi*1.005,brk=P>hi*1.005,atF=P<=lo*1.03&&P>=lo*0.995,bdn=P<lo*0.995,pos=(P-lo)/(hi-lo),upM2=mo.sc>=15,dnM2=mo.sc<=-15,fad=dS<=-10;
+      var h1=brk?'Breakout: '+S.t+' closed above its 2-year high close':bdn?'Breakdown: '+S.t+' closed below its 2-year low close':
+        atC?(upM2&&!fad?(tr==='Surging'?'Surge into the ceiling':'Pushing into the ceiling'):'Fading at the ceiling'):
+        atF?(dnM2?'Washed out at the floor':'Holding the floor'):
+        fad&&!dnM2?'Coiling: momentum fading while the stock price holds':upM2?(pos<0.5?'Run from the launch zone':'Climbing toward the ceiling'):dnM2?'Sliding toward the floor':'Drifting mid-range';
+      var f2b=function(x){return (x>0?'+':x<0?'−':'')+Math.abs(x);};
+      var det=(s10==null?'':'momentum '+f2b(s10)+' → '+f2b(mo.sc)+' in 10 trading days ('+tr.toLowerCase()+')')+' · '+S.t+' $'+P.toFixed(2)+(P<=hi?', '+((1-P/hi)*100).toFixed(1)+'% under':', '+((P/hi-1)*100).toFixed(1)+'% above')+' its 2-year high close ($'+hi.toFixed(2)+')';
+      hl='<div class="mhl"><b>'+h1+'</b><span class="note"> · '+det+'</span></div>';
+      hlI=' Price zones come from '+S.t+'\'s daily closes over the past two years: rally tops and lows are the highest (lowest) close within 15 trading days on each side. Ceiling: within 3% under the 2-year high close ($'+hi.toFixed(2)+')'+(tz.length?', tops there: '+tz.map(function(i){return dd2(i)+' $'+cD[i].toFixed(2);}).join(', '):'')+'. Floor: within 3% over the 2-year low close ($'+lo.toFixed(2)+')'+(lz.length?', lows there: '+lz.map(function(i){return dd2(i)+' $'+cD[i].toFixed(2);}).join(', '):'')+'. Momentum trend compares today\'s score with 10 trading days ago: Surging +30 or more, Building +10 to +30, Steady within ±10, Fading −10 to −30, Collapsing −30 or less.';}
+    return '<div class="mom">'+hl+'<div class="mrow"><span class="mk">Momentum (daily)<span class="ib" data-i="mo">i</span></span><span class="mbar"><span class="mmid"></span><span class="mfill" style="'+(mo.sc>=0?'left:50%':'right:50%')+';width:'+w+'%;background:'+col+'"></span></span><b style="color:'+col+'">'+(mo.sc>0?'+':mo.sc<0?'−':'')+Math.abs(mo.sc)+'</b><span>'+mo.lab+'</span></div><div class="mtl">'+tl+'</div>'+hist.replace(/<span class="ibh"[^>]*><\/span>/,'')+
+      '<div class="ibox" id="i_mo">Average of five standard indicators on '+S.t+'\'s daily closes (past two years), each scored from −1 to +1, shown from −100 to +100. RSI (14-day): '+mo.rsi.toFixed(0)+(mo.rsi>70?' (overbought)':mo.rsi<30?' (oversold)':'')+'. MACD (12/26/9-day): '+(mo.macdUp?'above':'below')+' its signal line, '+(mo.histUp?'rising':'falling')+'. Stock price vs its 50-day average: $'+f2(mo.p)+' vs $'+f2(mo.m50)+'. 50-day vs 200-day average: $'+f2(mo.m50)+' vs $'+f2(mo.m200)+'. 3-month change in the stock price: '+(mo.ch>=0?'+':'−')+Math.abs(mo.ch*100).toFixed(1)+'%. Fair value is the 10-year average yield (0σ); today '+sg(z0)+'.'+hlI+(hist?' Past episodes: runs of trading days in the same momentum band ('+mo.lab+'), split by gaps of more than 5 trading days; "followed through" means the stock price was '+(mo.sc>0?'higher':'lower')+' 1 (2) months after the episode began. Each: '+((hist.match(/data-ep="([^"]*)"/)||[,''])[1]||'none')+'.':'')+'</div></div>';};
   body+='<h2>Forecast<span class="ib" data-i="fc">i</span></h2><div class="ibox" id="i_fc">Slide along the bell to pick a stock price level: left of today is higher (the '+(cc?'call':'put')+' '+(cc?'gains':'loses')+' value), right of today is lower. The table reads '+S.t+'\'s own history: every past month when its σ sat within ±'+band+' of today\'s reading ('+(PC[M]?PC[M].length:0)+' months for the full term; overlapping stretches, so read the percentages as approximate). Option values use the implied volatility of your premium and the time left by then. Chances count month-end closes; the ± margin under each comes from the level\'s price range: ± half of '+S.t+'\'s median month-to-month change in the stock price over the past 10 years ('+(g.fb?'2% default':'±'+(g.up*100).toFixed(1)+'%')+'). The slider snaps to the strike, the breakeven, today and ±0.5σ / ±1σ.</div>'+
    '<div class="fcw"><div class="bellw">'+bell(marks,true)+'<input type="range" id="bsl" min="'+zLo.toFixed(2)+'" max="2" step="0.01" value="'+Math.max(zLo,Math.min(2,sig(K))).toFixed(2)+'" aria-label="Stock price level, as σ"><div class="sro" id="fcb"></div>'+momStrip()+mfTable()+'</div><div id="fct"></div></div>';
   body+='<h2>Notes</h2><div class="note">History: '+S.t+'\'s monthly σ and stock prices since '+esc(h.first)+' (Yield Sigma history). Option values are estimates: Black-Scholes with the implied volatility backed out of your premium, the rate above and the current dividend yield. Real quotes differ (American-style exercise, bid/ask spread). Dividends to expiry are estimated from today\'s dividend amount.</div>';
