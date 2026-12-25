@@ -655,7 +655,7 @@ function render(){
     var KS=[];for(var kk=Math.floor(P0*LV[0]);kk<=Math.ceil(P0*LV[NX-1]);kk++)KS.push(kk);var NK=KS.length,MM=12,EXP=[1,2,3,4,5,6,12],dM=u.div/12;
     var BV=function(xi,ki,m){var S=P0*LV[xi],K2=KS[ki];return m<=0?Math.max(S-K2,0):bs('c',S,K2,m/12,r,u.div/S,iv);};
     var idx=function(ki,m){return 1+ki*(MM+1)+m;},NP=1+NK*(MM+1);  /* position 0 = no call */
-    var V=[],POL=[];var Vn=new Float64Array(NX*NP);for(var xi=0;xi<NX;xi++)for(var ki=0;ki<NK;ki++)for(var m=1;m<=MM;m++)Vn[xi*NP+idx(ki,m)]=-BV(xi,ki,m);
+    var V=[],POL=[],WW=[];var Vn=new Float64Array(NX*NP);for(var xi=0;xi<NX;xi++)for(var ki=0;ki<NK;ki++)for(var m=1;m<=MM;m++)Vn[xi*NP+idx(ki,m)]=-BV(xi,ki,m);
     V[12]=Vn;
     var nxt=function(xi,d){var j=xi+d;return j<0?0:j>=NX?NX-1:j;};
     for(var t=11;t>=0;t--){var Vt1=V[t+1],W=new Float64Array(NX*NP),Vt=new Float64Array(NX*NP),pol=[];
@@ -669,15 +669,15 @@ function render(){
         Vt[xi2*NP]=bestV;
         for(var k4=0;k4<NK;k4++)for(var m4=1;m4<=MM;m4++){var hold=W[xi2*NP+idx(k4,m4)],sw=bestV-BV(xi2,k4,m4);Vt[xi2*NP+idx(k4,m4)]=Math.max(hold,sw);}
       }
-      V[t]=Vt;POL[t]=pol;}
+      V[t]=Vt;POL[t]=pol;WW[t]=W;}
     /* expected stock price after 12 months from today */
     var dist=new Float64Array(NX);dist[mid]=1;for(var t2=0;t2<12;t2++){var nd=new Float64Array(NX);for(var x5=0;x5<NX;x5++)if(dist[x5])TR[x5].forEach(function(e){nd[nxt(x5,e[0])]+=dist[x5]*e[1];});dist=nd;}
     var eS=0;for(var x6=0;x6<NX;x6++)eS+=dist[x6]*LV[x6];var stockRet=(eS-1)*100+u.div/P0*100;
-    window.__DM={LV:LV,KS:KS,V:V,POL:POL,NP:NP,idx:idx,BV:BV,mid:mid,stockRet:stockRet,P0:P0,K:K,Mh:Math.max(1,Math.round(T*12)),prem:prem};
+    window.__DM={LV:LV,KS:KS,V:V,POL:POL,WW:WW,NP:NP,idx:idx,BV:BV,mid:mid,stockRet:stockRet,P0:P0,K:K,Mh:Math.max(1,Math.round(T*12)),prem:prem};
     window.__dmDraw=function(){var D=window.__DM,el=document.getElementById('dmt');if(!D||!el)return;var hold=window.__dmHold||'none',rows=[-4,-3,-2,-1,0,1,2,3,4],cols=[0,1,2,3,4,5,6];
       var kiY=D.KS.indexOf(Math.round(D.K)),pc=function(x){return (x>=0?'+':'−')+Math.abs(x).toFixed(1)+'%';};
       var act=function(t,xi){var p=D.POL[t][xi],S=D.P0*D.LV[xi],v0=D.V[t][xi*D.NP];
-        if(hold==='mine'&&kiY>=0){var mL=D.Mh-t;if(mL>=1){var hv=D.V[t][xi*D.NP+D.idx(kiY,mL)],sw=p.bestV-D.BV(xi,kiY,mL);
+        if(hold==='mine'&&kiY>=0){var mL=D.Mh-t;if(mL>=1){var hv=D.WW[t][xi*D.NP+D.idx(kiY,mL)],sw=p.bestV-D.BV(xi,kiY,mL);
           /* hold value vs switching */ var W0=hv;if(sw<=W0+1e-9)return {a:'Hold',v:W0};
           if(!p.best)return {a:'Close',v:sw};var k2=D.KS[p.best[0]],m2=p.best[1];return {a:(k2<D.K?'Roll down to ':k2>D.K?'Roll up to ':'Roll out at ')+usd(k2,0)+', '+m2+' mo',v:sw};}}
         if(!p.best)return {a:'Wait',v:v0};return {a:'Sell '+usd(D.KS[p.best[0]],0)+', '+p.best[1]+' mo',v:v0};};
