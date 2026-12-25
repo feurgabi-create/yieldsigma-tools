@@ -375,7 +375,9 @@ header,#app{max-width:1180px;width:100%;margin-left:auto;margin-right:auto}
 .tiles.t3{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tiles.t3 .tile{flex:1 1 auto;max-width:330px;padding:8px 12px}.tiles.t3 .tile .v{font-size:19px}
 /* The trade, full width (Dec 25): boxes share the whole row evenly, both outcomes side by side in the last box; desktop only */
 @media(min-width:761px){
-.eq{flex-wrap:nowrap}
+.eq{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,1fr) 16px minmax(0,2fr);height:128px}
+.eq .eqo{justify-content:center;padding:0}
+.eq>.eqc{overflow:hidden}
 .eq .eqc{flex:1 1 0;max-width:none;min-width:0}
 .eq .eqc.sp{flex:2 1 0;max-width:none;flex-direction:row}
 .eq .eqc.sp .half+.half{border-top:0;border-left:1px solid color-mix(in srgb,var(--jade) 30%,var(--rule))}
@@ -514,7 +516,10 @@ function render(){
        split('Total if not called',pct(tn),pct(ann(tn))+' a year · shares kept','Total if called',pct(tc),pct(ann(tc))+' a year · '+mo+' months');
     eqNote='';}
   else{var gP2=prem/K*100,gI=r*T*100,tp=gP2+gI,net=K-prem,yAt=u.div/net*100;
-    eq=cell('Premium, up front',pct(gP2).replace('+',''),usd(prem*N,0)+' on '+usd(K*N,0)+' secured')+op('+')+cell('Interest on the cash',pct(gI).replace('+',''),(r*100).toFixed(2)+'% a year')+op('=')+split('Total if not assigned',pct(tp),pct(ann(tp))+' a year · '+mo+' months<div class="odds">Odds not assigned: <b>'+(hitH==null?'–':(100-hitH)+'%')+'</b> history · '+(100-Math.round(G.prob*100))+'% model</div>','If assigned at '+usd(K),usd(net)+' net',yAt.toFixed(2)+'% yield on cost · '+sg(sig(net)));
+    var gK=(K-P0)/P0*100;
+    eq=cell('Premium, up front',pct(gP2).replace('+',''),usd(prem*N,0)+' on '+usd(K*N,0)+' secured')+op('+')+cell('Interest on the cash',pct(gI).replace('+',''),(r*100).toFixed(2)+'% a year')+op('+')+
+       cell('Stock to strike',pct(gK),(K>=P0?'+':'−')+usd(Math.abs(K-P0)*N,0)+' · '+usd(P0)+' → '+usd(K)+'<div class="odds">Odds not assigned: <b>'+(hitH==null?'–':(100-hitH)+'%')+'</b> history · '+(100-Math.round(G.prob*100))+'% model</div>')+op('=')+
+       split('Total if not assigned',pct(tp),pct(ann(tp))+' a year · '+mo+' months','If assigned at '+usd(K),usd(net)+' net',yAt.toFixed(2)+'% yield on cost · '+sg(sig(net)));
     eqNote='';}
   body+='<h2>The trade</h2><div class="eq">'+eq+'</div>'+(eqNote?'<div class="note">'+eqNote+'</div>':'')+'<div class="tiles t3">'+
    '<div class="tile"><div class="k">Time decay (theta)</div><div class="v pos">+'+usd(-G.theta*100*n)+' <small>a day today</small></div></div>'+
