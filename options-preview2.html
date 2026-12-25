@@ -18,6 +18,9 @@
 .rmc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:2px 0 8px}.rmc .tog button{padding:4px 10px;font-size:11.5px}.rmc input{font:inherit;font-size:12.5px;width:84px;padding:3px 6px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)}
 .rmt{table-layout:fixed;width:100%}.rmt th{text-align:center}.rmt th:first-child{width:150px;text-align:left}.rmt td{text-align:center;height:58px;vertical-align:middle}.rmt td:first-child{text-align:left}.rmt tr.today td:first-child{font-weight:600}
 .rmt .ra{font-size:11.5px;color:var(--muted)}.rmt .rc{font-weight:500}.rmt td.rb{background:color-mix(in srgb,var(--jade) 13%,transparent)}.rmt td.rm .rc,.rmt td.rm .mg{font-weight:700;color:var(--jade)}
+.soc{display:flex;gap:12px;align-items:center;margin:2px 0 10px}.soc button{font:600 12px var(--mono);border:1px solid var(--jade);color:var(--jade);background:color-mix(in srgb,var(--jade) 10%,var(--bg));border-radius:7px;padding:6px 12px;cursor:pointer}.soc button:disabled{opacity:.5;cursor:wait}
+.soh{font-size:12.5px;color:var(--ink);margin:10px 0 4px;font-weight:600}.sot td:nth-child(2){text-align:left;white-space:normal}.sot th:nth-child(2){text-align:left}.sot tr.best td{background:color-mix(in srgb,var(--jade) 13%,transparent)}.sot tr.bm td{color:var(--muted)}
+.som{table-layout:fixed}.som th,.som td{text-align:center}.som th:first-child,.som td:first-child{text-align:left;width:130px}.som td.rb{background:color-mix(in srgb,var(--jade) 13%,transparent)}.som td.rm{font-weight:700;color:var(--jade)}
 </style>
 <style>html.ws body{padding-left:14px!important;padding-right:14px!important}html.ws .wrap{max-width:1480px;margin:0 auto}html.ws .ysThemeAnchor{max-width:1480px}
 /* light / dark switch (theme.js) */
@@ -641,11 +644,54 @@ function render(){
       '<span class="tog rmy"'+(window.__rmMode==='mine'?'':' style="display:none"')+'><button type="button" data-rmt="strike"'+((window.__rmType||'strike')==='strike'?' class="on"':'')+'>To strike</button><button type="button" data-rmt="out"'+(window.__rmType==='out'?' class="on"':'')+'>Out 12 months</button><button type="button" data-rmt="both"'+(window.__rmType==='both'?' class="on"':'')+'>To strike + out 12 months</button></span>'+
       '<input type="number" id="rmK" step="0.5" min="0.5" placeholder="strike" value="'+(window.__rmK>0?window.__rmK:'')+'"'+(window.__rmMode==='mine'&&window.__rmType!=='out'?'':' style="display:none"')+'></div><div class="tw" id="rmt"></div>';
   })();
+  /* strategy optimizer (Dec 25): covered calls, 12 months from today, every combination of wait, strike, expiry and management rule, run on the stock's own history paths from today's σ (no hindsight: one fixed rule for all paths) */
+  (function(){
+    var starts=[];var pick=function(bw){var a=[];for(var i=0;i+12<h.p.length;i++)if(Math.abs(h.z[i]-z0)<=bw&&h.p[i]>0&&h.p[i+12]>0)a.push(i);return a;};
+    starts=pick(band);if(starts.length<8)starts=pick(0.5);
+    var PATHS=starts.map(function(i){var a=[];for(var j=0;j<=12;j++)a.push(P0*h.p[i+j]/h.p[i]);return a;});
+    window.__optRun=function(done,prog){var W=[0,1,2,3,4,5,6],OF=[-0.10,-0.08,-0.06,-0.04,-0.02,0,0.02,0.04,0.06,0.08,0.10],EX=[1,2,3,4,5,6,12],CL=[0,0.5,0.7,0.9],RD=[0,0.05,0.08,0.10],RO=[0,3,6,12];
+      var dM=u.div/12,cache={},BS=function(pi,j,k,mo){if(mo<=0)return Math.max(PATHS[pi][j]-k,0);var key=pi+'|'+j+'|'+k+'|'+mo;var v=cache[key];if(v===undefined){v=bs('c',PATHS[pi][j],k,mo/12,r,q,iv);cache[key]=v;}return v;};
+      var run=function(w,of,ex,cl,rd,ro){var tot=0;for(var pi=0;pi<PATHS.length;pi++){var Sx=PATHS[pi],cash=0,pos=null;
+          var sell=function(j){if(j>=12)return;var e=Math.min(ex,12-j)<1?0:ex;var k=Math.round(Sx[j]*(1+of));var mo=ex;var pr=BS(pi,j,k,mo);cash+=pr;pos={k:k,exp:j+mo,pr:pr,ref:Sx[j]};};
+          for(var j=0;j<=12;j++){
+            if(j===w&&!pos&&j<12)sell(j);
+            if(pos&&j>w||(pos&&j===w&&false)){
+              var left=pos.exp-j;
+              if(left<=0){cash-=Math.max(Sx[j]-pos.k,0);pos=null;if(j<12)sell(j);continue;}
+              var val=BS(pi,j,pos.k,left);
+              if(j===12){cash-=val;pos=null;continue;}
+              if(cl&&val<=pos.pr*(1-cl)){cash-=val;pos=null;sell(j);continue;}
+              if(rd&&Sx[j]<=pos.ref*(1-rd)){var nk=Math.round(Sx[j]*(1+of));if(nk<pos.k){var nv=BS(pi,j,nk,left);cash+=nv-val;pos={k:nk,exp:pos.exp,pr:nv,ref:Sx[j]};continue;}}
+              if(ro&&left<=1&&Sx[j]>=pos.k*0.97){var nv2=BS(pi,j,pos.k,left+ro);cash+=nv2-val;pos={k:pos.k,exp:pos.exp+ro,pr:nv2,ref:Sx[j]};continue;}
+            }
+          }
+          tot+=(Sx[12]-Sx[0]+12*dM+cash)/Sx[0];}
+        return tot/PATHS.length*100;};
+      var combos=[];W.forEach(function(w){OF.forEach(function(of){EX.forEach(function(ex){CL.forEach(function(cl){RD.forEach(function(rd){RO.forEach(function(ro){combos.push([w,of,ex,cl,rd,ro]);});});});});});});
+      var res=[],i=0,t0=Date.now();
+      var step=function(){var end=Math.min(combos.length,i+1500);for(;i<end;i++){var c=combos[i];res.push({c:c,ret:run(c[0],c[1],c[2],c[3],c[4],c[5])});}
+        if(prog)prog(i/combos.length);if(i<combos.length)setTimeout(step,0);else{
+          var stock=0;PATHS.forEach(function(Sx){stock+=(Sx[12]-Sx[0]+12*dM)/Sx[0];});stock=stock/PATHS.length*100;
+          var hold=0;var Km=K,Tm=Math.max(1,Math.round(T*12));PATHS.forEach(function(Sx,pi){var pr=prem,c2=0,e=Math.min(Tm,12);var v=e<Tm?BS(pi,12,Km,Tm-12):Math.max(Sx[e]-Km,0);c2=pr-v;hold+=(Sx[12]-Sx[0]+12*dM+c2)/Sx[0];});hold=hold/PATHS.length*100;
+          done({res:res,stock:stock,hold:hold,n:PATHS.length,ms:Date.now()-t0,combos:combos.length});}};
+      step();};
+    body+='<h2>Strategy optimizer<span class="ib" data-i="so">i</span></h2><div class="ibox" id="i_so">Covered calls only. Tests every combination of: wait before the first sale (0–6 months), strike (−10% to +10% of the stock price at the time of sale, rounded to the dollar), expiry (1, 2, 3, 4, 5, 6 or 12 months), close early when a share of the premium is captured (never, 50%, 70%, 90%; the next call is sold the same month), roll down when the stock price falls from where the call was sold (never, 5%, 8%, 10%; to the same strike offset from the price then, same expiry) and roll out when the stock price is within 3% of the strike or above it in the last month (never, 3, 6, 12 months more, same strike). After expiry the next call is sold on the same rule; a call in the money at expiry is settled at its intrinsic value and the shares are kept. Result: 12-month total return (stock price change, dividends at today\'s dividend amount, premiums collected minus buybacks), averaged over '+S.t+'\'s own history: every past month when its σ sat within ±'+band+' of today\'s, followed 12 months at month-end closes ('+PATHS.length+' starting months). One rule is applied the same way on every path, with no hindsight. Option prices along the way: Black-Scholes at the implied volatility of your premium. Benchmarks: holding the stock alone, and selling the call in the form above and holding it.</div>'+
+      '<div class="soc"><button type="button" id="soRun">Run '+PATHS.length+'-path test</button><span class="note" id="soSt"></span></div><div id="soOut"></div>';
+  })();
   body+='<h2>Notes</h2><div class="note">History: '+S.t+'\'s monthly σ and stock prices since '+esc(h.first)+' (Yield Sigma history). Option values are estimates: Black-Scholes with the implied volatility backed out of your premium, the rate above and the current dividend yield. Real quotes differ (American-style exercise, bid/ask spread). Dividends to expiry are estimated from today\'s dividend amount.</div>';
   }}
   app.innerHTML=form+body;
   wire();
 }
+window.__soDraw=function(){var R=window.__soLast,o=document.getElementById('soOut');if(!R||!o)return;var pc=function(x){return (x>=0?'+':'−')+Math.abs(x).toFixed(1)+'%';};
+  var desc=function(c){var w=c[0],of=c[1],ex=c[2],cl=c[3],rd=c[4],ro=c[5];return (w?'Wait '+w+' mo, then sell':'Sell now')+' '+(of===0?'at the money':(of>0?'+':'−')+Math.abs(of*100)+'%')+', '+ex+' mo'+(cl?' · close at '+cl*100+'%':'')+(rd?' · roll down on −'+rd*100+'%':'')+(ro?' · roll out '+ro+' mo':'');};
+  var top=R.res.slice().sort(function(a,b){return b.ret-a.ret;}).slice(0,10);
+  var t1='<table class="sot"><thead><tr><th>#</th><th>Strategy</th><th>Yearly return</th></tr></thead><tbody>'+top.map(function(x,i){return '<tr'+(i===0?' class="best"':'')+'><td>'+(i+1)+'</td><td>'+desc(x.c)+'</td><td><b>'+pc(x.ret)+'</b></td></tr>';}).join('')+
+    '<tr class="bm"><td></td><td>Hold the stock only</td><td>'+pc(R.stock)+'</td></tr><tr class="bm"><td></td><td>Sell the call in the form above and hold it</td><td>'+pc(R.hold)+'</td></tr></tbody></table>';
+  var OF=[-0.10,-0.08,-0.06,-0.04,-0.02,0,0.02,0.04,0.06,0.08,0.10],EX=[1,2,3,4,5,6,12],best={},mx=-1e9;R.res.forEach(function(x){var k=x.c[1]+'|'+x.c[2];if(!best[k]||x.ret>best[k].ret)best[k]=x;if(x.ret>mx)mx=x.ret;});
+  var t2='<table class="som"><thead><tr><th>Strike vs price</th>'+EX.map(function(e){return '<th>'+e+' mo</th>';}).join('')+'</tr></thead><tbody>'+OF.map(function(of){var rowMax=-1e9;EX.forEach(function(e){var b=best[of+'|'+e];if(b&&b.ret>rowMax)rowMax=b.ret;});
+    return '<tr><td>'+(of===0?'At the money':(of>0?'+':'−')+Math.abs(of*100)+'%')+'</td>'+EX.map(function(e){var b=best[of+'|'+e];if(!b)return '<td>–</td>';return '<td class="'+(b.ret===rowMax?'rb':'')+(b.ret===mx?' rm':'')+'" title="'+desc(b.c)+'">'+pc(b.ret)+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
+  o.innerHTML='<div class="soh">Top 10 strategies</div>'+t1+'<div class="soh">Best yearly return by strike and expiry <span class="note">(any wait and management rule; hover a cell for it)</span></div><div class="tw">'+t2+'</div>';};
 function curveLine(cc,zs,zb,z0){
   var where=Math.abs(zs)<0.3?'where the yield is about at its 10-year average: a <b>fair-value strike</b>':zs<0?'past fair value, at a yield '+sg(zs)+' below its average':'below fair value, at a yield '+sg(zs)+' above its average';
   return cc?'The strike sits '+where+'. You\'re paid to sell the upside beyond it. The breakeven sits at '+sg(zb)+'.':'The strike sits '+where+'. If assigned, you buy at a yield of '+sg(zs)+'; the breakeven sits at '+sg(zb)+'.';}
@@ -705,6 +751,8 @@ function wire(){
   [].forEach.call(document.querySelectorAll('[data-rmt]'),function(b){b.onclick=function(){window.__rmType=b.dataset.rmt;rmSync();};});
   var rmk=$('rmK');if(rmk)rmk.oninput=function(){var v=parseFloat(rmk.value);window.__rmK=v>0?v:null;if(window.__rmx)window.__rmx();};
   if(window.__rmx)window.__rmx();
+  var sob=$('soRun');if(sob)sob.onclick=function(){if(!window.__optRun)return;sob.disabled=true;var st=$('soSt');window.__optRun(function(R){sob.disabled=false;st.textContent=R.combos.toLocaleString()+' strategies × '+R.n+' paths in '+(R.ms/1000).toFixed(1)+' s';window.__soLast=R;window.__soDraw();},function(f){st.textContent='Running… '+Math.round(f*100)+'%';});};
+  if(window.__soLast&&window.__soDraw)window.__soDraw();
   [].forEach.call(document.querySelectorAll('.ib'),function(b){b.onclick=function(){var x=$('i_'+b.dataset.i);if(x)x.classList.toggle('on');};});
 }
 function curIV(){var u=U[S.t];if(!u)return null;var T=(Date.parse(S.exp+'T21:00:00Z')-Date.now())/864e5/365;if(!(T>0.02&&S.K>0&&S.price>0&&S.prem>0))return null;return ivOf(S.strat==='cc'?'c':'p',+S.price,+S.K,T,(+S.rate||0)/100,u.div/S.price,+S.prem);}
