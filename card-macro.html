@@ -98,6 +98,15 @@ a{color:var(--jade)}
 /* Tile view (wide screens) and folding sections, Nov 2026 */
 .ysCornerR{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:8px}
 .ysThemeAnchor .ysCornerR .ysThemeBtn{position:static}
+.ysCornerR>.cShare{order:0}
+.abPill{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border:1px solid var(--jade);border-radius:999px;background:transparent;color:var(--jade);font:600 11.5px/1.5 inherit;cursor:pointer;white-space:nowrap}
+.abPill:hover,.abPill[aria-expanded="true"]{background:color-mix(in srgb,var(--jade) 10%,transparent)}
+.cShare{position:relative;display:inline-flex}
+.cShareMenu{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:200;min-width:170px;background:var(--paper,#fff);border:1px solid var(--rule);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.14);padding:6px}
+.cShareMenu.on{display:block}
+.cShareMenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font:600 12.5px/1.2 inherit;color:var(--ink);cursor:pointer;white-space:nowrap}
+.cShareMenu button:hover{background:color-mix(in srgb,var(--jade) 12%,transparent)}
+html.ws .ysCornerR>.cShare{display:none}
 .ysCornerR>.tvBtn{order:1}.ysCornerR>.ysThemeBtn{order:2}.ysCornerR>.ysAuth{order:3}
 .ysCornerR>.tvBtn,.ysCornerR>.ysThemeBtn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;box-sizing:border-box;padding:0;border:1px solid var(--rule);border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
 .ysCornerR>.tvBtn svg{flex:none;width:16px;height:16px}
@@ -267,7 +276,32 @@ table.tb tr.thin td{opacity:.5}
 </style>
 </head>
 <body>
-<div class="stage"><div class="ysThemeAnchor"><div id="ysToolsSlot" class="ysTSlot"></div><div class="ysCornerR"><script>(function(){var on=false;try{on=localStorage.getItem('ysMacroTiles')==='1';}catch(e){}document.write('<button type="button" class="tvBtn" id="tvBtn" aria-pressed="'+(on?'true':'false')+'" aria-label="Tile view" title="Tile view"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button>'+(window.YS_THEME?YS_THEME.button():''));})();</script></div></div><article class="sheet" id="sheet"><div class="empty">Loading the universe…</div></article></div>
+<div class="stage"><div class="ysThemeAnchor"><div id="ysToolsSlot" class="ysTSlot"></div><div class="ysCornerR"><span class="cShare"><button type="button" class="abPill" data-cshare aria-haspopup="true" aria-expanded="false" aria-label="Share Yield Sigma Macro"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 13.3l7.2 4.3M15.6 6.4L8.4 10.7"/></svg>Share</button><span class="cShareMenu" id="shareMenu" role="menu"></span></span><script>(function(){var on=false;try{on=localStorage.getItem('ysMacroTiles')==='1';}catch(e){}document.write('<button type="button" class="tvBtn" id="tvBtn" aria-pressed="'+(on?'true':'false')+'" aria-label="Tile view" title="Tile view"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button>'+(window.YS_THEME?YS_THEME.button():''));})();</script></div></div><article class="sheet" id="sheet"><div class="empty">Loading the universe…</div></article></div>
+<script>
+/* share button (Dec 29), same menu as the weekly report and the card */
+(function(){var menu=document.getElementById('shareMenu');if(!menu)return;
+menu.innerHTML=[['copy','Copy text and link'],['x','X'],['linkedin','LinkedIn'],['facebook','Facebook'],['reddit','Reddit'],['email','Email']].concat(navigator.share?[['more','More…']]:[]).map(function(o){return '<button type="button" role="menuitem" data-csh="'+o[0]+'">'+o[1]+'</button>';}).join('');
+function data(){var M=window.YS_MSH||{},ok=function(v){return v!==null&&v!==undefined&&isFinite(v);},lead='';
+  if(ok(M.u)&&ok(M.o))lead='Yield Sigma Macro, '+M.m+': '+Math.round(M.u)+'% of '+(M.n||'')+' '+(M.noun||'dividend-growth stocks')+' undervalued, '+Math.round(M.o)+'% overvalued.';
+  if(ok(M.y)&&ok(M.sp))lead+=(lead?' ':'')+'List dividend yield '+M.y.toFixed(2)+'% vs S&P 500 (SPY) '+M.sp.toFixed(2)+'%, '+(M.y>=M.sp?'+':'\u2212')+Math.abs(Math.round((M.y-M.sp)*100))+' bps.';
+  return {text:(lead?lead+'\n':'')+'Yield Sigma Macro:',url:'https://tools.yieldsigma.com/card-macro.html',title:'Yield Sigma Macro'};}
+function close(){menu.classList.remove('on');var b=document.querySelector('[data-cshare]');if(b)b.setAttribute('aria-expanded','false');}
+function act(how,btn){var D0=data(),D=Object.assign({},D0,{url:D0.url+'?utm_source='+({copy:'copy',x:'x',linkedin:'linkedin',facebook:'facebook',reddit:'reddit',email:'email',more:'share'}[how]||'share')});var u=encodeURIComponent(D.url),go=function(x){window.open(x,'_blank','noopener,width=640,height=560');};
+try{if(window.gtag)gtag('event','share',{method:how,content_type:'macro',item_id:D0.url});}catch(e){}
+if(how==='copy'){var full=D.text+' '+D.url,done=function(){btn.textContent='Copied \u2713';setTimeout(function(){btn.textContent='Copy text and link';close();},1200);};
+(navigator.clipboard?navigator.clipboard.writeText(full):Promise.reject()).then(done,function(){var a=document.createElement('textarea');a.value=full;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(e){}a.remove();});return;}
+close();
+if(how==='x')go('https://twitter.com/intent/tweet?text='+encodeURIComponent(D.text)+'&url='+u);
+else if(how==='linkedin')go('https://www.linkedin.com/sharing/share-offsite/?url='+u);
+else if(how==='facebook')go('https://www.facebook.com/sharer/sharer.php?u='+u);
+else if(how==='reddit')go('https://www.reddit.com/submit?url='+u+'&title='+encodeURIComponent(D.title));
+else if(how==='email')location.href='mailto:?subject='+encodeURIComponent(D.title)+'&body='+encodeURIComponent(D.text+' '+D.url);
+else if(how==='more'&&navigator.share)navigator.share({title:D.title,text:D.text,url:D.url}).catch(function(){});}
+document.addEventListener('click',function(e){var it=e.target.closest&&e.target.closest('[data-csh]');if(it){e.preventDefault();act(it.getAttribute('data-csh'),it);return;}
+var b=e.target.closest&&e.target.closest('[data-cshare]');if(b){e.preventDefault();var on=!menu.classList.contains('on');close();if(on){menu.classList.add('on');b.setAttribute('aria-expanded','true');}return;}
+if(!(e.target.closest&&e.target.closest('.cShareMenu')))close();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});})();
+</script>
 <script src="https://tools.yieldsigma.com/pe-check.js?v=3"></script>
 <script>
 var LINKS={
@@ -796,7 +830,7 @@ function nm(x){return esc(shortCompanyName(x.a.name)||'');}
 
 function headHtml(U){
   var noun=UNI==='reits'?'REITs':'dividend-growth stocks';
-  return '<div class="pageHead"><div><h2><a class="fwLink" href="https://www.yieldsigma.com" target="_blank" rel="noopener">Yield Sigma™</a> Macro</h2><div class="sub">The whole universe at a glance: '+U.length+' '+noun+'.</div><div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
+  return '<div class="pageHead"><div><h2><a class="fwLink" href="https://www.yieldsigma.com" target="_blank" rel="noopener">Yield Sigma™</a> Macro</h2><div class="sub">The whole universe at a glance: '+U.length+' '+noun+'.</div>'+(function(){window.YS_MSH=Object.assign(window.YS_MSH||{},{n:U.length,noun:noun});return '';})()+'<div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
     '<div class="asof"><div>As of '+esc(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}))+'</div></div></div>'+
     '<div class="ctl"><span class="grp"><span class="lbl">Universe</span>'+
       '<button type="button" class="btn'+(UNI==='stocks'?' on':'')+'" data-uni="stocks">Stocks</button><button type="button" class="btn'+(UNI==='reits'?' on':'')+'" data-uni="reits">REITs</button></span></div>'+
@@ -822,7 +856,7 @@ function todayHtml(U,LT){
 }
 function breadthHtml(){
   if(!BR||!BR.length)return '';
-  var last=BR[BR.length-1];
+  var last=BR[BR.length-1];window.YS_MSH=Object.assign(window.YS_MSH||{},{u:last.u,o:last.o,m:mLabel(last.m)});
   return '<section class="sec"><h3>Undervalued and overvalued, month by month</h3>'+
     '<p class="desc">Share of names in each zone at the end of every month since '+Math.floor(BR[0].m/12)+'. The peaks show when cheap or rich readings came all at once, across the market, rather than one name at a time.</p>'+
     '<p class="descData">Last completed month, '+mLabel(last.m)+': '+Math.round(last.u)+'% undervalued, '+Math.round(last.o)+'% overvalued.</p>'+
@@ -1215,7 +1249,7 @@ function yhHtml(U,ay){
   var avg=S[S.length-1].a,L=S[S.length-1],hi=S.reduce(function(a,d){return d.y>a.y?d:a;}),lo=S.reduce(function(a,d){return d.y<a.y?d:a;});
   var SP=S.filter(function(d){return d.s!==null;}),gapL=L.s!==null?L.y-L.s:null,gapHi=SP.reduce(function(a,d){return (d.y-d.s)>(a.y-a.s)?d:a;},SP[0]);
   var spLow=SP.length&&L.s!==null&&SP.every(function(d){return d.s>=L.s;});
-  YH={S:S,avg:avg,ay:ay};
+  YH={S:S,avg:avg,ay:ay};window.YS_MSH=Object.assign(window.YS_MSH||{},{y:L.y,sp:L.s,ym:mLabel(L.m)});
   var f=function(v){return v.toFixed(2)+'%';},yr0=Math.floor(S[0].m/12),yr1=Math.floor(L.m/12);
   var F=[[f(L.y),'list average yield, '+mLabel(L.m)+(avg!==null?' (10-year average: '+f(avg)+', '+(L.y>=avg?'+':'−')+Math.abs(Math.round((L.y-avg)*100))+' bps)':'')],
     [f(hi.y),'list peak, '+mLabel(hi.m)+' (low: '+f(lo.y)+', '+mLabel(lo.m)+')']];
