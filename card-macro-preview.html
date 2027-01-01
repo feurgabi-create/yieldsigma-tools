@@ -1470,7 +1470,7 @@ function retPast(U){
   return {m:G.map(retMean),n:G.map(function(a){return a.length;}),spy:spy,src:src};
 }
 function retPct(v){return v===null||v===undefined?'–':(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';}
-function retBps(v,s){if(v===null||s===null||v===undefined||s===undefined)return '';var d=Math.round((v-s)*10000);return (d>=0?'+':'−')+Math.abs(d)+' bps vs S&amp;P 500';}
+function retBps(v,s){if(v===null||s===null||v===undefined||s===undefined)return '';var d=Math.round((v-s)*10000);return (d>=0?'+':'−')+Math.abs(d)+' bps vs SPY';}
 function retTilesHtml(U){var R=retPast(U);
   var tile=function(lab,v,n,sub){return '<div class="st"><div class="v" style="color:'+(v===null?'inherit':v>=0?'var(--jade)':'#b3412f')+'">'+retPct(v)+'</div><div class="l">'+lab+(n?' <span class="rn">('+n+')</span>':'')+(sub?'<br><span class="rn">'+sub+'</span>':'')+'</div></div>';};
   return '<div class="stats retTiles">'+RET_G.map(function(g,i){return R.n[i]?tile(g,R.m[i],R.n[i],retBps(R.m[i],R.spy)):'';}).join('')+tile('S&amp;P 500 (SPY)',R.spy,0,'')+'</div>'+
