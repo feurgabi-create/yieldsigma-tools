@@ -1479,7 +1479,7 @@ function retPast(U){
 function retPct(v){return v===null||v===undefined?'–':(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';}
 function retBps(v,s){if(v===null||s===null||v===undefined||s===undefined)return '';var d=Math.round((v-s)*10000);return (d>=0?'+':'−')+Math.abs(d)+' bps vs SPY';}
 function retTilesHtml(U){var R=retPast(U),spT=R.sp?R.sp.r+R.sp.d:null;
-  var tile=function(lab,t,p,d,n,sub){return '<div class="st"><div class="v" style="color:'+(t===null?'inherit':t>=0?'var(--jade)':'#b3412f')+'">'+retPct(t)+'</div><div class="l">'+lab+(n?' <span class="rn">('+n+')</span>':'')+'<br><span class="rn">stock price '+retPct(p)+' · dividends '+retPct(d)+'</span>'+(sub?'<br><span class="rn">'+sub+'</span>':'')+'</div></div>';};
+  var tile=function(lab,t,p,d,n,sub){return '<div class="st"><div class="v" style="color:'+(t===null?'inherit':t>=0?'var(--jade)':'#b3412f')+'">'+retPct(t)+'</div><div class="l">'+lab+(n?' <span class="rn">('+n+')</span>':'')+'<br><span class="rn">stock price '+retPct(p)+'</span><br><span class="rn">dividends '+retPct(d)+'</span>'+(sub?'<br><span class="rn">'+sub+'</span>':'')+'</div></div>';};
   return '<div class="stats retTiles">'+RET_G.map(function(g,i){return R.n[i]?tile(g,R.t[i],R.p[i],R.d[i],R.n[i],retBps(R.t[i],spT)):'';}).join('')+(R.sp?tile('S&amp;P 500 (SPY)',spT,R.sp.r,R.sp.d,0,''):'')+'</div>'+
     '<p class="descData">Total return: stock price change plus dividends; equal weight; '+R.src+'.</p>';}
 function retHtml(U){
