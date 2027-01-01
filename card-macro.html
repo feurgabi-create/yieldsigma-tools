@@ -92,7 +92,7 @@ a{color:var(--jade)}
 .st{border:1px solid var(--rule);border-radius:10px;padding:12px 14px 11px;background:var(--field)}
 .st .v{font:500 27px/1.1 var(--serif);font-variant-numeric:tabular-nums}
 .retTiles .st .v{font-size:22px}.retTiles .st{padding:10px 11px 9px}#returns{margin-bottom:22px}@media(min-width:900px){.retTiles,.sheet.tiles .retTiles{grid-template-columns:repeat(7,minmax(0,1fr))}}.retTiles .st{overflow:hidden}.retTiles .rt{font-size:13px;color:var(--ink);margin-top:5px;white-space:nowrap}.retTiles .rt b{font-weight:700;color:var(--ink)}.retTiles .rb{font-size:12px;color:var(--ink);margin-top:2px;white-space:nowrap}
-.retRow{margin-bottom:22px}.retRow>.sec{margin-bottom:22px}
+.retRow{margin-bottom:22px}.retYtdH{font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}.retRow>.sec{margin-bottom:22px}
 @media(min-width:1100px){.retRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px;align-items:stretch}.retRow>.sec{margin-bottom:0}.retRow .retTiles,.sheet.tiles .retRow .retTiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .st .v small{font:500 13px var(--mono);color:var(--muted);margin-left:4px}
 .st .l{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4}
@@ -669,7 +669,7 @@ function universe(){
   return D.stocks.filter(isCompany);
 }
 function load(){
-  return Promise.all([get(GIST+'stocks.csv'),get(GIST+'reits.csv'),get(GIST+'history.csv'),get(GIST+'fund.csv'),get('profiles.json',true),window.YS_PE?YS_PE.ready:null])
+  return Promise.all([get(GIST+'stocks.csv'),get(GIST+'reits.csv'),get(GIST+'history.csv'),get(GIST+'fund.csv'),get('profiles.json',true),window.YS_PE?YS_PE.ready:null,RET_SNAPP])
   .then(function(r){
     D.profK={};Object.keys(r[4]||{}).forEach(function(t){D.profK[key(t)]=r[4][t];});
     var s=rowsFrom(r[0],'stocks'),re=rowsFrom(r[1],'reits');
@@ -1464,41 +1464,60 @@ function retDivWin(h,m0,m1){if(!h||!h.dy||!(m1>m0))return null;var t=0;for(var y
 function retMean(a){return a.length?a.reduce(function(t,v){return t+v;},0)/a.length:null;}
 function retOk(r){return r!==null&&isFinite(r)&&r>-0.95&&r<3;}
 function retTierNow(x){var y=x.rec.divGrowthYears;return (y===null||y===undefined||!isFinite(y))?null:pvTier(Math.floor(y));}
-function retPast(U){
-  /* total return = stock price change + dividends paid over the window (yearly dividend amount, pro-rated by calendar year) ÷ starting stock price */
-  var mk=function(){return RET_G.map(function(){return [];});},GP=mk(),GD=mk(),GT=mk(),sp=null,src='';
-  var add=function(x,r,d){if(!retOk(r)||d===null)return;var t=retTierNow(x);[0].concat(t!==null?[t+1]:[]).forEach(function(i){GP[i].push(r);GD[i].push(d);GT[i].push(r+d);});};
-  var mOf=function(ds){var d=new Date(ds+'T12:00:00Z');return d.getUTCFullYear()*12+d.getUTCMonth()+(d.getUTCDate()-1)/31;};
-  if(RET_PX&&RET_PX.n>1){var P=RET_PX,last=P.dates.length-1,ld=new Date(P.dates[last]+'T12:00:00Z'),t0=new Date(ld);t0.setUTCFullYear(t0.getUTCFullYear()-1);
-    var i0=-1;for(var i=last;i>=0;i--){if(new Date(P.dates[i]+'T12:00:00Z')<=t0){i0=i;break;}}
-    if(i0>=0){var m0=mOf(P.dates[i0]),m1=mOf(P.dates[last]);
-      var one=function(k){var row=P.rows[k];if(!row)return null;var a=row[i0],b=row[last];if(!(a>0&&b>0))return null;var dv=retDivWin(D.hist[k],m0,m1);return {r:b/a-1,d:dv===null?null:dv/a};};
-      U.forEach(function(x){var o=one(x.k);if(o)add(x,o.r,o.d);});
-      sp=one('SPY');src='daily closes, '+P.dates[i0]+' to '+P.dates[last];}}
-  if(!GT[0].length){GP=mk();GD=mk();GT=mk();var m1=-1e9;withHist(U).forEach(function(x){var h=D.hist[x.k];if(h.p)m1=Math.max(m1,h.st+h.p.length-1);});
-    var rm=function(h){if(!h||!h.p)return null;var i1=m1-h.st,i0=i1-12;if(i0<0||i1>=h.p.length)return null;var a=h.p[i0],b=h.p[i1];if(!(a>0&&b>0))return null;var dv=retDivWin(h,m1-12+1,m1+1);return {r:b/a-1,d:dv===null?null:dv/a};};
-    withHist(U).forEach(function(x){var o=rm(D.hist[x.k]);if(o)add(x,o.r,o.d);});
-    sp=rm(D.hist[key('SPY')]);src='month-end closes, '+mLabel(m1-12)+' to '+mLabel(m1);}
-  if(sp&&sp.d===null)sp=null;
-  return {p:GP.map(retMean),d:GD.map(retMean),t:GT.map(retMean),n:GT.map(function(a){return a.length;}),sp:sp,src:src};
+/* Frozen figures (Gabe, Jan 1, 2027): the calendar-year tiles and the by-year table come from macro-returns.json, a snapshot saved
+   once a year, so they do not move with monthly data. A completed year missing from the snapshot is calculated from the data and
+   added (so the page never goes stale); if the file fails to load, everything is calculated from the data. YTD tiles stay live. */
+var RET_SNAP={},RET_SNAPP=get('macro-returns.json',true).then(function(j){RET_SNAP=j||{};});
+function retSnap(){return (RET_SNAP&&RET_SNAP[UNI==='reits'?'reits':'stocks'])||null;}
+function retWin(U,dA,dB,tiers){
+  /* stock price change and dividends between the last daily close on or before dA and the last on or before dB */
+  var mk=function(){return RET_G.map(function(){return [];});},GP=mk(),GD=mk(),GT=mk(),sp=null;
+  if(!(RET_PX&&RET_PX.n>1))return null;
+  var P=RET_PX,i0=-1,i1=-1;for(var i=0;i<P.dates.length;i++){if(P.dates[i]<=dA)i0=i;if(P.dates[i]<=dB)i1=i;}
+  if(i0<0||i1<=i0)return null;
+  var mOf=function(ds){var d=new Date(ds+'T12:00:00Z');return d.getUTCFullYear()*12+d.getUTCMonth()+(d.getUTCDate()-1)/31;},m0=mOf(P.dates[i0]),m1=mOf(P.dates[i1]);
+  var one=function(k){var row=P.rows[k];if(!row)return null;var a=row[i0],b=row[i1];if(!(a>0&&b>0))return null;var dv=retDivWin(D.hist[k],m0,m1);return {r:b/a-1,d:dv===null?null:dv/a};};
+  U.forEach(function(x){var o=one(x.k);if(!o||!retOk(o.r)||o.d===null)return;var t=tiers?retTierNow(x):null;[0].concat(t!==null?[t+1]:[]).forEach(function(i){GP[i].push(o.r);GD[i].push(o.d);GT[i].push(o.r+o.d);});});
+  sp=one('SPY');if(sp&&sp.d===null)sp=null;if(!GT[0].length)return null;
+  return {p:GP.map(retMean),d:GD.map(retMean),t:GT.map(retMean),n:GT.map(function(a){return a.length;}),sp:sp,src:'daily closes, '+P.dates[i0]+' to '+P.dates[i1],d0:P.dates[i0],d1:P.dates[i1]};
 }
+function retMonthYear(U,Yt){
+  /* fallback without daily closes: December close of the year before to December close of the year (history.csv) */
+  var mk=function(){return RET_G.map(function(){return [];});},GP=mk(),GD=mk(),GT=mk();
+  var rm=function(h){if(!h||!h.p)return null;var i1=Yt*12+11-h.st,i0=i1-12;if(i0<0||i1>=h.p.length)return null;var a=h.p[i0],b=h.p[i1];if(!(a>0&&b>0))return null;var d=retDy(h,Yt);return {r:b/a-1,d:d===null?null:d/a};};
+  withHist(U).forEach(function(x){var o=rm(D.hist[x.k]);if(!o||!retOk(o.r)||o.d===null)return;var t=retTierNow(x);[0].concat(t!==null?[t+1]:[]).forEach(function(i){GP[i].push(o.r);GD[i].push(o.d);GT[i].push(o.r+o.d);});});
+  var sp=rm(D.hist[key('SPY')]);if(sp&&sp.d===null)sp=null;if(!GT[0].length)return null;
+  return {p:GP.map(retMean),d:GD.map(retMean),t:GT.map(retMean),n:GT.map(function(a){return a.length;}),sp:sp,src:'month-end closes, Dec '+(Yt-1)+' to Dec '+Yt};
+}
+function retYearTiles(U){var Yt=new Date().getFullYear()-1,S=retSnap();
+  if(S&&S.tiles&&S.tiles.year===Yt)return S.tiles;
+  var R=retWin(U,(Yt-1)+'-12-31',Yt+'-12-31',true)||retMonthYear(U,Yt);if(R)R.year=Yt;return R;}
+function retPast(U){return retYearTiles(U)||{p:[],d:[],t:[],n:[],sp:null,src:'',year:new Date().getFullYear()-1};}
 function retPct(v){return v===null||v===undefined?'–':(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';}
 function retBps(v,s){if(v===null||s===null||v===undefined||s===undefined)return '';var d=Math.round((v-s)*10000);return (d>=0?'+':'−')+Math.abs(d)+' bps vs SPY';}
 function retTilesHtml(U){var R=retPast(U),spP=R.sp?R.sp.r:null;
-  var tile=function(lab,p,t,n,sub){return '<div class="st"><div class="v" style="color:'+(p===null?'inherit':p>=0?'var(--jade)':'#b3412f')+'">'+retPct(p)+'</div><div class="l">'+lab+(n?' ('+n+')':'')+'</div><div class="rt">with dividends <b>'+retPct(t)+'</b></div>'+(sub?'<div class="rb">'+sub+'</div>':'')+'</div>';};
+  var tile=function(lab,p,t,n,sub){return '<div class="st"><div class="v" style="color:'+(p===null||p===undefined?'inherit':p>=0?'var(--jade)':'#b3412f')+'">'+retPct(p)+'</div><div class="l">'+lab+(n?' ('+n+')':'')+'</div><div class="rt">with dividends <b>'+retPct(t)+'</b></div>'+(sub?'<div class="rb">'+sub+'</div>':'')+'</div>';};
   var tl=function(i){return R.n[i]?tile(RET_G[i],R.p[i],R.t[i],R.n[i],retBps(R.p[i],spP)):'';};
+  /* YTD (live): List and S&P 500 only, from the last close of last year to the latest close */
+  var CY=new Date().getFullYear(),Y=retWin(U,(CY-1)+'-12-31','9999-12-31',false),ySp=Y&&Y.sp?Y.sp.r:null;
+  var ytd='<h4 class="retYtdH">Year to date, '+CY+'</h4><div class="stats retTiles retYtd">'+
+    (Y?tile('List',Y.p[0],Y.t[0],Y.n[0],retBps(Y.p[0],ySp))+(Y.sp?tile('S&amp;P 500 (SPY)',ySp,Y.sp.r+Y.sp.d,0,''):''):
+      tile('List',null,null,0,'')+tile('S&amp;P 500 (SPY)',null,null,0,''))+'</div>'+
+    '<p class="descData">'+(Y?'Daily closes, '+Y.d0+' to '+Y.d1+'.':(RET_PX?'Starts with the first close of '+CY+'.':'Loading daily closes…'))+'</p>';
   return '<div class="stats retTiles">'+tl(0)+(R.sp?tile('S&amp;P 500 (SPY)',spP,R.sp.r+R.sp.d,0,''):'')+[1,2,3,4,5].map(tl).join('')+'</div>'+ /* order (Gabe): List, the benchmark, then the tiers */
-    '<p class="descData">Stock price change; with dividends: plus the dividends paid. Equal weight; '+R.src+'.</p>';}
+    '<p class="descData">Stock price change; with dividends: plus the dividends paid. Equal weight; '+esc(R.src||'')+'.</p>'+ytd;}
 function retHtml(U){
-  return '<section class="sec" id="returns"><h3>Stock price returns, past year</h3>'+
-    '<p class="desc">Change in the stock price over the past 12 months, by dividend tier (years of dividend growth in a row), against the S&amp;P 500 (SPY); below it, the return with dividends: the stock price change plus the dividends paid, as a share of the stock price a year ago. Dividends: each name\'s yearly dividend amount, pro-rated over the 12 months. Each group is an equal-weight average of its names; the number in brackets is how many names it holds. Stock price moves above +300% or below −95% are left out.</p>'+
+  return '<section class="sec" id="returns"><h3>Stock price returns, '+(retPast(U).year||'')+'</h3>'+
+    '<p class="desc">Change in the stock price over the calendar year, last close to last close, by dividend tier (years of dividend growth in a row), against the S&amp;P 500 (SPY); below it, the return with dividends: the stock price change plus the dividends paid, as a share of the stock price at the start. Dividends: each name\'s yearly dividend amount, pro-rated over the period. Year to date: the list and the S&amp;P 500 since the last close of last year. Each group is an equal-weight average of its names; the number in brackets is how many names it holds. Stock price moves above +300% or below −95% are left out.</p>'+
     '<div id="retTiles">'+retTilesHtml(U)+'</div></section>';}
 function retLoadDaily(){
   if(RET_PXP)return RET_PXP;
   RET_PXP=get(GIST+'prices.csv').then(function(t){if(!t)return;var L=t.split(/\r?\n/),h=L[0].split(','),rows={};
     for(var i=1;i<L.length;i++){var c=L[i].split(',');if(c.length<3)continue;rows[key(c[0])]=c.slice(1).map(function(v){var x=parseFloat(v);return isFinite(x)?x:null;});}
     RET_PX={dates:h.slice(1),rows:rows,n:h.length-1};
-    var el=document.getElementById('retTiles');if(el)el.innerHTML=retTilesHtml(universe());});
+    var el=document.getElementById('retTiles');if(el)el.innerHTML=retTilesHtml(universe());
+    if(/[?&]retdump=1/.test(location.search)){var Yt=new Date().getFullYear()-1,mk=function(U){var t=retWin(U,(Yt-1)+'-12-31',Yt+'-12-31',true);if(t){t.year=Yt;delete t.d0;delete t.d1;}return {tiles:t,years:retYears(U)};};
+      var pre=document.createElement('pre');pre.id='retdump';pre.textContent=JSON.stringify({saved:new Date().toISOString().slice(0,10),stocks:mk(D.stocks.filter(isCompany)),reits:mk(D.reits)});document.body.appendChild(pre);}});
   return RET_PXP;}
 function retYears(U){
   var CY=new Date().getFullYear(),H=withHist(U),spy=D.hist[key('SPY')],out=[];
@@ -1511,7 +1530,8 @@ function retYears(U){
     var sp=pr(spy,y);if(G[0].length<10||sp===null)continue;
     out.push({y:y,m:G.map(retMean),n:G.map(function(a){return a.length;}),spy:sp});}
   return out;}
-function retYearsHtml(U){var Y=retYears(U);if(Y.length<3)return '';window.__RETY=Y;
+function retYearsAll(U){var S=retSnap(),CY=new Date().getFullYear();if(!S||!S.years||!S.years.length)return retYears(U);var mx=S.years[S.years.length-1].y;if(mx>=CY-1)return S.years;return S.years.concat(retYears(U).filter(function(d){return d.y>mx;}));}
+function retYearsHtml(U){var Y=retYearsAll(U);if(Y.length<3)return '';window.__RETY=Y;
   /* column order (Gabe, Jan 1, 2027): List, then the benchmark, then the tiers */
   var hdr=function(g){var sh=g.split(',')[0].replace(' years','');return '<th title="'+g+(g==='List'?'':' years of dividend growth')+'">'+sh+'</th>';};
   var row=function(lab,m,n,sp,cls,tip,ktip){return '<tr'+(cls?' class="'+cls+'"':'')+'><td'+(tip?' title="'+tip+'"':'')+'>'+lab+'</td><td'+(n?' title="'+n[0]+' names"':'')+'>'+m[0]+'</td><td>'+sp+'</td>'+m.slice(1).map(function(v,i){return '<td title="'+(i===0&&ktip?ktip:(n?n[i+1]+' names':''))+'">'+v+'</td>';}).join('')+'</tr>';};
