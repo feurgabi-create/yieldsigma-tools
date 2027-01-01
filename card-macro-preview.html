@@ -1486,7 +1486,8 @@ function retPct(v){return v===null||v===undefined?'–':(v>=0?'+':'−')+Math.ab
 function retBps(v,s){if(v===null||s===null||v===undefined||s===undefined)return '';var d=Math.round((v-s)*10000);return (d>=0?'+':'−')+Math.abs(d)+' bps vs SPY';}
 function retTilesHtml(U){var R=retPast(U),spP=R.sp?R.sp.r:null;
   var tile=function(lab,p,t,n,sub){return '<div class="st"><div class="v" style="color:'+(p===null?'inherit':p>=0?'var(--jade)':'#b3412f')+'">'+retPct(p)+'</div><div class="l">'+lab+(n?' ('+n+')':'')+'</div><div class="rt">with dividends <b>'+retPct(t)+'</b></div>'+(sub?'<div class="rb">'+sub+'</div>':'')+'</div>';};
-  return '<div class="stats retTiles">'+RET_G.map(function(g,i){return R.n[i]?tile(g,R.p[i],R.t[i],R.n[i],retBps(R.p[i],spP)):'';}).join('')+(R.sp?tile('S&amp;P 500 (SPY)',spP,R.sp.r+R.sp.d,0,''):'')+'</div>'+
+  var tl=function(i){return R.n[i]?tile(RET_G[i],R.p[i],R.t[i],R.n[i],retBps(R.p[i],spP)):'';};
+  return '<div class="stats retTiles">'+tl(0)+(R.sp?tile('S&amp;P 500 (SPY)',spP,R.sp.r+R.sp.d,0,''):'')+[1,2,3,4,5].map(tl).join('')+'</div>'+ /* order (Gabe): List, the benchmark, then the tiers */
     '<p class="descData">Stock price change; with dividends: plus the dividends paid. Equal weight; '+R.src+'.</p>';}
 function retHtml(U){
   return '<section class="sec" id="returns"><h3>Stock price returns, past year</h3>'+
@@ -1519,9 +1520,9 @@ function retYearsHtml(U){var Y=retYears(U);if(Y.length<3)return '';window.__RETY
   var cM=RET_G.map(function(g,i){return cg(function(d){return d.m[i];});}),cS=cg(function(d){return d.spy;});
   var fmtA=function(v){return v===null?'–':(v*100).toFixed(1)+'%';};
   var kFew=Y.filter(function(d){return d.y<2015&&d.n[1]<8;}).length;
-  var cagr=row('<b>'+Y[0].y+'–'+Y[Y.length-1].y+', % a year</b>',cM.map(function(v){return '<b>'+fmtA(v)+'</b>';}),null,'<b>'+fmtA(cS)+'</b>','retCagr','Compound annual total return, '+Y[0].y+' to '+Y[Y.length-1].y+': dividends reinvested once a year, equal weight, rebalanced each year',kFew?'Few Kings in the early years (under 8 names before 2015)':'');
+  var cagr=row('<b>'+Y[0].y+'–'+Y[Y.length-1].y+' CAGR</b>',cM.map(function(v){return '<b>'+fmtA(v)+'</b>';}),null,'<b>'+fmtA(cS)+'</b>','retCagr','Compound annual growth rate (CAGR) of the total return, '+Y[0].y+' to '+Y[Y.length-1].y+': dividends reinvested once a year, equal weight, rebalanced each year',kFew?'Few Kings in the early years (under 8 names before 2015)':'');
   return '<section class="sec" id="retyears"><h3>Total returns by year, '+Y[0].y+'–'+Y[Y.length-1].y+'</h3>'+
-    '<p class="desc">Total return each calendar year, by dividend tier, against the S&amp;P 500 (SPY): the change in the stock price from December close to December close, plus that year\'s dividend amount, as a share of the December close the year before. Each stock counts in the tier it held that year. Equal weight; stock price moves above +300% or below −95% are left out. Top row: the compound annual total return over all the years shown, with dividends reinvested once a year.</p>'+
+    '<p class="desc">Total return each calendar year, by dividend tier, against the S&amp;P 500 (SPY): the change in the stock price from December close to December close, plus that year\'s dividend amount, as a share of the December close the year before. Each stock counts in the tier it held that year. Equal weight; stock price moves above +300% or below −95% are left out. Top row: the compound annual growth rate (CAGR) of the total return over all the years shown, with dividends reinvested once a year.</p>'+
     '<div class="ctl"><span class="grp"><span class="lbl">Group</span>'+RET_G.map(function(g,i){return '<button type="button" class="btn'+(i===RET_SEL?' on':'')+'" data-rety="'+i+'">'+g+'</button>';}).join('')+'</span></div>'+
     '<div id="retChart"></div><div class="tbWrap" style="max-height:260px;overflow:auto;margin-top:10px"><table class="tb retTb"><thead><tr><th>Year</th>'+hdr(RET_G[0])+'<th title="S&amp;P 500 (SPY)">SPY</th>'+RET_G.slice(1).map(hdr).join('')+'</tr>'+cagr+'</thead><tbody>'+
     Y.slice().reverse().map(function(d){return row(d.y,d.m.map(retPct),d.n,retPct(d.spy),'','','');}).join('')+'</tbody></table></div></section>';}
