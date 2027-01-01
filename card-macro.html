@@ -186,6 +186,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:12.5px}
 .dgTbl tr.dgStress td{color:var(--gold)}
 table.tb th,table.tb td{padding:8px 9px;text-align:right;border-bottom:1px solid var(--rule)}
 table.tb th:first-child,table.tb td:first-child{text-align:left}
+table.retTb thead th,table.retTb thead td{position:sticky;top:0;z-index:1;background:var(--paper)}table.retTb thead tr.retCagr td{top:30px;background:color-mix(in srgb,var(--jade) 9%,var(--paper));color:var(--ink);border-bottom:2px solid var(--rule)}
 table.tb thead th{font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);font-weight:600;border-bottom:2px solid var(--rule);vertical-align:bottom}
 table.tb td{font-variant-numeric:tabular-nums;font-weight:600}
 table.tb td:first-child{font-weight:600}
@@ -1485,7 +1486,8 @@ function retPct(v){return v===null||v===undefined?'–':(v>=0?'+':'−')+Math.ab
 function retBps(v,s){if(v===null||s===null||v===undefined||s===undefined)return '';var d=Math.round((v-s)*10000);return (d>=0?'+':'−')+Math.abs(d)+' bps vs SPY';}
 function retTilesHtml(U){var R=retPast(U),spP=R.sp?R.sp.r:null;
   var tile=function(lab,p,t,n,sub){return '<div class="st"><div class="v" style="color:'+(p===null?'inherit':p>=0?'var(--jade)':'#b3412f')+'">'+retPct(p)+'</div><div class="l">'+lab+(n?' ('+n+')':'')+'</div><div class="rt">with dividends <b>'+retPct(t)+'</b></div>'+(sub?'<div class="rb">'+sub+'</div>':'')+'</div>';};
-  return '<div class="stats retTiles">'+RET_G.map(function(g,i){return R.n[i]?tile(g,R.p[i],R.t[i],R.n[i],retBps(R.p[i],spP)):'';}).join('')+(R.sp?tile('S&amp;P 500 (SPY)',spP,R.sp.r+R.sp.d,0,''):'')+'</div>'+
+  var tl=function(i){return R.n[i]?tile(RET_G[i],R.p[i],R.t[i],R.n[i],retBps(R.p[i],spP)):'';};
+  return '<div class="stats retTiles">'+tl(0)+(R.sp?tile('S&amp;P 500 (SPY)',spP,R.sp.r+R.sp.d,0,''):'')+[1,2,3,4,5].map(tl).join('')+'</div>'+ /* order (Gabe): List, the benchmark, then the tiers */
     '<p class="descData">Stock price change; with dividends: plus the dividends paid. Equal weight; '+R.src+'.</p>';}
 function retHtml(U){
   return '<section class="sec" id="returns"><h3>Stock price returns, past year</h3>'+
@@ -1510,11 +1512,20 @@ function retYears(U){
     out.push({y:y,m:G.map(retMean),n:G.map(function(a){return a.length;}),spy:sp});}
   return out;}
 function retYearsHtml(U){var Y=retYears(U);if(Y.length<3)return '';window.__RETY=Y;
+  /* column order (Gabe, Jan 1, 2027): List, then the benchmark, then the tiers */
+  var hdr=function(g){var sh=g.split(',')[0].replace(' years','');return '<th title="'+g+(g==='List'?'':' years of dividend growth')+'">'+sh+'</th>';};
+  var row=function(lab,m,n,sp,cls,tip,ktip){return '<tr'+(cls?' class="'+cls+'"':'')+'><td'+(tip?' title="'+tip+'"':'')+'>'+lab+'</td><td'+(n?' title="'+n[0]+' names"':'')+'>'+m[0]+'</td><td>'+sp+'</td>'+m.slice(1).map(function(v,i){return '<td title="'+(i===0&&ktip?ktip:(n?n[i+1]+' names':''))+'">'+v+'</td>';}).join('')+'</tr>';};
+  /* compound annual total return over all years shown, dividends reinvested once a year (chained yearly figures) */
+  var cg=function(get){var c=1,k=0;Y.forEach(function(d){var v=get(d);if(v===null||v===undefined)return;c*=1+v;k++;});return k?(Math.pow(c,1/k)-1):null;};
+  var cM=RET_G.map(function(g,i){return cg(function(d){return d.m[i];});}),cS=cg(function(d){return d.spy;});
+  var fmtA=function(v){return v===null?'–':(v*100).toFixed(1)+'%';};
+  var kFew=Y.filter(function(d){return d.y<2015&&d.n[1]<8;}).length;
+  var cagr=row('<b>'+Y[0].y+'–'+Y[Y.length-1].y+' CAGR</b>',cM.map(function(v){return '<b>'+fmtA(v)+'</b>';}),null,'<b>'+fmtA(cS)+'</b>','retCagr','Compound annual growth rate (CAGR) of the total return, '+Y[0].y+' to '+Y[Y.length-1].y+': dividends reinvested once a year, equal weight, rebalanced each year',kFew?'Few Kings in the early years (under 8 names before 2015)':'');
   return '<section class="sec" id="retyears"><h3>Total returns by year, '+Y[0].y+'–'+Y[Y.length-1].y+'</h3>'+
-    '<p class="desc">Total return each calendar year, by dividend tier, against the S&amp;P 500 (SPY): the change in the stock price from December close to December close, plus that year\'s dividend amount, as a share of the December close the year before. Each stock counts in the tier it held that year. Equal weight; stock price moves above +300% or below −95% are left out.</p>'+
+    '<p class="desc">Total return each calendar year, by dividend tier, against the S&amp;P 500 (SPY): the change in the stock price from December close to December close, plus that year\'s dividend amount, as a share of the December close the year before. Each stock counts in the tier it held that year. Equal weight; stock price moves above +300% or below −95% are left out. Top row: the compound annual growth rate (CAGR) of the total return over all the years shown, with dividends reinvested once a year.</p>'+
     '<div class="ctl"><span class="grp"><span class="lbl">Group</span>'+RET_G.map(function(g,i){return '<button type="button" class="btn'+(i===RET_SEL?' on':'')+'" data-rety="'+i+'">'+g+'</button>';}).join('')+'</span></div>'+
-    '<div id="retChart"></div><div class="tbWrap" style="max-height:260px;overflow:auto;margin-top:10px"><table class="tb"><thead><tr><th>Year</th>'+RET_G.map(function(g){var sh=g.split(',')[0].replace(' years','');return '<th title="'+g+(g==='List'?'':' years of dividend growth')+'">'+sh+'</th>';}).join('')+'<th title="S&amp;P 500 (SPY)">SPY</th></tr></thead><tbody>'+
-    Y.slice().reverse().map(function(d){return '<tr><td>'+d.y+'</td>'+d.m.map(function(v,i){return '<td title="'+d.n[i]+' names">'+retPct(v)+'</td>';}).join('')+'<td>'+retPct(d.spy)+'</td></tr>';}).join('')+'</tbody></table></div></section>';}
+    '<div id="retChart"></div><div class="tbWrap" style="max-height:260px;overflow:auto;margin-top:10px"><table class="tb retTb"><thead><tr><th>Year</th>'+hdr(RET_G[0])+'<th title="S&amp;P 500 (SPY)">SPY</th>'+RET_G.slice(1).map(hdr).join('')+'</tr>'+cagr+'</thead><tbody>'+
+    Y.slice().reverse().map(function(d){return row(d.y,d.m.map(retPct),d.n,retPct(d.spy),'','','');}).join('')+'</tbody></table></div></section>';}
 function retDraw(){var Y=window.__RETY,el=document.getElementById('retChart');if(!Y||!el)return;
   var W=760,Hh=240,pl=40,pr=10,pt=14,pb=26,vals=[];Y.forEach(function(d){if(d.m[RET_SEL]!==null)vals.push(d.m[RET_SEL]);vals.push(d.spy);});
   var mx=Math.max(0.1,Math.max.apply(null,vals)),mn=Math.min(-0.1,Math.min.apply(null,vals));mx=Math.ceil(mx*10)/10;mn=Math.floor(mn*10)/10;
