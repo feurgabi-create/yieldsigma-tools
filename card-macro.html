@@ -833,8 +833,11 @@ function headHtml(U){
   return '<div class="pageHead"><div><h2><a class="fwLink" href="https://www.yieldsigma.com" target="_blank" rel="noopener">Yield Sigma™</a> Macro</h2><div class="sub">The whole universe at a glance: '+U.length+' '+noun+'.</div>'+(function(){window.YS_MSH=Object.assign(window.YS_MSH||{},{n:U.length,noun:noun});return '';})()+'<div class="labsBy">from <a href="'+esc(LINKS.labs)+'" target="_blank" rel="noopener">Stardust Capital Labs</a></div></div>'+
     '<div class="asof"><div>As of '+esc(new Date().toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}))+'</div></div></div>'+
     '<div class="ctl"><span class="grp"><span class="lbl">Universe</span>'+
-      '<button type="button" class="btn'+(UNI==='stocks'?' on':'')+'" data-uni="stocks">Stocks</button><button type="button" class="btn'+(UNI==='reits'?' on':'')+'" data-uni="reits">REITs</button></span></div>'+
-    '<p class="zdef"><b class="u">Undervalued</b>: yield at +1σ or more above its own 10-year average — the stock price, conversely, low. '+
+      '<button type="button" class="btn'+(UNI==='stocks'?' on':'')+'" data-uni="stocks">Stocks</button><button type="button" class="btn'+(UNI==='reits'?' on':'')+'" data-uni="reits">REITs</button></span></div>';
+}
+/* σ zone definitions: sit right above the σ sections, below the returns (Jan 1, 2027) */
+function zdefHtml(){
+  return '<p class="zdef"><b class="u">Undervalued</b>: yield at +1σ or more above its own 10-year average — the stock price, conversely, low. '+
       '<b class="o">Overvalued</b>: yield at −1σ or more below it — the price, conversely, high. 0σ is the 10-year average yield.</p>';
 }
 function todayHtml(U,LT){
@@ -1539,12 +1542,12 @@ function render(){
        columns balanced by height (left: today and the sigma studies; right: the universe, sectors and dividend growth);
        then the averages table full width */
     var YHA=avgOf(U,function(rec){return rec.yield;}).avg;
-    sheet.innerHTML=headHtml(U)+'<div class="retRow">'+retHtml(U)+retYearsHtml(U)+'</div>'+
+    sheet.innerHTML=headHtml(U)+'<div class="retRow">'+retHtml(U)+retYearsHtml(U)+'</div>'+zdefHtml()+
       '<div class="tcols trow"><div class="tc">'+breadthHtml()+'</div><div class="tc">'+yhHtml(U,YHA)+'</div></div>'+
       '<div class="tcols"><div class="tc"><section class="sec" id="today"><h3>Today</h3>'+todayHtml(U,LT)+'</section>'+normHtml(U,LT)+pvHtml(U)+btHtml(U)+healthHtml(U)+'</div>'+
       '<div class="tc">'+spreadHtml(U)+sectorHtml(U)+dgHtml(U)+dsHtml(U)+dvpHtml(U)+'</div></div>'+matrixHtml(U)+footHtml();
   }else{
-    sheet.innerHTML=headHtml(U)+'<div class="retRow">'+retHtml(U)+retYearsHtml(U)+'</div>'+todayHtml(U,LT)+'<button type="button" class="detToggle" data-foldall="x" aria-expanded="true">Close detailed view \u25b4</button>'+
+    sheet.innerHTML=headHtml(U)+'<div class="retRow">'+retHtml(U)+retYearsHtml(U)+'</div>'+zdefHtml()+todayHtml(U,LT)+'<button type="button" class="detToggle" data-foldall="x" aria-expanded="true">Close detailed view \u25b4</button>'+
       yhHtml(U,avgOf(U,function(rec){return rec.yield;}).avg)+breadthHtml()+spreadHtml(U)+normHtml(U,LT)+pvHtml(U)+btHtml(U)+sectorHtml(U)+healthHtml(U)+dgHtml(U)+dsHtml(U)+dvpHtml(U)+matrixHtml(U)+footHtml();
   }
   /* folding: every section heading gets an arrow; folded sections are remembered */
