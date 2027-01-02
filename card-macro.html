@@ -139,7 +139,7 @@ html.ws .ysCornerR>.tvBtn,html.ws .ysCornerR>.ysThemeBtn{display:none}
   .sheet.tiles .tc .sec:first-child{margin-top:26px}
   .sheet.tiles .tcols{gap:0 28px}
   .sheet.tiles .tcols.trow{align-items:stretch}.sheet.tiles .tcols.trow .tc{display:flex;flex-direction:column}.sheet.tiles .tcols.trow .tc>.sec{flex:1}
-  .sheet.tiles .sec h3{color:var(--ink);font-size:14.5px;margin-bottom:10px}
+  .sheet.tiles .sec h3,.sheet.tiles .sec .retH{color:var(--ink);font-size:14.5px;margin-bottom:10px}
   .sheet.tiles .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
   .sheet.tiles .zdef{margin-bottom:4px}
   /* expand: any panel opens large, over the page */
@@ -153,6 +153,7 @@ html.ws .ysCornerR>.tvBtn,html.ws .ysCornerR>.ysThemeBtn{display:none}
 }
 .sec{margin-top:40px;border-top:1px solid var(--rule);padding-top:22px}
 .sec h3{font:600 14px var(--mono);text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:0 0 8px}
+.sec .retH{font:600 14px var(--mono);text-transform:uppercase;letter-spacing:.03em;color:var(--muted);margin:0 0 8px}.sec h3.retH2{margin-top:18px}.sec.folded .retH{display:none!important}
 .sec .desc{font-size:12px;color:var(--muted);margin:0 0 16px;max-width:78ch;line-height:1.6}
 .sec .lead{font:400 18px/1.45 var(--serif);margin:0 0 16px;max-width:70ch}
 .sec .lead b{font-weight:600}
@@ -1498,16 +1499,20 @@ function retBps(v,s){if(v===null||s===null||v===undefined||s===undefined)return 
 function retTilesHtml(U){var R=retPast(U),spP=R.sp?R.sp.r:null;
   var tile=function(lab,p,t,n,sub){return '<div class="st"><div class="v" style="color:'+(p===null||p===undefined?'inherit':p>=0?'var(--jade)':'#b3412f')+'">'+retPct(p)+'</div><div class="l">'+lab+(n?' ('+n+')':'')+'</div><div class="rt">with dividends <b>'+retPct(t)+'</b></div>'+(sub?'<div class="rb">'+sub+'</div>':'')+'</div>';};
   var tl=function(i){return R.n[i]?tile(RET_G[i],R.p[i],R.t[i],R.n[i],retBps(R.p[i],spP)):'';};
+  return '<div class="stats retTiles">'+tl(0)+(R.sp?tile('S&amp;P 500 (SPY)',spP,R.sp.r+R.sp.d,0,''):'')+[1,2,3,4,5].map(tl).join('')+'</div>'+ /* order (Gabe): List, the benchmark, then the tiers */
+    '<p class="descData">Stock price change; with dividends: plus the dividends paid. Equal weight; '+esc(R.src||'')+'.</p>';}
+function retYtdHtml(U){
+  var tile=function(lab,p,t,n,sub){return '<div class="st"><div class="v" style="color:'+(p===null||p===undefined?'inherit':p>=0?'var(--jade)':'#b3412f')+'">'+retPct(p)+'</div><div class="l">'+lab+(n?' ('+n+')':'')+'</div><div class="rt">with dividends <b>'+retPct(t)+'</b></div>'+(sub?'<div class="rb">'+sub+'</div>':'')+'</div>';};
   /* YTD (live): List and S&P 500 only, from the last close of last year to the latest close */
   var CY=new Date().getFullYear(),Y=retWin(U,(CY-1)+'-12-31','9999-12-31',false),ySp=Y&&Y.sp?Y.sp.r:null;
-  var ytd='<h4 class="retYtdH">Year to date, '+CY+'</h4><div class="stats retTiles retYtd">'+
+  var ytd='<div class="stats retTiles retYtd">'+
     (Y?tile('List',Y.p[0],Y.t[0],Y.n[0],retBps(Y.p[0],ySp))+(Y.sp?tile('S&amp;P 500 (SPY)',ySp,Y.sp.r+Y.sp.d,0,''):''):
       tile('List',null,null,0,'')+tile('S&amp;P 500 (SPY)',null,null,0,''))+'</div>'+
     '<p class="descData">'+(Y?'Daily closes, '+Y.d0+' to '+Y.d1+'.':(RET_PX?'Starts with the first close of '+CY+'.':'Loading daily closes…'))+'</p>';
-  return '<div class="stats retTiles">'+tl(0)+(R.sp?tile('S&amp;P 500 (SPY)',spP,R.sp.r+R.sp.d,0,''):'')+[1,2,3,4,5].map(tl).join('')+'</div>'+ /* order (Gabe): List, the benchmark, then the tiers */
-    '<p class="descData">Stock price change; with dividends: plus the dividends paid. Equal weight; '+esc(R.src||'')+'.</p>'+ytd;}
+  return ytd;}
 function retHtml(U){
-  return '<section class="sec" id="returns"><h3>Stock price returns, '+(retPast(U).year||'')+'</h3>'+
+  /* YTD on top (Gabe, Jan 2, 2027); its heading matches the section title's type and color */
+  return '<section class="sec" id="returns"><div class="retH">Year to date, '+new Date().getFullYear()+'</div><div id="retYtd">'+retYtdHtml(U)+'</div><h3 class="retH2">Stock price returns, '+(retPast(U).year||'')+'</h3>'+
     '<p class="desc">Change in the stock price over the calendar year, last close to last close, by dividend tier (years of dividend growth in a row), against the S&amp;P 500 (SPY); below it, the return with dividends: the stock price change plus the dividends paid, as a share of the stock price at the start. Dividends: each name\'s yearly dividend amount, pro-rated over the period. Year to date: the list and the S&amp;P 500 since the last close of last year. Each group is an equal-weight average of its names; the number in brackets is how many names it holds. Stock price moves above +300% or below −95% are left out.</p>'+
     '<div id="retTiles">'+retTilesHtml(U)+'</div></section>';}
 function retLoadDaily(){
@@ -1515,7 +1520,7 @@ function retLoadDaily(){
   RET_PXP=get(GIST+'prices.csv').then(function(t){if(!t)return;var L=t.split(/\r?\n/),h=L[0].split(','),rows={};
     for(var i=1;i<L.length;i++){var c=L[i].split(',');if(c.length<3)continue;rows[key(c[0])]=c.slice(1).map(function(v){var x=parseFloat(v);return isFinite(x)?x:null;});}
     RET_PX={dates:h.slice(1),rows:rows,n:h.length-1};
-    var el=document.getElementById('retTiles');if(el)el.innerHTML=retTilesHtml(universe());
+    var el=document.getElementById('retTiles');if(el)el.innerHTML=retTilesHtml(universe());var ey=document.getElementById('retYtd');if(ey)ey.innerHTML=retYtdHtml(universe());
     if(/[?&]retdump=1/.test(location.search)){var Yt=new Date().getFullYear()-1,mk=function(U){var t=retWin(U,(Yt-1)+'-12-31',Yt+'-12-31',true);if(t){t.year=Yt;delete t.d0;delete t.d1;}return {tiles:t,years:retYears(U)};};
       var pre=document.createElement('pre');pre.id='retdump';pre.textContent=JSON.stringify({saved:new Date().toISOString().slice(0,10),stocks:mk(D.stocks.filter(isCompany)),reits:mk(D.reits)});document.body.appendChild(pre);}});
   return RET_PXP;}
